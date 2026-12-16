@@ -1,6 +1,11 @@
 services:
   mailflare:
-    build: .
+    build:
+      context: .
+      # Plain HTTP on port 3000 (no TLS terminator). Remove this arg as soon as a
+      # reverse proxy such as Caddy serves the app over https://.
+      args:
+        MAILFLARE_ALLOW_HTTP: "1"
     image: mailflare:local
     restart: unless-stopped
     ports:

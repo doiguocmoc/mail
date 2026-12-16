@@ -1,6 +1,15 @@
 // Dev tooling (HMR, source maps) evaluates strings; production never needs to.
 const scriptEval = process.env.NODE_ENV === "production" ? "" : " 'unsafe-eval'";
 
+/**
+ * Set MAILFLARE_ALLOW_HTTP when the app is served over plain HTTP, such as http://<ip>:3000 with no
+ * TLS terminator in front. Browsers honour `upgrade-insecure-requests` by rewriting every CSS and JS
+ * subrequest to https://, which fails against a plain-HTTP listener and leaves the page unstyled.
+ * Everything else in the policy stays identical. Read at build time, like the rest of next.config.ts.
+ */
+const allowHttp = Boolean(process.env.MAILFLARE_ALLOW_HTTP);
+const upgradeInsecure = allowHttp ? [] : ["upgrade-insecure-requests"];
+
 const policy = (uploadSources: string[]) => [
 	"default-src 'self'",
 	`script-src 'self' 'unsafe-inline'${scriptEval} https://challenges.cloudflare.com`,
@@ -14,7 +23,7 @@ const policy = (uploadSources: string[]) => [
 	"base-uri 'self'",
 	"form-action 'self'",
 	"frame-ancestors 'self'",
-	"upgrade-insecure-requests",
+	...upgradeInsecure,
 ].join("; ");
 
 /**
@@ -36,7 +45,7 @@ const meetingPolicy = () => [
 	"base-uri 'self'",
 	"form-action 'self'",
 	"frame-ancestors 'self'",
-	"upgrade-insecure-requests",
+	...upgradeInsecure,
 ].join("; ");
 
 /** Where guest pages live (`/calls/<id>`); `next.config.ts` gives them these headers and every other path, `/calls` itself included, the usual ones. */

@@ -28,6 +28,10 @@ ENV NEXT_PUBLIC_TURNSTILE_SITE_KEY=$NEXT_PUBLIC_TURNSTILE_SITE_KEY
 # The published image carries every first-party plugin, so `docker pull` never removes a feature.
 ARG MAILFLARE_PLUGINS_PRESET=full
 ENV MAILFLARE_PLUGINS_PRESET=$MAILFLARE_PLUGINS_PRESET
+# Drop `upgrade-insecure-requests` from the CSP so the app renders over plain HTTP (http://<ip>:3000).
+# Leave unset when a reverse proxy terminates TLS, which is what upstream expects.
+ARG MAILFLARE_ALLOW_HTTP
+ENV MAILFLARE_ALLOW_HTTP=$MAILFLARE_ALLOW_HTTP
 RUN npm run build:node && rm -rf .next-node/cache
 
 # Production dependencies only. The Workers toolchain arrives as transitive
