@@ -23,6 +23,8 @@ export interface GeneralSettings {
 	sendAs: { enabled: boolean };
 	/** Written only: the read side is `sendAs`. */
 	sendAsEnabled?: boolean;
+	/** Public URL of this installation; empty falls back to APP_URL from the environment. */
+	appUrl: string;
 }
 
 export type UnitInputProps = Omit<React.ComponentProps<"input">, "type"> & {

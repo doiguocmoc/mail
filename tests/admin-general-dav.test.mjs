@@ -49,3 +49,19 @@ test("only the primary administrator can change it, and the value must be a bool
 	assert.equal((await put({ davEnabled: "yes" })).status, 400);
 	assert.equal(enabled() ?? 0, 0);
 });
+
+test("the public address can be saved, validated and cleared", async () => {
+	setup();
+	assert.equal((await (await GET(new Request("https://mail.test/api/admin/general"))).json()).appUrl, "");
+	const saved = await put({ appUrl: "https://mail.libay.org/" });
+	assert.equal(saved.status, 200);
+	const body = await saved.json();
+	assert.equal(body.appUrl, "https://mail.libay.org");
+	assert.equal(sqlite.prepare("SELECT app_url FROM app_settings WHERE id = 'default'").get().app_url, "https://mail.libay.org");
+	assert.equal((await put({ appUrl: "https://mail.libay.org/path" })).status, 400);
+	assert.equal((await put({ appUrl: "ftp://mail.libay.org" })).status, 400);
+	const cleared = await put({ appUrl: "" });
+	assert.equal(cleared.status, 200);
+	assert.equal((await cleared.json()).appUrl, "");
+	assert.equal(sqlite.prepare("SELECT app_url FROM app_settings WHERE id = 'default'").get().app_url, null);
+});

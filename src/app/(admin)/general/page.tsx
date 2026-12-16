@@ -4,9 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import { useLanguage } from "@/components/language-provider";
 import { Switch } from "@/components/ui/switch";
-import { PageHeader, Section, SectionGroup, SettingRow } from "@/design-system";
+import { Input, PageHeader, Section, SectionGroup, SettingRow } from "@/design-system";
 import type { GeneralSettings } from "./types";
 import { DEFAULT_SHARED_LINK_DAYS } from "@/lib/email/shared-file-notice";
+import { parsePublicUrl } from "@/lib/public-url";
 import { UnitInput } from "./unit-input";
 import { loadGeneralSettings, saveGeneralSettings } from "./utils";
 
@@ -25,8 +26,10 @@ export default function GeneralSettingsPage() {
 	const [davEnabled, setDavEnabled] = useState(false);
 	const [davContactsEnabled, setDavContactsEnabled] = useState(false);
 	const [sendAsEnabled, setSendAsEnabled] = useState(false);
+	const [publicUrl, setPublicUrl] = useState("");
 	const [loaded, setLoaded] = useState(false);
 	const savedKey = useRef("");
+	const savedUrlKey = useRef("");
 	const saveChain = useRef<Promise<void>>(Promise.resolve());
 	const lastToast = useRef("");
 
@@ -52,6 +55,8 @@ export default function GeneralSettingsPage() {
 			setDavEnabled(settings.davEnabled);
 			setDavContactsEnabled(settings.davContactsEnabled);
 			setSendAsEnabled(settings.sendAs.enabled);
+			setPublicUrl(settings.appUrl ?? "");
+			savedUrlKey.current = JSON.stringify({ appUrl: settings.appUrl ?? "" });
 			setLoaded(true);
 		}).catch((error) => { if (active) toast.error(error instanceof Error ? error.message : t("general.loadFailed")); });
 		return () => { active = false; };
@@ -111,9 +116,41 @@ export default function GeneralSettingsPage() {
 		});
 	}
 
+	/** Public address saves on blur; invalid input keeps the previous value on the server. */
+	function persistPublicUrl() {
+		const text = publicUrl.trim();
+		const key = JSON.stringify({ appUrl: text });
+		if (!loaded || key === savedUrlKey.current) return;
+		const parsed = parsePublicUrl(text);
+		if (!parsed.ok) {
+			toast.dismiss(lastToast.current);
+			lastToast.current = toast.error(t("general.publicUrlInvalid"));
+			return;
+		}
+		const previous = savedUrlKey.current;
+		savedUrlKey.current = key;
+		saveChain.current = saveChain.current.then(() => saveGeneralSettings({ appUrl: text })).then((settings) => {
+			setPublicUrl(settings.appUrl ?? "");
+			savedUrlKey.current = JSON.stringify({ appUrl: settings.appUrl ?? "" });
+			toast.dismiss(lastToast.current);
+			lastToast.current = toast.success(t("general.saved"));
+		}).catch((error) => {
+			if (savedUrlKey.current === key) savedUrlKey.current = previous;
+			toast.dismiss(lastToast.current);
+			lastToast.current = toast.error(error instanceof Error ? error.message : t("general.saveFailed"));
+		});
+	}
+
 	return <div className="space-y-8">
 		<PageHeader title={t("general.title")} />
 		<SectionGroup>
+				<Section title={t("general.publicUrl")} description={t("general.publicUrlHint")}>
+					<div className="divide-y divide-line-subtle">
+						<SettingRow label={t("general.publicUrlLabel")} htmlFor="public-url">
+							<Input id="public-url" type="url" value={publicUrl} placeholder={t("general.publicUrlPlaceholder")} onChange={(event) => setPublicUrl(event.target.value)} onBlur={() => persistPublicUrl()} disabled={!loaded} />
+						</SettingRow>
+					</div>
+				</Section>
 				<Section title={t("general.attachments")} description={t("general.attachmentsDescribe")}>
 					<div className="divide-y divide-line-subtle">
 						<SettingRow label={t("general.maxAttachments")} htmlFor="attachment-limit" description={t("general.appliesToMax")}><UnitInput id="attachment-limit" unit={t("general.unitMb")} min="1" max={ceilingMb} step="1" value={maxText} onChange={(event) => setMaxText(event.target.value)} onBlur={() => persist({ outboundAttachmentMaxMb: fillEmpty(maxText, setMaxText) })} disabled={!loaded} required /></SettingRow>

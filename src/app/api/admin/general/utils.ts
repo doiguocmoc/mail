@@ -2,6 +2,8 @@ import { z } from "zod";
 import { getDb } from "@/db";
 import { appSettings } from "@/db/schema";
 import { getEnv } from "@/lib/cloudflare";
+import { applyRuntimePublicUrl, loadStoredPublicUrl } from "@/lib/app-url";
+import { parsePublicUrl, type PublicUrlParse } from "@/lib/public-url";
 import { requireSessionUser } from "@/lib/api/auth";
 import { isPrimaryAdmin } from "@/lib/auth/admin";
 import { hasValidSessionMutationOrigin } from "@/lib/auth/origin";
@@ -38,6 +40,8 @@ const schema = z.object({
 	sharedFilesCardStyle: z.enum(["card", "links"]).optional(),
 	/** Users may add outside addresses to send from. */
 	sendAsEnabled: z.boolean().optional(),
+	/** Public URL of this installation; null/empty falls back to APP_URL from the environment. */
+	appUrl: z.string().max(255).nullable().optional(),
 });
 
 async function readDavSwitches(env: CloudflareEnv) {
@@ -49,7 +53,7 @@ async function readSettings(env: CloudflareEnv) {
 	const limit = await getDriveStorageLimit(env);
 	clearDavEnabledCache();
 	const shared = await getSharedFilesSettings(env);
-	return { ...shared, outboundAttachmentMaxMb: await getOutboundAttachmentMaxMb(env), outboundDirectAttachMb: await getDirectAttachMb(env), outboundAttachmentCeilingMb: getOutboundAttachmentCeilingMb(env), driveStorageLimitGb: limit === null ? null : Math.round((limit / GIB) * 100) / 100, ...(await readDavSwitches(env)), sendAs: await getSendAsSettings(env) };
+	return { ...shared, outboundAttachmentMaxMb: await getOutboundAttachmentMaxMb(env), outboundDirectAttachMb: await getDirectAttachMb(env), outboundAttachmentCeilingMb: getOutboundAttachmentCeilingMb(env), driveStorageLimitGb: limit === null ? null : Math.round((limit / GIB) * 100) / 100, ...(await readDavSwitches(env)), sendAs: await getSendAsSettings(env), appUrl: (await loadStoredPublicUrl(env)) ?? env.APP_URL?.trim().replace(/\/+$/, "") ?? "" };
 }
 
 export async function GET(request: Request) {
@@ -83,11 +87,18 @@ export async function PUT(request: Request) {
 	if (data.sharedFilesNoticeLocale !== undefined) values.sharedFilesNoticeLocale = data.sharedFilesNoticeLocale && Object.hasOwn(locales, data.sharedFilesNoticeLocale) ? data.sharedFilesNoticeLocale : null;
 	if (data.sharedFilesCardStyle !== undefined) values.sharedFilesCardStyle = data.sharedFilesCardStyle;
 	if (data.sendAsEnabled !== undefined) values.sendAsEnabled = data.sendAsEnabled;
+	let parsedAppUrl: PublicUrlParse | undefined;
+	if (data.appUrl !== undefined) {
+		parsedAppUrl = parsePublicUrl(data.appUrl);
+		if (!parsedAppUrl.ok) return Response.json({ error: "Enter a valid http:// or https:// public address without a path" }, { status: 400 });
+		values.appUrl = parsedAppUrl.url;
+	}
 	try {
 		await getDb(env).insert(appSettings).values({ id: "default", ...values }).onConflictDoUpdate({ target: appSettings.id, set: values });
 	} catch (error) {
 		if (!isMissingColumnError(error)) throw error;
 		return Response.json({ error: "Apply pending database migrations first." }, { status: 500 });
 	}
+	if (parsedAppUrl?.ok && isNodeRuntime(env)) applyRuntimePublicUrl(parsedAppUrl.url);
 	return Response.json(await readSettings(env), { headers: { "Cache-Control": "no-store" } });
 }

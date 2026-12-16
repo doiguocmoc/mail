@@ -15,6 +15,7 @@ import { guardMtaStsHost, hostnameOf, isMtaStsHost } from "@/lib/deliverability/
 import { applyPendingMigrations } from "@/lib/migrations/service";
 import { processPluginJob } from "@/lib/plugins/host";
 import { applyPluginMigrations } from "@/lib/plugins/migrations";
+import { applyRuntimePublicUrl, loadStoredPublicUrl } from "@/lib/app-url";
 import { isImportJobMessage, isInboundQueueMessage, isPluginJobMessage, isWebhookRetryMessage } from "../worker-utils";
 import { createNodeRuntime } from "./runtime/env";
 import { resolveMaxHeaderSize } from "./runtime/http-options";
@@ -46,6 +47,9 @@ async function main() {
 		]
 		: (await applyPendingMigrations(env.DB)).applied;
 	if (migrated.length) console.log(`Applied ${migrated.length} migration(s): ${migrated.join(", ")}`);
+	// The public URL saved in Admin -> General wins over APP_URL from the container environment.
+	const storedAppUrl = await loadStoredPublicUrl(env);
+	if (storedAppUrl) applyRuntimePublicUrl(storedAppUrl);
 
 	runtime.inboundQueue.setConsumer(async (body) => {
 		if (isInboundQueueMessage(body)) await processInboundMessage(env, body);
