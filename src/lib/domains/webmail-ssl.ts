@@ -13,8 +13,9 @@ export type WebmailSslStatus = {
  * certificate for a domain's webmail host `mail.<domain>`. The request is made from the server
  * to the public hostname, so Caddy obtains the certificate on first use once DNS points here.
  */
-export async function checkWebmailSsl(domainHostname: string, timeoutMs = 15_000): Promise<WebmailSslStatus> {
-	const hostname = webmailHostname(domainHostname);
+export async function checkWebmailSsl(domainHostname: string, options?: { custom?: string | null; timeoutMs?: number }): Promise<WebmailSslStatus> {
+	const timeoutMs = options?.timeoutMs ?? 15_000;
+	const hostname = webmailHostname(domainHostname, options?.custom);
 	const url = `https://${hostname}`;
 	let hasDns = false;
 	try {
@@ -32,6 +33,6 @@ export async function checkWebmailSsl(domainHostname: string, timeoutMs = 15_000
 		if (response.ok) return { hostname, url, ssl: "active" };
 		return { hostname, url, ssl: "error", reason: "http" };
 	} catch {
-		return { hostname, url, ssl: hasDns ? "pending" : "pending", reason: hasDns ? "certificate" : "dns" };
+		return { hostname, url, ssl: "pending", reason: hasDns ? "certificate" : "dns" };
 	}
 }

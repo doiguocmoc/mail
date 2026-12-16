@@ -86,6 +86,8 @@ export const domains = sqliteTable(
 			.references(() => users.id, { onDelete: "cascade" }),
 		/** Domain-scoped admin account assigned in Admin -> Accounts -> Permissions; null means owner only. */
 		adminUserId: text("admin_user_id"),
+		/** Custom webmail hostname (Admin -> Domains -> Webmail link); null means mail.<hostname>. */
+		webmailHostname: text("webmail_hostname"),
 		hostname: text("hostname").notNull(),
 		zoneId: text("zone_id").notNull(),
 		status: text("status", { enum: ["pending", "active", "error"] })

@@ -27,6 +27,8 @@ export type Domain = {
 	sendAs?: boolean;
 	/** Added with DNS skipped: the Cloudflare zone is attached on first setup. */
 	dnsSkipped?: boolean;
+	/** Custom webmail hostname; null uses mail.<hostname>. */
+	webmailHostname?: string | null;
 	/** Set while the domain waits to be removed. */
 	pendingDeletion?: import("@/lib/domains/deletion-types").PendingDomainDeletion | null;
 };

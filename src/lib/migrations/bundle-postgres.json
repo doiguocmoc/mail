@@ -745,6 +745,12 @@
       "statements": [
         "ALTER TABLE domains ADD COLUMN admin_user_id text;"
       ]
+    },
+    {
+      "name": "0050_webmail_hostname.sql",
+      "statements": [
+        "ALTER TABLE domains ADD COLUMN webmail_hostname text;"
+      ]
     }
   ]
 }

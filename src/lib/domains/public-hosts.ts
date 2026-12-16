@@ -6,8 +6,9 @@ export function normalizePublicHostname(value: string): string {
 	return value.trim().toLowerCase().replace(/\.$/, "").replace(/:\d+$/, "");
 }
 
-export function webmailHostname(domainHostname: string): string {
-	return `mail.${domainHostname.trim().toLowerCase().replace(/\.$/, "")}`;
+export function webmailHostname(domainHostname: string, custom?: string | null): string {
+	const configured = custom ? normalizePublicHostname(custom) : "";
+	return configured || `mail.${domainHostname.trim().toLowerCase().replace(/\.$/, "")}`;
 }
 
 /**
@@ -19,12 +20,13 @@ export function webmailHostname(domainHostname: string): string {
 export async function allowedPublicHostnames(env: CloudflareEnv): Promise<Set<string>> {
 	const db = getDb(env);
 	const allowed = new Set<string>();
-	const rows = await db.select({ hostname: domains.hostname }).from(domains);
+	const rows = await db.select({ hostname: domains.hostname, webmailHostname: domains.webmailHostname }).from(domains);
 	for (const row of rows) {
 		const host = normalizePublicHostname(row.hostname);
 		if (!host) continue;
 		allowed.add(host);
 		allowed.add(webmailHostname(host));
+		if (row.webmailHostname) allowed.add(webmailHostname(host, row.webmailHostname));
 	}
 	try {
 		const tracking = await db.select({ hostname: domainTrackingHosts.hostname }).from(domainTrackingHosts);
