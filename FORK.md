@@ -54,6 +54,15 @@ UIDs. Plugins are downloaded from their own repositories at release tags, so `sc
 runs after `fetch-plugins.mjs` (in `db:bundle` and in the Dockerfile) and applies the same rename to
 `packages/plugin-*`. Upstream repository URLs and the copyright line in `LICENSE` are unchanged.
 
+### 5. Domain-scoped admins and unlocked features
+
+The primary admin can assign one or more domains to another admin account in **Admin -> Accounts ->
+Permissions -> Managed domains** (`domains.admin_user_id`). That admin only sees and manages their
+assigned domains, the user accounts whose email address is on those domains, and the mailboxes on
+them; they can create new email accounts there without seeing other domains or admins. Assigning a
+domain also enables the domain and user management permissions needed for it. The upstream Pro/Team
+license gates are disabled in this fork (`getLicenseEntitlements` returns full entitlements).
+
 ## Deploy on a VPS
 
 ```bash

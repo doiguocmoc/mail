@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getDb } from "@/db";
 import { requireTeamAdmin } from "../../utils";
 import { canManageUserAccount, isPrimaryAdmin } from "@/lib/auth/admin";
+import { accountInAdminScope } from "@/lib/domains/access";
 import { selectAccountById } from "../utils";
 import { readJsonBody } from "@/lib/http/request";
 import { getSessionTokenFromRequestHeaders } from "@/lib/auth/session";
@@ -24,7 +25,7 @@ export async function POST(request: Request, { params }: AccountRouteParams) {
 	const account = await selectAccountById(getDb(access.env), id);
 	if (!account) return authError("invalid_request", 404);
 	const actor = access.user!;
-	if (!isPrimaryAdmin(actor) && !canManageUserAccount(actor, account)) {
+	if (!isPrimaryAdmin(actor) && (!canManageUserAccount(actor, account) || !(await accountInAdminScope(access.env, actor, account)))) {
 		return authError("verification_failed", 403);
 	}
 	const body = (await readJsonBody(request, 16 * 1024).catch(() => null)) as { password?: string; stepUpToken?: string; code?: string } | null;

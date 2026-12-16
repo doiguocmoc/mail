@@ -1,5 +1,5 @@
 import { EXTERNAL_ZONE_ID } from "@/lib/domains/external";
-import { and, asc, desc, eq, inArray, ne } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, ne, or } from "drizzle-orm";
 import type { AppDatabase } from "@/db";
 import { domains, mailboxes, routingRules } from "@/db/schema";
 import type { SessionUser } from "@/lib/auth/types";
@@ -58,7 +58,7 @@ export async function listAdminRoutingDomains(
 ) {
 	if (!canManageDomains(user)) return null;
 	const ownerIds = !user.isPrimaryAdmin && user.createdByUserId ? [user.id, user.createdByUserId] : [user.id];
-	return db.select().from(domains).where(and(inArray(domains.userId, ownerIds), ne(domains.zoneId, EXTERNAL_ZONE_ID))).orderBy(asc(domains.hostname));
+	return db.select().from(domains).where(and(or(inArray(domains.userId, ownerIds), eq(domains.adminUserId, user.id)), ne(domains.zoneId, EXTERNAL_ZONE_ID))).orderBy(asc(domains.hostname));
 }
 
 export async function getAdminDomain(
@@ -71,7 +71,7 @@ export async function getAdminDomain(
 	const [domain] = await db
 		.select()
 		.from(domains)
-		.where(and(eq(domains.id, domainId), inArray(domains.userId, ownerIds)))
+		.where(and(eq(domains.id, domainId), or(inArray(domains.userId, ownerIds), eq(domains.adminUserId, user.id))))
 		.limit(1);
 	return domain ?? null;
 }

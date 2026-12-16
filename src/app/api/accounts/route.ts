@@ -7,13 +7,20 @@ import { countUsedAccountSeats } from "@/lib/licenses/seats";
 import { deleteAccounts } from "@/lib/accounts/deletion";
 import { createAccountResponse } from "./create";
 import { accountListItemFromUser, listAccountsForAdmin, requireTeamAdmin, withoutAccountContacts } from "./utils";
+import { accountDomainScope, emailInAccountScope } from "@/lib/domains/access";
 import { hasValidSessionMutationOrigin } from "@/lib/auth/origin";
 
 export async function GET(request: Request) {
 	const access = await requireTeamAdmin(request);
 	if (access.error) return access.error;
-	const includeContacts = canManageUsers(access.user!);
-	const rows = await listAccountsForAdmin(getDb(access.env));
+	const actor = access.user!;
+	const includeContacts = canManageUsers(actor);
+	const allRows = await listAccountsForAdmin(getDb(access.env));
+	let rows = allRows;
+	if (!isPrimaryAdmin(actor)) {
+		const scope = await accountDomainScope(access.env, actor);
+		rows = allRows.filter((row) => (row.id === actor.id || row.role === "user") && emailInAccountScope(scope, row.email));
+	}
 	const [{ accountSeatLimit }, seatsUsed] = await Promise.all([getLicenseEntitlements(access.env), countUsedAccountSeats(access.env)]);
 	return NextResponse.json({
 		accounts: rows.map((row) => (includeContacts ? accountListItemFromUser(row) : withoutAccountContacts(accountListItemFromUser(row)))),

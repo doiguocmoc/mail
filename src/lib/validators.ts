@@ -286,6 +286,8 @@ export const updateManagedAccountSchema = z.object({
 	),
 	/** Required when `password` or `forwardingEmail` changes: the administrator must re-authenticate. */
 	stepUpToken: z.string().min(8).max(200).optional(),
+	/** Domain ids (primary admin only) assigned to a domain-scoped admin account. */
+	managedDomains: z.array(z.string().min(1)).max(200).optional(),
 });
 
 export const createAccountSchema = z.object({

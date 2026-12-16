@@ -739,6 +739,12 @@
         "ALTER TABLE app_settings ADD COLUMN app_url text;",
         "UPDATE app_settings SET app_name = 'LBK Mail' WHERE app_name = 'Mailflare';"
       ]
+    },
+    {
+      "name": "0049_domain_admin.sql",
+      "statements": [
+        "ALTER TABLE domains ADD COLUMN admin_user_id text;"
+      ]
     }
   ]
 }

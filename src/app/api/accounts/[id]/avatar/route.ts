@@ -8,13 +8,15 @@ import type { AccountRouteParams } from "../types";
 import { getManagedAccount } from "./utils";
 import { requireTeamAdmin } from "../../utils";
 import { selectAccountById } from "../utils";
+import { accountInAdminScope } from "@/lib/domains/access";
 
 export async function GET(request: Request, { params }: AccountRouteParams) {
 	const { id } = await params;
 	const access = await requireTeamAdmin(request);
 	if (access.error) return access.error;
 	const account = await selectAccountById(getDb(access.env), id);
-	if (!account?.avatarKey) return new Response("Not found", { status: 404 });
+	if (!account || !(await accountInAdminScope(access.env, access.user!, account))) return new Response("Not found", { status: 404 });
+	if (!account.avatarKey) return new Response("Not found", { status: 404 });
 	return getAvatarImageResponse(request, access.env.BUCKET, account.avatarKey);
 }
 

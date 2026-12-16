@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray, or } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import type { getDb } from "@/db";
 import { domains, mailboxes, users } from "@/db/schema";
@@ -35,6 +35,7 @@ export function listAccountsForAdmin(db: Db) {
 
 type DomainAdminActor = {
 	id: string;
+	isPrimaryAdmin?: boolean;
 	canManageMailboxes: boolean;
 	createdByUserId: string | null;
 };
@@ -51,11 +52,20 @@ export function domainOwnerIdsForAdmin(actor: DomainAdminActor): string[] {
 	return [actor.id];
 }
 
+export async function domainsForAccountAdmin(db: Db, actor: DomainAdminActor) {
+	const ownerIds = actor.isPrimaryAdmin ? [actor.id] : domainOwnerIdsForAdmin(actor);
+	return db
+		.select()
+		.from(domains)
+		.where(or(inArray(domains.userId, ownerIds), eq(domains.adminUserId, actor.id)));
+}
+
 export async function getDomainForAdmin(db: Db, actor: DomainAdminActor, domainId: string) {
+	const ownerIds = actor.isPrimaryAdmin ? [actor.id] : domainOwnerIdsForAdmin(actor);
 	const [domain] = await db
 		.select()
 		.from(domains)
-		.where(and(eq(domains.id, domainId), inArray(domains.userId, domainOwnerIdsForAdmin(actor))))
+		.where(and(eq(domains.id, domainId), or(inArray(domains.userId, ownerIds), eq(domains.adminUserId, actor.id))))
 		.limit(1);
 	return domain ?? null;
 }

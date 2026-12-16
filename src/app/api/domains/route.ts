@@ -5,10 +5,10 @@ import { requireUser } from "@/lib/auth/cookies";
 import { canManageDomains, isPrimaryAdmin } from "@/lib/auth/admin";
 import { getStoredPrimaryDomainId } from "@/lib/domains/primary";
 import { listPendingDeletions } from "@/lib/domains/deletion";
+import { listDomainsForActor } from "@/lib/domains/access";
 import { orderByPrimary } from "@/lib/domains/primary-utils";
 import { addDomainSchema } from "@/lib/validators";
-import { addDomainForUser, listUserDomains } from "@/lib/domains/service";
-import { domainListOwnerIds } from "@/lib/domains/utils";
+import { addDomainForUser } from "@/lib/domains/service";
 import type { DnsStatusSummary } from "@/lib/dns-status";
 import { isDomainDnsReady, summariseDomainDns } from "@/lib/domains/dns-view";
 import { getDomainProvisioningError } from "@/lib/domains/errors";
@@ -21,7 +21,7 @@ export async function GET(request: NextRequest) {
 	const user = await requireUser(env, request);
 	const storedPrimaryId = await getStoredPrimaryDomainId(env);
 	// Only the primary admin's own list can tell which domain is primary when none was chosen yet.
-	const domains = orderByPrimary(await listUserDomains(env, domainListOwnerIds(user)), storedPrimaryId, isPrimaryAdmin(user));
+	const domains = orderByPrimary(await listDomainsForActor(env, user), storedPrimaryId, isPrimaryAdmin(user));
 
 	const includeDns = request.nextUrl.searchParams.get("includeDns") === "true";
 

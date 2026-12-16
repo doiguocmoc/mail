@@ -4,6 +4,7 @@ import { domains, sessions, users } from "@/db/schema";
 import { EXTERNAL_ZONE_ID } from "@/lib/domains/external";
 import { canManageUsers, isPrimaryAdmin } from "@/lib/auth/admin";
 import type { SessionUser } from "@/lib/auth/types";
+import { accountInAdminScope } from "@/lib/domains/access";
 import { emitAccountEvent } from "@/lib/apps/registers";
 import { getAccountSeatError } from "@/lib/licenses/seats";
 import { avatarKeyFor } from "@/app/api/profile/avatar/utils";
@@ -39,6 +40,7 @@ export async function deleteAccounts(env: CloudflareEnv, actor: SessionUser, inp
 		if (target.id === actor.id) return { ok: false, status: 400, error: "You cannot delete your own account" };
 		if (target.isPrimaryAdmin) return { ok: false, status: 403, error: "The primary admin cannot be deleted" };
 		if (!isPrimaryAdmin(actor) && target.role === "admin") return { ok: false, status: 403, error: "Only the primary admin can manage admin accounts" };
+		if (!(await accountInAdminScope(env, actor, target))) return { ok: false, status: 403, error: "You can only manage accounts on your domains" };
 		if (target.deletedAt) return { ok: false, status: 409, error: `${target.email} is already deleted` };
 	}
 	const transferToId = input.transferToId || null;
@@ -67,6 +69,7 @@ export async function restoreAccount(env: CloudflareEnv, actor: SessionUser, id:
 	if (!target) return { ok: false, status: 404, error: "Account not found" };
 	if (!target.deletedAt) return { ok: false, status: 409, error: "Account is not deleted" };
 	if (!isPrimaryAdmin(actor) && target.role === "admin") return { ok: false, status: 403, error: "Only the primary admin can manage admin accounts" };
+	if (!(await accountInAdminScope(env, actor, target))) return { ok: false, status: 403, error: "You can only manage accounts on your domains" };
 	const seatError = await getAccountSeatError(env);
 	if (seatError) return { ok: false, status: 403, error: seatError };
 	await db.update(users).set({ deletedAt: null, disabled: false }).where(eq(users.id, id));

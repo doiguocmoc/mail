@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { getDb } from "@/db";
 import { domains, mailboxes } from "@/db/schema";
 import { canManageUserAccount } from "@/lib/auth/admin";
+import { accountInAdminScope } from "@/lib/domains/access";
 import { requireTeamAdmin } from "../../utils";
 import { selectAccountById } from "../utils";
 import type { AccountRouteParams } from "../types";
@@ -13,7 +14,8 @@ export async function GET(request: Request, { params }: AccountRouteParams) {
 	const { id } = await params;
 	const db = getDb(access.env);
 	const account = await selectAccountById(db, id);
-	if (!account || (account.id !== access.user!.id && !canManageUserAccount(access.user!, account))) {
+	const actor = access.user!;
+	if (!account || (account.id !== actor.id && (!canManageUserAccount(actor, account) || !(await accountInAdminScope(access.env, actor, account))))) {
 		return NextResponse.json({ error: "Account not found" }, { status: 404 });
 	}
 	const rows = await db.select({

@@ -3,8 +3,8 @@ import { unknownProviderMessage } from "@/lib/mail-connectors/providers";
 import { getEnv } from "@/lib/cloudflare";
 import { authenticateAdminApiKey } from "@/lib/api/admin-auth";
 import { addDomainSchema } from "@/lib/validators";
-import { addDomainForUser, listUserDomains } from "@/lib/domains/service";
-import { domainListOwnerIds } from "@/lib/domains/utils";
+import { addDomainForUser } from "@/lib/domains/service";
+import { listDomainsForActor } from "@/lib/domains/access";
 import { getDomainDnsView, summariseDomainDns } from "@/lib/domains/dns-view";
 import { getDomainProvisioningError } from "@/lib/domains/errors";
 import { mtaStsBlockedResponse } from "@/lib/deliverability/mta-sts-block-response";
@@ -17,7 +17,7 @@ export async function GET(request: Request) {
 		return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 	}
 
-	const domains = await listUserDomains(env, domainListOwnerIds(auth.user));
+	const domains = await listDomainsForActor(env, auth.user);
 	const results = await Promise.allSettled(
 		domains.map((domain) => summariseDomainDns(env, domain)),
 	);

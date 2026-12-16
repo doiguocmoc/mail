@@ -1,12 +1,13 @@
 import { NextResponse } from "next/server";
-import { eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { getDb } from "@/db";
-import { users } from "@/db/schema";
+import { domains, users } from "@/db/schema";
 import { updateManagedAccountSchema } from "@/lib/validators";
 import { requireTeamAdmin } from "../utils";
 import { getAccountSeatError } from "@/lib/licenses/seats";
 import { getLicenseEntitlements } from "@/lib/licenses/service";
 import { canManageUserAccount, canManageUsers, isPrimaryAdmin } from "@/lib/auth/admin";
+import { accountInAdminScope } from "@/lib/domains/access";
 import type { AccountRouteParams } from "./types";
 import { AccountSecurityChangedError, PasskeyOnlyPasswordError, selectAccountById, updateAccountCredentials } from "./utils";
 import { deleteUserSessions, getSessionTokenFromRequestHeaders } from "@/lib/auth/session";
@@ -20,11 +21,18 @@ export async function GET(request: Request, { params }: AccountRouteParams) {
 	const access = await requireTeamAdmin(request);
 	if (access.error) return access.error;
 	const { id } = await params;
-	const account = await selectAccountById(getDb(access.env), id);
+	const db = getDb(access.env);
+	const account = await selectAccountById(db, id);
 	if (!account) {
 		return NextResponse.json({ error: "Account not found" }, { status: 404 });
 	}
 	const actor = access.user!;
+	if (!isPrimaryAdmin(actor) && !(await accountInAdminScope(access.env, actor, account))) {
+		return NextResponse.json({ error: "Account not found" }, { status: 404 });
+	}
+	const managedDomains = account.role === "admin"
+		? (await db.select({ id: domains.id }).from(domains).where(eq(domains.adminUserId, account.id))).map((row) => row.id)
+		: [];
 	return NextResponse.json({
 		account: {
 			id: account.id,
@@ -45,6 +53,7 @@ export async function GET(request: Request, { params }: AccountRouteParams) {
 			editable: canManageUserAccount(actor, account),
 			canChangeRole: isPrimaryAdmin(actor),
 			canTransferPrimary: isPrimaryAdmin(actor) && !account.isPrimaryAdmin && !account.disabled,
+			managedDomains,
 		},
 	});
 }
@@ -64,6 +73,9 @@ export async function PATCH(request: Request, { params }: AccountRouteParams) {
 	}
 	const actor = access.user!;
 	const actorIsPrimary = isPrimaryAdmin(actor);
+	if (!actorIsPrimary && !(await accountInAdminScope(access.env, actor, account))) {
+		return NextResponse.json({ error: "Account not found" }, { status: 404 });
+	}
 	if (!actorIsPrimary && !canManageUsers(actor)) {
 		return NextResponse.json({ error: "You do not have permission to manage users" }, { status: 403 });
 	}
@@ -143,12 +155,32 @@ export async function PATCH(request: Request, { params }: AccountRouteParams) {
 	// The primary admin always stays an enabled admin; only a transfer can move the role.
 	const role = account.isPrimaryAdmin ? "admin" : actorIsPrimary ? parsed.data.role : account.role;
 	const disabled = account.isPrimaryAdmin ? false : parsed.data.disabled;
+	let nextCanManageDomains = parsed.data.canManageDomains;
+	let nextCanManageUsers = parsed.data.canManageUsers;
+	if (parsed.data.managedDomains !== undefined) {
+		if (!actorIsPrimary) return NextResponse.json({ error: "Only the primary admin can assign domains" }, { status: 403 });
+		if (role !== "admin") return NextResponse.json({ error: "Assign domains to an administrator account" }, { status: 400 });
+		const managedIds = [...new Set(parsed.data.managedDomains)];
+		if (managedIds.length > 0) {
+			const found = await db.select({ id: domains.id }).from(domains).where(inArray(domains.id, managedIds));
+			if (found.length !== managedIds.length) return NextResponse.json({ error: "Domain not found" }, { status: 400 });
+		}
+		await db.update(domains).set({ adminUserId: null }).where(eq(domains.adminUserId, id));
+		if (managedIds.length > 0) {
+			await db.update(domains).set({ adminUserId: id }).where(inArray(domains.id, managedIds));
+			// A domain admin needs the domain and account permissions to manage their domain.
+			nextCanManageDomains = true;
+			nextCanManageUsers = true;
+		}
+	} else if (role !== "admin") {
+		await db.update(domains).set({ adminUserId: null }).where(eq(domains.adminUserId, id));
+	}
 	await db.update(users).set({
 		role,
 		disabled,
 		canManageMailboxes: parsed.data.canManageMailboxes,
-		...(actorIsPrimary && parsed.data.canManageDomains !== undefined ? { canManageDomains: parsed.data.canManageDomains } : {}),
-		...(actorIsPrimary && parsed.data.canManageUsers !== undefined ? { canManageUsers: parsed.data.canManageUsers } : {}),
+		...(actorIsPrimary && nextCanManageDomains !== undefined ? { canManageDomains: nextCanManageDomains } : {}),
+		...(actorIsPrimary && nextCanManageUsers !== undefined ? { canManageUsers: nextCanManageUsers } : {}),
 		...(parsed.data.calendarEnabled !== undefined ? { calendarEnabled: parsed.data.calendarEnabled } : {}),
 		...(parsed.data.driveEnabled !== undefined ? { driveEnabled: parsed.data.driveEnabled } : {}),
 		...(parsed.data.forwardingEmail !== undefined ? { forwardingEmail: parsed.data.forwardingEmail } : {}),

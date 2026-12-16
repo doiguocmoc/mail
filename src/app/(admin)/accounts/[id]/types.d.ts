@@ -21,6 +21,8 @@ export type ManagedAccount = {
 	canChangeRole: boolean;
 	/** Whether the signed-in admin may hand the primary role to this account. */
 	canTransferPrimary: boolean;
+	/** Domain ids this administrator is assigned to manage. */
+	managedDomains: string[];
 	/** Only ever set client-side when an admin types a new password; never returned by the API. */
 	newPassword?: string;
 };

@@ -1,7 +1,7 @@
 import { EXTERNAL_ZONE_ID } from "@/lib/domains/external";
-import { eq, and, ne, inArray } from "drizzle-orm";
+import { eq, and, ne, inArray, or } from "drizzle-orm";
 import { getDb } from "@/db";
-import { domains, mailboxes } from "@/db/schema";
+import { domains, mailboxes, users } from "@/db/schema";
 import { ensureMailboxDomainRouting } from "@/lib/mailboxes/domain-addresses";
 import { newId } from "@/lib/ids";
 import {
@@ -277,9 +277,14 @@ export async function getDomainForUser(env: CloudflareEnv, userId: string, domai
 	const [domain] = await db
 		.select()
 		.from(domains)
-		.where(and(eq(domains.id, domainId), eq(domains.userId, userId)))
+		.where(and(eq(domains.id, domainId), or(eq(domains.userId, userId), eq(domains.adminUserId, userId))))
 		.limit(1);
-	return domain ?? null;
+	if (domain) return domain;
+	// The primary admin manages every domain, including domains assigned to another admin.
+	const [user] = await db.select({ role: users.role, isPrimaryAdmin: users.isPrimaryAdmin }).from(users).where(eq(users.id, userId)).limit(1);
+	if (!user || user.role !== "admin" || !user.isPrimaryAdmin) return null;
+	const [anyDomain] = await db.select().from(domains).where(eq(domains.id, domainId)).limit(1);
+	return anyDomain ?? null;
 }
 
 /**

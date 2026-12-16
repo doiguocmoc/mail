@@ -12,13 +12,14 @@ const outDir = mkdtempSync(join(root, "tests", ".tmp-account-detail-"));
 after(() => rmSync(outDir, { recursive: true, force: true }));
 const mocks = {
 	"next/server": "export const NextResponse = { json: (body, init) => Response.json(body, init) }",
-	"drizzle-orm": "export const eq=()=>0;",
-	"@/db/schema": "const c=new Proxy({}, {get:(_,k)=>String(k)});export const users=c;",
+	"drizzle-orm": "export const eq=()=>0,and=()=>0,inArray=()=>0;",
+	"@/db/schema": "const c=new Proxy({}, {get:(_,k)=>String(k)});export const users=c,domains=c;",
 	"@/db": "export function getDb(){return {}}",
 	"../utils": "export async function requireTeamAdmin(){return {env:{},user:globalThis.__actor}}",
 	"./utils": "export const selectAccountById=async()=>({id:'u2',email:'b@example.com',name:'B',role:'user',isPrimaryAdmin:false,disabled:false,forwardingEmail:'private@example.org',passwordHash:'x'});export class AccountSecurityChangedError extends Error{};export class PasskeyOnlyPasswordError extends Error{};export const updateAccountCredentials=async()=>{};",
 	"@/lib/licenses/seats": "export async function getAccountSeatError(){return null}",
 	"@/lib/licenses/service": "export async function getLicenseEntitlements(){return {canForwardEmail:true}}",
+	"@/lib/domains/access": "export async function accountInAdminScope(){return true}",
 	"@/lib/auth/session": "export async function deleteUserSessions(){}export function getSessionTokenFromRequestHeaders(){return null}",
 	"@/lib/auth/password": "export const hasPasswordHash=()=>true;",
 	"@/lib/auth/webauthn/grants": "export async function consumeStepUpGrant(){} export async function bumpSecurityVersion(){}",

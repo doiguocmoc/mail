@@ -20,7 +20,9 @@ import {
 	saveManagedAccount,
 	transferPrimaryAdmin,
 	type TransferCandidate,
+	fetchManagedDomains,
 } from "../utils";
+import type { ManagedDomain } from "../types";
 
 export default function AccountPermissionsPage() {
 	const { t } = useLanguage();
@@ -35,6 +37,7 @@ export default function AccountPermissionsPage() {
 	const [transferring, setTransferring] = useState(false);
 	const [adminSecurity, setAdminSecurity] = useState<SecurityStatus | null>(null);
 	const [pendingTransfer, setPendingTransfer] = useState(false);
+	const [domains, setDomains] = useState<ManagedDomain[]>([]);
 
 	useEffect(() => {
 		void fetchManagedAccount(id)
@@ -51,6 +54,7 @@ export default function AccountPermissionsPage() {
 
 	useEffect(() => {
 		if (!isPrimary) return;
+		void fetchManagedDomains().then(setDomains).catch(() => undefined);
 		void fetchTransferCandidates()
 			.then((list) => setCandidates(list.filter((candidate) => candidate.id !== currentUser?.id && !candidate.disabled)))
 			.catch(() => undefined);
@@ -175,6 +179,36 @@ export default function AccountPermissionsPage() {
 					</tbody>
 				</table>
 			</div>
+			{isPrimary && account?.role === "admin" && (
+				<section className="space-y-3 rounded-3xl bg-white p-6">
+					<div>
+						<h2 className="text-sm font-semibold text-neutral-900">{t("account.permissions.domainsTitle")}</h2>
+						<p className="mt-1 text-xs text-neutral-500">{t("account.permissions.domainsHint")}</p>
+					</div>
+					{domains.length === 0 ? (
+						<p className="text-xs text-neutral-500">{t("account.permissions.domainsEmpty")}</p>
+					) : (
+						<div className="grid gap-2 sm:grid-cols-2">
+							{domains.map((domain) => {
+								const checked = (account?.managedDomains ?? []).includes(domain.id);
+								return (
+									<label key={domain.id} className="flex cursor-pointer items-center gap-2 rounded-lg border border-neutral-200 px-3 py-2 text-sm text-neutral-700">
+										<Checkbox
+											checked={checked}
+											onChange={(event) => {
+												if (!account) return;
+												const next = event.target.checked ? [...new Set([...(account.managedDomains ?? []), domain.id])] : (account.managedDomains ?? []).filter((value) => value !== domain.id);
+												setAccount({ ...account, managedDomains: next, ...(event.target.checked ? { canManageDomains: true, canManageUsers: true } : {}) });
+											}}
+										/>
+										<span>{domain.hostname}</span>
+									</label>
+								);
+							})}
+						</div>
+					)}
+				</section>
+			)}
 			<section className="overflow-hidden rounded-3xl bg-white">
 				<div className="border-b border-neutral-100 bg-neutral-50 px-5 py-3">
 					<h2 className="text-xs font-semibold uppercase tracking-wide text-neutral-500">{t("account.permissions.features")}</h2>
