@@ -10,7 +10,7 @@ export type DomainDnsViewWithAudit = DomainDnsView & { audit: DomainDnsAudit };
 type DnsCheckOptions = { saved?: boolean };
 
 /** A saved check stops counting once the zone or a provider changes. */
-const settingsKey = (domain: DomainRow) => `${domain.zoneId}:${domain.receivingProvider}:${domain.sendingProvider}:audit2`;
+const settingsKey = (domain: DomainRow) => `${domain.zoneId}:${domain.receivingProvider}:${domain.sendingProvider}:audit3`;
 const objectKey = (domain: DomainRow, name: "view" | "ready") => `dns-checks/${domain.id}/${name}.json`;
 
 async function readSaved<T>(env: CloudflareEnv, domain: DomainRow, name: "view" | "ready"): Promise<T | null> {
