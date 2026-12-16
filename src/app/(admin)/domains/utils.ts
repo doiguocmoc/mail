@@ -65,16 +65,16 @@ export function writeSectionOpen(key: string, open: boolean | null): void {
 }
 
 /**
- * The records a domain needs here, besides the DKIM of Cloudflare sending. MX comes with the default receiver
- * (Cloudflare Email Routing, or the server and relay off Workers); Resend and SES check their records in their
- * cards. The apex SPF also covers default sending on a manual zone. DMARC protects every domain from spoofing.
+ * The records a domain needs here. MX comes with the built-in SMTP listener (the "smtp" receiver), the apex SPF
+ * with local sending, DKIM with the local OpenDKIM signer, and DMARC protects every domain from spoofing.
  */
 export function domainSetupRecords(domain: Domain): DnsAuthRecord[] {
 	const manual = domain.zoneId === "manual" && !domain.dnsSkipped;
-	const routed = domain.receivingProvider === "cloudflare";
+	const routed = domain.receivingProvider === "cloudflare" || domain.receivingProvider === "smtp";
 	return [
 		...(routed ? ["mx" as const] : []),
-		...(routed || (manual && domain.sendingProvider === "cloudflare") ? ["spf" as const] : []),
+		...(routed || (manual && (domain.sendingProvider === "cloudflare" || domain.sendingProvider === "smtp")) ? ["spf" as const] : []),
+		...(manual && domain.sendingProvider === "smtp" ? ["dkim" as const] : []),
 		"dmarc",
 	];
 }

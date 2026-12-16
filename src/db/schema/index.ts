@@ -93,7 +93,7 @@ export const domains = sqliteTable(
 		sendingSubdomainTag: text("sending_subdomain_tag"),
 		// The enum list keeps the column shape; any provider id a connector plugin registers may be stored (see src/lib/mail-connectors/providers.ts).
 		sendingProvider: text("sending_provider", { enum: ["none", "cloudflare", "resend", "ses", "smtp"] }).$type<string>().notNull().default("none"),
-		receivingProvider: text("receiving_provider", { enum: ["none", "cloudflare", "resend", "ses", "imap"] }).$type<string>().notNull().default("cloudflare"),
+		receivingProvider: text("receiving_provider", { enum: ["none", "smtp", "cloudflare", "resend", "ses", "imap"] }).$type<string>().notNull().default("smtp"),
 		sendingRequested: bool("sending_requested").notNull().default(false),
 		sendingEnabled: bool("sending_enabled").notNull().default(false),
 		routingEnabled: bool("routing_enabled").notNull().default(false),

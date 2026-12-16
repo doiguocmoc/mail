@@ -12,13 +12,13 @@ const upgradeInsecure = allowHttp ? [] : ["upgrade-insecure-requests"];
 
 const policy = (uploadSources: string[]) => [
 	"default-src 'self'",
-	`script-src 'self' 'unsafe-inline'${scriptEval} https://challenges.cloudflare.com`,
+	`script-src 'self' 'unsafe-inline'${scriptEval}`,
 	"style-src 'self' 'unsafe-inline'",
 	"img-src 'self' data: blob: https:",
 	"font-src 'self' data:",
-	["connect-src 'self' ws: wss: https://challenges.cloudflare.com", ...uploadSources].join(" "),
+	["connect-src 'self' ws: wss:", ...uploadSources].join(" "),
 	// 'self' lets the Drive preview show PDFs and text files in an iframe.
-	"frame-src 'self' https://challenges.cloudflare.com",
+	"frame-src 'self'",
 	"object-src 'none'",
 	"base-uri 'self'",
 	"form-action 'self'",
@@ -27,9 +27,9 @@ const policy = (uploadSources: string[]) => [
 ].join("; ");
 
 /**
- * The guest page of a call (`/calls/<id>`). Cloudflare's call widget talks to Cloudflare's own hosts and needs
- * the camera, microphone and screen sharing, so this one path loosens connect, media and worker sources and the
- * device permissions. It runs only our own scripts, and everything else stays as strict as on other pages.
+ * The guest page of a call (`/calls/<id>`). A call provider needs the camera, microphone and screen sharing,
+ * so this one path loosens connect, media and worker sources and the device permissions. It runs only our own
+ * scripts, and everything else stays as strict as on other pages.
  */
 const meetingPolicy = () => [
 	"default-src 'self'",

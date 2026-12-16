@@ -1,13 +1,12 @@
-import type { DrizzleD1Database } from "drizzle-orm/d1";
-import { d1Connector } from "@/lib/platform/registry";
+import { drizzle, type DrizzleD1Database } from "drizzle-orm/d1";
 import { schema } from "@/db/schema";
 import { isExternalDatabase } from "./external";
 
 export type AppDatabase = DrizzleD1Database<typeof schema>;
 
-/** The D1 adapter comes from the D1 connector, which the build must include. */
+/** The local SQLite file has the same shape as D1, so drizzle's D1 adapter works on it directly. */
 function createD1Db(d1: D1Database): AppDatabase {
-	return d1Connector().createDrizzle(d1, schema) as AppDatabase;
+	return drizzle(d1, { schema: schema as never }) as AppDatabase;
 }
 
 /**

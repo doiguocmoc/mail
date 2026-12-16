@@ -9,13 +9,20 @@ import { isNodeRuntime } from "@/lib/runtime";
  * elsewhere only DMARC is listed: MX and SPF come from the providers.
  */
 export async function getManualDomainDns(env: CloudflareEnv, hostname: string): Promise<DomainDnsView> {
+	const nodeRuntime = isNodeRuntime(env);
 	const mailHost = process.env.MAIL_HOSTNAME?.trim() || `mail.${hostname}`;
+	const selector = process.env.DKIM_SELECTOR?.trim() || "mail";
+	const publicKey = process.env.DKIM_PUBLIC_KEY?.trim();
 	const mailHostRecords = [
 		{ type: "MX", name: hostname, content: `10 ${mailHost}`, ttl: 3600 },
 		{ type: "TXT", name: hostname, content: `v=spf1 a:${mailHost} ~all`, ttl: 3600 },
 	];
+	const dkimRecords = nodeRuntime && publicKey
+		? [{ type: "TXT", name: `${selector}._domainkey.${hostname}`, content: `v=DKIM1; k=rsa; p=${publicKey}`, ttl: 3600 }]
+		: [];
 	const records = [
-		...(isNodeRuntime(env) ? mailHostRecords : []),
+		...(nodeRuntime ? mailHostRecords : []),
+		...dkimRecords,
 		{ type: "TXT", name: `_dmarc.${hostname}`, content: "v=DMARC1; p=none", ttl: 3600 },
 	];
 	const mailer = env.EMAIL as unknown as { configured?: boolean };
@@ -23,5 +30,6 @@ export async function getManualDomainDns(env: CloudflareEnv, hostname: string): 
 		routing: { records: [], missing: records, status: "manual" },
 		sending: [],
 		sendingEnabled: mailer?.configured === true,
+		...(nodeRuntime ? { dkimSelector: selector } : {}),
 	};
 }

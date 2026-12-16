@@ -23,10 +23,9 @@ RUN node scripts/fetch-plugins.mjs
 
 FROM deps AS build
 COPY . .
-ARG NEXT_PUBLIC_TURNSTILE_SITE_KEY
-ENV NEXT_PUBLIC_TURNSTILE_SITE_KEY=$NEXT_PUBLIC_TURNSTILE_SITE_KEY
-# The published image carries every first-party plugin, so `docker pull` never removes a feature.
-ARG MAILFLARE_PLUGINS_PRESET=full
+# This fork builds exactly the plugins listed in mailflare.config.json (no Cloudflare/Cloudflare-only providers).
+# Pass MAILFLARE_PLUGINS_PRESET=full only if you want upstream's every-plugin image instead.
+ARG MAILFLARE_PLUGINS_PRESET
 ENV MAILFLARE_PLUGINS_PRESET=$MAILFLARE_PLUGINS_PRESET
 # Drop `upgrade-insecure-requests` from the CSP so the app renders over plain HTTP (http://<ip>:3000).
 # Leave unset when a reverse proxy terminates TLS, which is what upstream expects.

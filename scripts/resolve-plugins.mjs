@@ -98,15 +98,11 @@ async function requiredPlugins(catalog) {
 	const { code } = await transform(readFileSync(join(root, "src", "db", "dialect.ts"), "utf8"), { loader: "ts", format: "esm" });
 	const { resolveDatabaseConfig } = await import(`data:text/javascript,${encodeURIComponent(code)}`);
 	const driver = buildDatabaseDriver(process.env, resolveDatabaseConfig);
-	// D1, and the SQLite files that imitate it, run through the D1 connector; the other drivers have their own.
-	const viaD1 = !driver || LOCAL_DRIVERS.includes(driver);
-	// Exactly one storage: the R2 binding of a Worker build unless B2 or S3 is named at build time.
+	// The local SQLite file is wired to drizzle directly in src/db/index.ts, so only an external database needs a driver plugin.
+	// Object storage on the Node runtime is the local file bucket under /data/blobs; no connector plugin is required.
 	const storage = storageRequired(process.env);
-	return catalog.filter((plugin) => (driver && plugin.driver === driver) || (viaD1 && plugin.id === "db-d1") || (storage && plugin.id === storage)).map((plugin) => plugin.id);
+	return catalog.filter((plugin) => (driver && plugin.driver === driver) || (storage && plugin.id === storage)).map((plugin) => plugin.id);
 }
-
-/** Drivers served by the D1 connector: the binding itself and the local SQLite files shaped like it. */
-const LOCAL_DRIVERS = ["d1", "better-sqlite3", "bun-sqlite"];
 
 /** Plugin folder name per dialect, under `packages/<plugin>/migrations/`. */
 const MIGRATION_FOLDERS = { sqlite: "sqlite", postgres: "pg", mysql: "mysql" };

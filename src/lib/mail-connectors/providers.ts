@@ -6,8 +6,8 @@ import { mailConnectors } from "@/plugins/generated-mail";
  * connector may still be missing from a build, which later answers with `MissingConnectorError`). Every other
  * provider is a connector plugin: listing the plugin in `mailflare.config.json` is all it takes.
  */
-export const BUILTIN_SENDING_PROVIDERS = ["cloudflare", "resend", "ses", "smtp"] as const;
-export const BUILTIN_RECEIVING_PROVIDERS = ["cloudflare", "resend", "ses", "imap"] as const;
+export const BUILTIN_SENDING_PROVIDERS = ["smtp", "cloudflare", "resend", "ses"] as const;
+export const BUILTIN_RECEIVING_PROVIDERS = ["smtp", "cloudflare", "resend", "ses", "imap"] as const;
 
 export type MailDirection = "sending" | "receiving";
 

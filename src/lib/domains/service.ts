@@ -24,7 +24,7 @@ import { findSendingSubdomain } from "@/lib/domains/sending-status";
 import { preflightDomain } from "@/lib/domains/preflight";
 import { assertNoRelatedDomain } from "@/lib/domains/adopt-zone";
 import { normalizeHostname } from "@/lib/domains/utils";
-import { hasCloudflareCredentials } from "@/lib/runtime";
+import { hasCloudflareCredentials, isNodeRuntime } from "@/lib/runtime";
 import { createAuditLog } from "@/lib/mailboxes/audit";
 import { assertDomainRemovable, assertMxChangeAllowed, ForceDeleteConfirmError, forceCleanupMtaSts, type ForceCleanup, republishMtaStsAfterMxChange } from "@/lib/deliverability/mta-sts-guard";
 
@@ -77,12 +77,17 @@ export async function addDomainForUser(
 	// which its setup in the domain page creates once credentials exist.
 	// A skipped-DNS domain is recorded only: nothing receives or sends until the operator picks providers.
 	const skipDns = options?.skipDns === true;
-	const receivingProvider = skipDns ? "none" : (options?.receivingProvider ?? (canPlatformReceiveByDefault(env) ? "cloudflare" : "none"));
+	// On the Node runtime mail is received by the built-in SMTP listener (provider id "smtp") and sent through the
+	// local SMTP server (SMTP_HOST/SMTP_PORT), so no Cloudflare zone or Email Routing is involved.
+	const platformMailer = getPlatformMailer(env);
+	const nodeRuntime = isNodeRuntime(env);
+	const receivingProvider = skipDns ? "none" : (options?.receivingProvider ?? (nodeRuntime ? "smtp" : canPlatformReceiveByDefault(env) ? "cloudflare" : "none"));
 	// Cloudflare's sending subdomain is only provisioned when Cloudflare is the sender.
-	const requestedSending = skipDns ? "none" : (options?.sendingProvider ?? (options?.enableSending === false || getPlatformMailer(env) === "none" ? "none" : "cloudflare"));
+	const defaultSending = platformMailer === "none" ? "none" : platformMailer === "smtp" ? "smtp" : "cloudflare";
+	const requestedSending = skipDns ? "none" : (options?.sendingProvider ?? (options?.enableSending === false ? "none" : defaultSending));
 	const provisioned = await provisionDomainOnCloudflare(env, hostname, {
 		...options,
-		enableSending: requestedSending === "cloudflare" && getPlatformMailer(env) !== "smtp",
+		enableSending: requestedSending === "cloudflare" && platformMailer !== "smtp",
 		enableRouting: receivingProvider === "cloudflare" ? (options?.enableRouting ?? true) : false,
 		// Routing is skipped for other receivers, so this only reaches the sending step then.
 		replaceMxRecords: options?.replaceMxRecords,
@@ -107,7 +112,7 @@ export async function addDomainForUser(
 			routingStatus: provisioned.routingStatus ?? null,
 			sendingSubdomainTag: provisioned.sendingSubdomainTag,
 			sendingRequested: skipDns ? false : provisioned.sendingRequested,
-			...(skipDns ? { sendingProvider: "none" as const } : options?.sendingProvider ? { sendingProvider: options.sendingProvider } : existing && existing.sendingProvider !== "none" ? {} : { sendingProvider: requestedSending === "cloudflare" ? ("cloudflare" as const) : ("none" as const) }),
+			...(skipDns ? { sendingProvider: "none" as const } : options?.sendingProvider ? { sendingProvider: options.sendingProvider } : existing && existing.sendingProvider !== "none" ? {} : { sendingProvider: requestedSending }),
 			sendingEnabled: skipDns ? false : provisioned.sendingEnabled,
 			routingEnabled: skipDns ? false : provisioned.routingEnabled,
 			dnsSkipped: options?.skipDns === true,

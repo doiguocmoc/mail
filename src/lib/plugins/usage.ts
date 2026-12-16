@@ -3,8 +3,6 @@ import { getDb } from "@/db";
 import { isExternalDatabase } from "@/db/external";
 import { appSettings, bookingEvents, calendarEvents, contacts, davCollections, domains, domainTrackingHosts, driveItems, driveShares, mailboxes, messageTracking, userComposePreferences } from "@/db/schema";
 import { isMissingColumnError, isMissingTableError } from "@/lib/database-errors";
-import { isOffWorkers } from "@/lib/runtime";
-import { activeStorage } from "@/lib/storage/active";
 import type { CatalogPlugin, PluginUsage } from "./list-types";
 
 /**
@@ -68,16 +66,7 @@ export const usageDetectors: Record<string, UsageDetector> = {
 		["Drive has shared links", async (env) => (await getDb(env).select({ id: driveShares.id }).from(driveShares).limit(1)).length > 0],
 	]),
 	"app-contacts": appUsage([["The address book has contacts", async (env) => (await getDb(env).select({ id: contacts.id }).from(contacts).limit(1)).length > 0]]),
-	// Domains send and receive through the platform unless they chose another provider; the self-hosted server's SMTP counts too.
-	"email-cloudflare": providerUsage("cloudflare", [], []),
-	// The R2 binding holds the objects of a Worker unless an S3-compatible bucket is configured.
-	"storage-r2": async (env) => { const choice = activeStorage(env); return choice.source === "platform" && choice.provider === "r2" ? "Objects are stored in the R2 bucket" : null; },
-	// Every database that is not an external one runs through the D1 connector.
-	"db-d1": async (env) => (isExternalDatabase(env.DB) ? null : "This installation's database is D1 or a SQLite file"),
-	"email-resend": providerUsage("resend", ["RESEND_API_KEY"], ["resendApiKey"]),
 	"email-smtp": providerUsage("smtp", ["SMTP_HOST"], []),
-	"email-imap": providerUsage("imap", ["IMAP_HOST"], []),
-	"email-ses": providerUsage("ses", ["AWS_ACCESS_KEY_ID"], ["awsConfig", "sesReceiving"]),
 	"email-tracking": async (env) => {
 		const db = getDb(env);
 		const since = new Date(Date.now() - TRACKING_WINDOW_MS);

@@ -5,43 +5,75 @@ Self-hosted mail platform deployed on a VPS with Docker. This repository is a fo
 
 ## What this fork changes
 
-The only source change is one optional build flag that makes the app usable over plain HTTP.
+### 1. Plain-HTTP front end (`MAILFLARE_ALLOW_HTTP`)
 
 Upstream always sends `Content-Security-Policy: ...; upgrade-insecure-requests`. With no TLS in
 front, browsers rewrite every CSS and JS subrequest from `http://` to `https://`, fail to load them
 on the plain-HTTP listener, and render the page with no styling — the setup wizard looks like raw
 HTML. `src/lib/security/headers.ts` now appends that directive only when `MAILFLARE_ALLOW_HTTP` is
-unset at build time.
+unset at build time. `docker-compose.yml` sets the arg to `"1"`.
 
-```bash
-# build for http://<ip>:3000 (this fork's default in docker-compose.yml)
-docker compose up -d --build
+Remove the arg (and use a plain `docker build -t mailflare:local .`) as soon as Caddy, Nginx or
+another proxy terminates TLS in front of the app.
 
-# build for TLS behind a reverse proxy: drop the MAILFLARE_ALLOW_HTTP arg, or
-docker build -t mailflare:local .
-```
+### 2. Cloudflare-free mail stack
 
-Keep the flag off whenever Caddy, Nginx or Cloudflare terminates TLS — upstream's strict policy is
-the better default there.
+Mail runs entirely on the VPS: built-in SMTP listener on port 25 for inbound, a local SMTP server
+(Postfix) through the SMTP provider plugin for outbound, SQLite and local files in `/data`, and DNS
+records created by hand at the domain's registrar.
+
+- `mailflare.config.json` (and the downloader's plugin list) contains no Cloudflare plugins and no
+  third-party mail relays. Included: the Email app and friends, Calls with **Jitsi** (instead of
+  Cloudflare Realtime), `email-smtp` and the small Email features.
+- `src/db/index.ts` wires drizzle's SQLite/D1 adapter directly, so the `db-d1` connector plugin is no
+  longer part of the build and no Cloudflare D1 binding is referenced at runtime.
+- The domain's default sending provider on the Node runtime is `smtp` (`email-smtp` plugin, reading
+  `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURITY`, optional `SMTP_USER` / `SMTP_PASSWORD`).
+- The domain's default receiving provider is `smtp`: Mailflare's own SMTP listener. Inbound mail
+  never calls a Cloudflare API; manual DNS records show the MX, SPF, DKIM and DMARC entries.
+- The build no longer defaults `MAILFLARE_PLUGINS_PRESET=full`; `docker build` follows
+  `mailflare.config.json` unless the arg is explicitly passed.
+- Turnstile is disabled (no script, no CSP host), and the optional Cloudflare Workers AI option is
+  removed from the assistant settings. The Cloudflare account/DNS/Worker code inherited from
+  upstream stays compiled but is inactive without `CF_TOKEN` / `CF_ACCOUNT_ID`; the fork's UI never
+  asks for them.
+
+### 3. Local DKIM
+
+`src/lib/domains/manual-dns.ts` adds the DKIM TXT record when `DKIM_PUBLIC_KEY` is set
+(`DKIM_SELECTOR`, default `mail`). The matching private key lives on the host, used by OpenDKIM
+through Postfix's milter; the app only displays the public key for the domain's DNS page.
 
 ## Deploy on a VPS
 
 ```bash
 git clone https://github.com/doiguocmoc/mail && cd mail
-cp .env.docker.example .env.docker   # then edit: APP_URL, SMTP_URL, MAIL_HOSTNAME
+cp .env.docker.example .env.docker   # edit APP_URL, MAIL_HOSTNAME, SMTP_URL, SMTP_HOST, DKIM_*
 docker compose up -d --build
 ```
 
-Open `http://<ip>:3000/setup`, create the admin account and add the domain. Full upstream docs live
-in [`docs/`](docs/), including [`docs/deploy-docker.md`](docs/deploy-docker.md).
+Example `.env.docker` for the Docker bridge (Postfix on the host, container on `172.18.0.2`):
+
+```bash
+APP_URL=http://<vps-ip>:3000
+MAIL_HOSTNAME=mail.example.com          # resolves to the VPS IP; used in MX and SPF records
+SMTP_URL=smtp://172.18.0.1:2525         # core mailer: forwarding rules and system mail
+SMTP_HOST=172.18.0.1                    # SMTP provider plugin: domain sending
+SMTP_PORT=2525
+SMTP_SECURITY=none                      # only on the private Docker bridge
+DKIM_SELECTOR=mail
+DKIM_PUBLIC_KEY=<base64 public key>     # shown in the domain's DNS setup page
+```
+
+Open `http://<ip>:3000/setup`, create the admin account and add the domain. Step 2 records are shown
+under the domain's DNS details; create them at your registrar (MX, SPF, DKIM TXT, DMARC).
 
 Data (SQLite, files, backups) lives in the `mailflare-data` volume at `/data` inside the container.
 
-## Sending mail from the VPS itself
+## Host Postfix (port 2525)
 
-The container can hand outbound mail to a local Postfix over the Docker bridge instead of an
-external relay. Postfix listens on port 2525 because port 25 is taken by Mailflare's inbound
-listener:
+Port 25 is taken by Mailflare's inbound listener, so Postfix listens on 2525 on loopback and the
+Docker gateways:
 
 ```bash
 # /etc/postfix/main.cf (host)
@@ -51,15 +83,25 @@ mynetworks = 127.0.0.0/8 172.16.0.0/12
 2525      inet  n       -       y       -       -       smtpd
 ```
 
+Allow the Docker subnet: `ufw allow from 172.16.0.0/12 to any port 2525 proto tcp`.
+
+OpenDKIM signs on the host. Add each domain when you create it:
+
 ```bash
-# .env.docker (app)
-SMTP_URL=smtp://172.18.0.1:2525
+# /etc/opendkim/keys/<selector>.private holds the private key
+echo "mail._domainkey.example.com /etc/opendkim/keys/mail.private" >> /etc/opendkim/key.table
+echo "*@example.com mail._domainkey.example.com" >> /etc/opendkim/signing.table
+systemctl reload opendkim
 ```
 
-Two host-level requirements are easy to miss:
+Postfix milter:
 
-- Allow the Docker subnet to reach it: `ufw allow from 172.16.0.0/12 to any port 2525 proto tcp`.
-- Many VPS providers block **outbound** port 25 by default (Vultr does). Inbound mail still works,
-  but Postfix cannot deliver to remote MX servers until the block is lifted by a support ticket;
-  until then the queue holds mail and eventually bounces it. Port 587 is usually open, so a
-  smarthost relay over 587 is the alternative.
+```bash
+postconf -e "smtpd_milters = inet:127.0.0.1:8891" "non_smtpd_milters = inet:127.0.0.1:8891" "milter_default_action = accept"
+systemctl reload postfix
+```
+
+Many VPS providers block **outbound** port 25 by default (Vultr does). Inbound mail still works,
+but Postfix cannot deliver to remote MX servers until the block is lifted by a support ticket;
+until then the queue holds mail and eventually bounces it. Port 587 is usually open, so a
+smarthost relay over 587 is the alternative (out of scope for a fully local VPS setup).

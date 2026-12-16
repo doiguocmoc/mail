@@ -21,7 +21,7 @@ import { List } from "@/components/ui/list";
 import { CheckCircle2, LoaderCircle, Plus } from "@/components/icons";
 import { authFetch } from "@/lib/auth/client";
 import type { DnsAuthRecord, DnsStatusSummary, Domain, DomainDnsCache, DomainDnsView, DomainPreflight, ReceivingProvider, SendingProvider, LoginEmailOffer, SetPrimaryOffer, SetPrimaryPreview, DomainPlatform } from "./types";
-import { canReceiveByDefault, canSendByDefault, defaultPlatform, defaultReceivingCopy, defaultReceivingHint, defaultSendingCopy, defaultSendingHint, sendsThroughCloudflare } from "./platform-utils";
+import { canReceiveByDefault, canSendByDefault, defaultPlatform, defaultReceivingCopy, defaultReceivingHint, defaultReceivingProvider, defaultSendingCopy, defaultSendingHint, defaultSendingProvider, sendsThroughCloudflare } from "./platform-utils";
 import DomainItemCard from "./DomainItemCard";
 import SetPrimaryDialog from "./SetPrimaryDialog";
 import RemoveDomainDialog from "./RemoveDomainDialog";
@@ -32,7 +32,7 @@ import { confirmMxReplacement, createDomain, isMxConflictError, requestJson } fr
 import { StepUpDialog } from "@/components/settings/step-up-dialog";
 import { useSecurityStatus } from "@/components/settings/security-status-store";
 import { Select } from "@/components/ui/select";
-import { pluginProviders, useMailProviders } from "./use-mail-providers";
+import { useMailProviders } from "./use-mail-providers";
 
 export default function DomainsPage() {
   const { t } = useLanguage();
@@ -42,8 +42,8 @@ export default function DomainsPage() {
   const [domainCheck, setDomainCheck] = useState<DomainPreflight | null>(null);
   const [domainChecking, setDomainChecking] = useState(false);
   const [skipDns, setSkipDns] = useState(false);
-  const [sendingProvider, setSendingProvider] = useState<SendingProvider>("cloudflare");
-  const [receivingProvider, setReceivingProvider] = useState<ReceivingProvider>("cloudflare");
+  const [sendingProvider, setSendingProvider] = useState<SendingProvider | null>(null);
+  const [receivingProvider, setReceivingProvider] = useState<ReceivingProvider | null>(null);
   const [domainCheckError, setDomainCheckError] = useState<string | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [setupRecord, setSetupRecord] = useState<DnsAuthRecord | null>(null);
@@ -69,8 +69,10 @@ export default function DomainsPage() {
   const platform = data?.platform ?? defaultPlatform;
   const managesDns = platform.managesDns;
   // The default choice is dropped where nothing can serve it.
-  const sendingChoice = sendingProvider === "cloudflare" && !canSendByDefault(platform) ? "none" : sendingProvider;
-  const receivingChoice = receivingProvider === "cloudflare" && !canReceiveByDefault(platform) ? "none" : receivingProvider;
+  const defaultSending = canSendByDefault(platform) ? defaultSendingProvider(platform) : "none";
+  const defaultReceiving = canReceiveByDefault(platform) ? defaultReceivingProvider(platform) : "none";
+  const sendingChoice = sendingProvider ?? defaultSending;
+  const receivingChoice = receivingProvider ?? defaultReceiving;
 
   const create = useMutation({
     mutationFn: async () => {
@@ -100,8 +102,8 @@ export default function DomainsPage() {
       setHostname("");
       setDomainCheck(null);
       setSkipDns(false);
-      setSendingProvider("cloudflare");
-      setReceivingProvider("cloudflare");
+      setSendingProvider(null);
+      setReceivingProvider(null);
       setDomainCheckError(null);
       setCreateOpen(false);
       qc.invalidateQueries({ queryKey: ["domains"] });
@@ -442,7 +444,7 @@ export default function DomainsPage() {
                 <div>
                   <Label htmlFor="receiving-provider">{t("domains.receiveWith")}</Label>
                   <p className="mt-1 text-xs leading-5 text-neutral-500">
-                    {receivingChoice === "cloudflare"
+                    {receivingChoice === defaultReceiving
                       ? t(defaultReceivingHint(platform))
                       : receivingChoice === "none"
                         ? t("domains.receiveHintNone")
@@ -457,11 +459,9 @@ export default function DomainsPage() {
                   className="px-3 text-sm"
                 >
                   {canReceiveByDefault(platform) && (
-                    <option value="cloudflare">{platform.runtime === "cloudflare" ? t("domains.cloudflareRouting") : t(defaultReceivingCopy(platform).titleKey)}</option>
+                    <option value={defaultReceivingProvider(platform)}>{platform.runtime === "node" ? t("domains.opt.smtpReceive") : platform.runtime === "cloudflare" ? t("domains.cloudflareRouting") : t(defaultReceivingCopy(platform).titleKey)}</option>
                   )}
-                  <option value="resend">Resend</option>
-                  <option value="ses">Amazon SES</option>
-                  {pluginProviders(mailProviders, "receiving").map((provider) => <option key={provider.id} value={provider.id}>{provider.name}</option>)}
+                  {mailProviders.filter((provider) => provider.receives && provider.id !== defaultReceivingProvider(platform)).map((provider) => <option key={provider.id} value={provider.id}>{provider.name}</option>)}
                   <option value="none">{t("domains.notSelected")}</option>
                 </Select>
               </div>
@@ -471,10 +471,10 @@ export default function DomainsPage() {
                   <p className="mt-1 text-xs leading-5 text-neutral-500">
                     {domainChecking
                       ? t("setup.checkingCloudflare")
-                      : sendingChoice === "cloudflare"
-                        ? t(defaultSendingHint(platform))
-                        : sendingChoice === "none"
-                          ? t("domains.sendHintNone")
+                      : sendingChoice === "none"
+                        ? t("domains.sendHintNone")
+                        : sendingChoice === defaultSending
+                          ? t(defaultSendingHint(platform))
                           : t("domains.providerHintLater")}
                   </p>
                 </div>
@@ -487,11 +487,9 @@ export default function DomainsPage() {
                   className="px-3 text-sm"
                 >
                   {canSendByDefault(platform) && (
-                    <option value="cloudflare">{sendsThroughCloudflare(platform) ? t("domains.cloudflareSending") : t(defaultSendingCopy(platform).titleKey)}</option>
+                    <option value={defaultSendingProvider(platform)}>{sendsThroughCloudflare(platform) ? t("domains.cloudflareSending") : t(defaultSendingCopy(platform).titleKey)}</option>
                   )}
-                  <option value="resend">Resend</option>
-                  <option value="ses">Amazon SES</option>
-                  {pluginProviders(mailProviders, "sending").map((provider) => <option key={provider.id} value={provider.id}>{provider.name}</option>)}
+                  {mailProviders.filter((provider) => provider.sends && provider.id !== defaultSendingProvider(platform)).map((provider) => <option key={provider.id} value={provider.id}>{provider.name}</option>)}
                   <option value="none">{t("domains.notSelected")}</option>
                 </Select>
               </div>

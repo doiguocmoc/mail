@@ -1,5 +1,5 @@
 import { getDatabaseConfig } from "@/db/with-database";
-import { hasCloudflareCredentials, isNodeRuntime, isVercelRuntime } from "@/lib/runtime";
+import { isNodeRuntime, isVercelRuntime } from "@/lib/runtime";
 import type { SetupRequirementCheck } from "./types";
 
 export function getSetupRequirementChecks(env: CloudflareEnv): SetupRequirementCheck[] {
@@ -9,6 +9,7 @@ export function getSetupRequirementChecks(env: CloudflareEnv): SetupRequirementC
 	const database = getDatabaseConfig(env);
 	if (isNodeRuntime(env)) {
 		const mailer = env.EMAIL as unknown as { configured?: boolean };
+		const smtpHost = (env as unknown as { SMTP_HOST?: string }).SMTP_HOST?.trim();
 		return [
 			{
 				key: "Database",
@@ -18,14 +19,12 @@ export function getSetupRequirementChecks(env: CloudflareEnv): SetupRequirementC
 			{
 				key: "Outbound mail",
 				configured: mailer?.configured === true,
-				message: "Set SMTP_URL, or CF_ACCOUNT_ID with CF_TOKEN to send through Cloudflare. Receiving works without it.",
+				message: "Set SMTP_URL (and SMTP_HOST for the SMTP provider) to your local Postfix or another SMTP server. Receiving works without it.",
 			},
 			{
-				key: "Cloudflare API credentials (optional)",
-				configured: true,
-				message: hasCloudflareCredentials(env)
-					? "Domains are provisioned on Cloudflare automatically."
-					: "Not set: add MX and SPF records for each domain by hand, as shown on the domain page.",
+				key: "SMTP provider",
+				configured: !!smtpHost,
+				message: "Set SMTP_HOST, SMTP_PORT and SMTP_SECURITY to the local SMTP server (Postfix on the host).",
 			},
 		];
 	}

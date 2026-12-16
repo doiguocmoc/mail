@@ -137,7 +137,7 @@ export default function DomainItemCard({
               <StatusIcon ok={item.status === "active"} className="h-3 w-3" />
               {item.status === "active" ? t("dns.status.active") : item.status === "pending" ? t("dns.status.pending") : item.status}
             </Badge>
-            {mailOff ? null : item.receivingProvider === "cloudflare" ? (
+            {mailOff ? null : item.receivingProvider === "cloudflare" || item.receivingProvider === "smtp" ? (
               <Badge
                 variant={routingOk ? "success" : "warning"}
                 className="gap-1"
@@ -158,6 +158,11 @@ export default function DomainItemCard({
             {mailOff ? null : item.sendingProvider === "resend" || item.sendingProvider === "ses" || viaConnector ? (
               <Badge variant={statusVariant(provider.sendingReady)} className="gap-1">
                 {provider.sendingReady !== null && <StatusIcon ok={provider.sendingReady} className="h-3 w-3" />}
+                {t("domains.badge.sendingVia", { provider: nameOf(item.sendingProvider) })}
+              </Badge>
+            ) : item.sendingProvider === "smtp" ? (
+              <Badge variant={platform.mailer !== "none" ? "success" : "warning"} className="gap-1">
+                <StatusIcon ok={platform.mailer !== "none"} className="h-3 w-3" />
                 {t("domains.badge.sendingVia", { provider: nameOf(item.sendingProvider) })}
               </Badge>
             ) : item.sendingProvider === "none" ? (

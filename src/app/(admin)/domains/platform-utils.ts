@@ -27,13 +27,25 @@ export function defaultSendingCopy(platform: DomainPlatform): ProviderCopy {
 }
 
 /**
- * How the "cloudflare" receiving choice reads on this installation. Off Workers, mail from Cloudflare arrives
- * through the relay Worker; without API credentials the server's own MX or any relay works too.
+ * How the default receiving choice reads on this installation. A self-hosted Node server receives with its own
+ * SMTP listener (the "smtp" provider); Workers uses Email Routing; Vercel needs the relay Worker.
  */
 export function defaultReceivingCopy(platform: DomainPlatform): ProviderCopy {
-	if (platform.runtime === "cloudflare") return { titleKey: "domains.opt.cfRouting", descriptionKey: "domains.opt.cfRoutingDesc" };
+	if (platform.runtime === "node") return { titleKey: "domains.opt.smtpReceive", descriptionKey: "domains.opt.smtpReceiveDesc" };
 	if (platform.runtime === "vercel" || platform.managesDns) return { titleKey: "domains.opt.relay", descriptionKey: "domains.opt.relayDesc" };
+	if (platform.runtime === "cloudflare") return { titleKey: "domains.opt.cfRouting", descriptionKey: "domains.opt.cfRoutingDesc" };
 	return { titleKey: "domains.opt.smtpReceive", descriptionKey: "domains.opt.smtpReceiveDesc" };
+}
+
+/** Provider id of the installation's default receiver. */
+export function defaultReceivingProvider(platform: DomainPlatform): string {
+	return platform.runtime === "node" ? "smtp" : "cloudflare";
+}
+
+/** Provider id of the installation's default sender. */
+export function defaultSendingProvider(platform: DomainPlatform): string {
+	if (platform.mailer === "none") return "none";
+	return platform.mailer === "smtp" ? "smtp" : "cloudflare";
 }
 
 /** The hint under the add dialog's choice of the default sender. */

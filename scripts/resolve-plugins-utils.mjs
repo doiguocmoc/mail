@@ -60,9 +60,8 @@ export const COMMUNITY_REPOSITORY_PREFIX = "coworkinc-";
  * this Mailflare should ship.
  */
 export const DEFAULT_PLUGINS = Object.fromEntries([
-	"app-booking", "app-calendar", "app-calls", "app-contacts", "app-drive", "app-email", "app-launcher", "calls-cloudflare", "calls-jitsi",
-	"db-d1", "db-libsql", "db-mysql", "db-neon", "db-pglite", "db-planetscale", "db-postgres", "db-postgres-js",
-	"email-cloudflare", "email-imap", "email-notes", "email-resend", "email-ses", "email-smtp", "email-unified-inbox", "storage-r2",
+	"app-booking", "app-calendar", "app-calls", "app-contacts", "app-drive", "app-email", "app-launcher", "calls-jitsi",
+	"email-client", "email-notes", "email-smtp", "email-unified-inbox",
 ].map((id) => [id, "1.0.0"]).concat([["email-tracking", "1.0.1"]]));
 
 /** Plugins that changed their id: a list written before still names the old one. Same as `RENAMED_PLUGINS` in src/lib/plugins/list-utils.ts. */
@@ -433,7 +432,7 @@ export function selectPlugins({ catalog, list, preset, coreVersion, required = [
 	}
 	if (catalog.some((plugin) => plugin.kind === "app") && ![...selected].some((id) => byId.get(id).kind === "app")) throw new Error("A build needs at least one app");
 	// A provider is not an app: system mail (password resets, invitations) needs one even with no Email app.
-	if (catalog.some((plugin) => plugin.sends) && !hasSendingProvider(catalog, selected)) throw new Error("A build needs at least one mail provider that can send (email-cloudflare, email-resend, email-ses or email-smtp)");
+	if (catalog.some((plugin) => plugin.sends) && !hasSendingProvider(catalog, selected)) throw new Error("A build needs at least one mail provider that can send (for example email-smtp)");
 	return { ids: catalog.map((plugin) => plugin.id).filter((id) => selected.has(id)), warnings };
 }
 

@@ -12,7 +12,7 @@ import SesSendingConfig from "./SesSendingConfig";
 import EnvProviderStatus from "./EnvProviderStatus";
 import ConnectorProviderPanel from "./ConnectorProviderPanel";
 import { pluginProviders, useMailProviders } from "./use-mail-providers";
-import { canSendByDefault, defaultSendingCopy } from "./platform-utils";
+import { defaultSendingCopy, defaultSendingProvider } from "./platform-utils";
 import type { Domain, DomainPlatform, SendingProvider } from "./types";
 
 type Option = Exclude<SendingProvider, "none">;
@@ -50,7 +50,8 @@ export default function SendingSetupSection({ domain, platform, onChange, busy, 
 	const [removing, setRemoving] = useState<Option | null>(null);
 	const [error, setError] = useState("");
 	const [pluginOk, setPluginOk] = useState<Record<string, boolean | null>>({});
-	const extras = pluginProviders(useMailProviders(), "sending");
+	const mailProviders = useMailProviders();
+	const extras = pluginProviders(mailProviders, "sending");
 
 	useEffect(() => {
 		let active = true;
@@ -92,9 +93,11 @@ export default function SendingSetupSection({ domain, platform, onChange, busy, 
 
 	const extra = extras.find((provider) => provider.id === domain.sendingProvider);
 	const selected: Option | undefined = OPTIONS.find((option) => option.id === domain.sendingProvider)?.id ?? extra?.id;
-	// The default choice is named for this installation, and offered only where it works or is already chosen.
+	const availableBuiltin = new Set(mailProviders.map((provider) => provider.id));
+	const defaultSending = defaultSendingProvider(platform);
+	// Only providers whose connector is in this build, plus the default and the one already chosen.
 	const choices = OPTIONS
-		.filter((option) => option.id !== "cloudflare" || selected === "cloudflare" || canSendByDefault(platform))
+		.filter((option) => availableBuiltin.has(option.id) || option.id === selected || (option.id === defaultSending && defaultSending !== "none"))
 		.map((option) => (option.id === "cloudflare" ? { ...option, ...defaultSendingCopy(platform) } : option));
 
 	return (
