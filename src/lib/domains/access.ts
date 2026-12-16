@@ -14,20 +14,27 @@ export type DomainActor = {
 
 export type AccountDomainScope = { all: boolean; hostnames: Set<string> };
 
-/** Legacy creator-domain delegation stays for mailbox managers; a domain-scoped admin is restricted to assigned/owned domains. */
-export function domainOwnerIdsForAccess(actor: DomainActor): string[] {
-	return actor.canManageMailboxes && actor.createdByUserId && actor.createdByUserId !== actor.id
+/** A domain-scoped admin (assigned a domain) only reaches their own/assigned domains; otherwise keep legacy creator delegation. */
+export function domainOwnerIdsForAccess(actor: DomainActor, scoped = false): string[] {
+	return !scoped && actor.canManageMailboxes && actor.createdByUserId && actor.createdByUserId !== actor.id
 		? [actor.id, actor.createdByUserId]
 		: [actor.id];
+}
+
+async function actorIsDomainScoped(db: ReturnType<typeof getDb>, actor: DomainActor): Promise<boolean> {
+	if (isPrimaryAdmin(actor as Parameters<typeof isPrimaryAdmin>[0])) return false;
+	const [assigned] = await db.select({ id: domains.id }).from(domains).where(eq(domains.adminUserId, actor.id)).limit(1);
+	return !!assigned;
 }
 
 /** Domains an actor may see in Admin -> Domains: primary sees all, an admin sees owned and assigned domains. */
 export async function listDomainsForActor(env: CloudflareEnv, actor: DomainActor) {
 	const db = getDb(env);
+	const ownerIds = domainOwnerIdsForAccess(actor, await actorIsDomainScoped(db, actor));
 	return db
 		.select()
 		.from(domains)
-		.where(and(or(inArray(domains.userId, domainOwnerIdsForAccess(actor)), eq(domains.adminUserId, actor.id)), ne(domains.zoneId, EXTERNAL_ZONE_ID)));
+		.where(and(or(inArray(domains.userId, ownerIds), eq(domains.adminUserId, actor.id)), ne(domains.zoneId, EXTERNAL_ZONE_ID)));
 }
 
 export async function domainVisibleToActor(env: CloudflareEnv, actor: DomainActor, domainId: string) {
@@ -35,7 +42,7 @@ export async function domainVisibleToActor(env: CloudflareEnv, actor: DomainActo
 	const [domain] = await db.select().from(domains).where(eq(domains.id, domainId)).limit(1);
 	if (!domain) return null;
 	if (domain.adminUserId === actor.id) return domain;
-	return domainOwnerIdsForAccess(actor).includes(domain.userId) ? domain : null;
+	return domainOwnerIdsForAccess(actor, await actorIsDomainScoped(db, actor)).includes(domain.userId) ? domain : null;
 }
 
 /** The email domains of a non-primary admin's own/assigned domains, used to scope account management. */

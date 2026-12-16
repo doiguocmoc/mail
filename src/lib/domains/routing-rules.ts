@@ -52,12 +52,19 @@ export async function listManagedDomainMailboxes(
 		.sort((a, b) => a.localPart.localeCompare(b.localPart));
 }
 
+async function routingOwnerIds(db: AppDatabase, user: Pick<SessionUser, "id" | "isPrimaryAdmin" | "createdByUserId">) {
+	if (user.isPrimaryAdmin) return [user.id];
+	const [assigned] = await db.select({ id: domains.id }).from(domains).where(eq(domains.adminUserId, user.id)).limit(1);
+	if (assigned) return [user.id];
+	return user.createdByUserId ? [user.id, user.createdByUserId] : [user.id];
+}
+
 export async function listAdminRoutingDomains(
 	db: AppDatabase,
 	user: Pick<SessionUser, "id" | "role" | "isPrimaryAdmin" | "canManageDomains" | "createdByUserId">,
 ) {
 	if (!canManageDomains(user)) return null;
-	const ownerIds = !user.isPrimaryAdmin && user.createdByUserId ? [user.id, user.createdByUserId] : [user.id];
+	const ownerIds = await routingOwnerIds(db, user);
 	return db.select().from(domains).where(and(or(inArray(domains.userId, ownerIds), eq(domains.adminUserId, user.id)), ne(domains.zoneId, EXTERNAL_ZONE_ID))).orderBy(asc(domains.hostname));
 }
 
@@ -67,7 +74,7 @@ export async function getAdminDomain(
 	domainId: string,
 ) {
 	if (!canManageDomains(user)) return null;
-	const ownerIds = !user.isPrimaryAdmin && user.createdByUserId ? [user.id, user.createdByUserId] : [user.id];
+	const ownerIds = await routingOwnerIds(db, user);
 	const [domain] = await db
 		.select()
 		.from(domains)

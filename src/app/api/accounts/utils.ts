@@ -52,8 +52,14 @@ export function domainOwnerIdsForAdmin(actor: DomainAdminActor): string[] {
 	return [actor.id];
 }
 
+export async function accountDomainOwnerIds(db: Db, actor: DomainAdminActor): Promise<string[]> {
+	if (actor.isPrimaryAdmin) return [actor.id];
+	const [assigned] = await db.select({ id: domains.id }).from(domains).where(eq(domains.adminUserId, actor.id)).limit(1);
+	return assigned ? [actor.id] : domainOwnerIdsForAdmin(actor);
+}
+
 export async function domainsForAccountAdmin(db: Db, actor: DomainAdminActor) {
-	const ownerIds = actor.isPrimaryAdmin ? [actor.id] : domainOwnerIdsForAdmin(actor);
+	const ownerIds = await accountDomainOwnerIds(db, actor);
 	return db
 		.select()
 		.from(domains)
@@ -61,7 +67,7 @@ export async function domainsForAccountAdmin(db: Db, actor: DomainAdminActor) {
 }
 
 export async function getDomainForAdmin(db: Db, actor: DomainAdminActor, domainId: string) {
-	const ownerIds = actor.isPrimaryAdmin ? [actor.id] : domainOwnerIdsForAdmin(actor);
+	const ownerIds = await accountDomainOwnerIds(db, actor);
 	const [domain] = await db
 		.select()
 		.from(domains)

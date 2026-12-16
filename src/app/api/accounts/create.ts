@@ -13,7 +13,7 @@ import { isReportAddressReserved } from "@/lib/deliverability/report-address";
 import { getAccountSeatError } from "@/lib/licenses/seats";
 import { ensureMailboxDomainRouting } from "@/lib/mailboxes/domain-addresses";
 import type { CreateUserAccountInput } from "./types";
-import { accountListItemFromUser, domainOwnerIdsForAdmin, domainsForAccountAdmin } from "./utils";
+import { accountDomainOwnerIds, accountListItemFromUser, domainsForAccountAdmin } from "./utils";
 
 type AccountAdminActor = {
 	id: string;
@@ -54,7 +54,7 @@ export async function createAccountResponse(env: CloudflareEnv, actor: AccountAd
 	}
 	const [registered] = await db.select({ id: users.id }).from(users).where(eq(users.email, email)).limit(1);
 	if (registered) return NextResponse.json({ error: "Email already registered" }, { status: 409 });
-	const ownerIds = actor.isPrimaryAdmin ? [actor.id] : domainOwnerIdsForAdmin(actor);
+	const ownerIds = await accountDomainOwnerIds(db, actor);
 	// A subquery avoids one bound parameter per selected domain (D1 allows 100).
 	const ownedDomainIds = db.select({ id: domains.id }).from(domains).where(or(inArray(domains.userId, ownerIds), eq(domains.adminUserId, actor.id)));
 	const [existingMailboxes, existingAliases] = await Promise.all([
