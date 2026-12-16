@@ -1,4 +1,4 @@
-import { eq, inArray, or } from "drizzle-orm";
+import { and, eq, inArray, isNull, or } from "drizzle-orm";
 import { isUniqueConstraintError } from "@/lib/database-errors";
 import { NextResponse } from "next/server";
 import { getDb } from "@/db";
@@ -88,6 +88,11 @@ export async function createAccountResponse(env: CloudflareEnv, actor: AccountAd
 		inserted = true;
 		await ensureBookingUsername(env, userId, email);
 		await ensureMailboxDomainRouting(env, db, mailbox, changes);
+		// An admin account created on a domain manages that domain: grant the permissions and assign it when free.
+		if (input.role === "admin") {
+			await db.update(users).set({ canManageDomains: true, canManageUsers: true }).where(eq(users.id, userId));
+			await db.update(domains).set({ adminUserId: userId }).where(and(eq(domains.id, primaryDomain.id), isNull(domains.adminUserId)));
+		}
 		return NextResponse.json({ account: accountListItemFromUser(accounts[0]) }, { status: 201 });
 	} catch (error) {
 		const cleanup = await Promise.allSettled([
