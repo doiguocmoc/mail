@@ -1,5 +1,5 @@
 import { summariseDns, type DnsStatusSummary } from "@/lib/dns-status";
-import { auditDomainDns, type DomainDnsAudit } from "@/lib/domains/dns-audit";
+import { auditDomainDns, resolveSenderAddresses, type DomainDnsAudit } from "@/lib/domains/dns-audit";
 import { isInboundMxPublished } from "@/lib/domains/receiving-dns";
 import { getDomainDns, type DomainDnsView } from "@/lib/domains/service";
 import type { DomainRow } from "@/lib/domains/types";
@@ -44,7 +44,7 @@ export async function getDomainDnsView(
 		if (saved) return saved;
 	}
 	const dns = await getDomainDns(env, domain);
-	const audit = await auditDomainDns(domain.hostname, dns, domain.sendingProvider);
+	const audit = await auditDomainDns(domain.hostname, dns, domain.sendingProvider, { senderAddresses: await resolveSenderAddresses(env) });
 	const view = { ...dns, audit };
 	await save(env, domain, "view", view);
 	return view;

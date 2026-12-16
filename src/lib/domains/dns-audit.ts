@@ -61,13 +61,50 @@ function manualSpfHost(hostname: string, view: AuditInput): string {
 
 const IPV4_ADDRESS = /^(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)$/;
 
+function isLocalAddress(address: string): boolean {
+	if (IPV4_ADDRESS.test(address)) {
+		const [a, b] = address.split(".").map(Number);
+		return a === 10 || a === 127 || (a === 192 && b === 168) || (a === 172 && b >= 16 && b <= 31) || (a === 169 && b === 254);
+	}
+	const lower = address.toLowerCase();
+	return lower === "::1" || lower.startsWith("fe80:") || lower.startsWith("fc") || lower.startsWith("fd");
+}
+
+/**
+ * The public addresses this install sends from. APP_URL is the install's own
+ * address (usually the VPS IP or a hostname pointing at it), so it is a better
+ * reference than the domain's currently published mail-host record, which may
+ * still point at the old mail provider.
+ */
+export async function resolveSenderAddresses(env: Pick<CloudflareEnv, "APP_URL">): Promise<string[] | undefined> {
+	const configured = env.APP_URL?.trim();
+	if (!configured) return undefined;
+	let hostname: string;
+	try {
+		hostname = new URL(configured).hostname;
+	} catch {
+		return undefined;
+	}
+	if (hostname.startsWith("[") && hostname.endsWith("]")) hostname = hostname.slice(1, -1);
+	const literal = IPV4_ADDRESS.test(hostname) || hostname.includes(":");
+	if (literal) return isLocalAddress(hostname) ? undefined : [hostname];
+	if (hostname === "localhost") return undefined;
+	try {
+		const [v4, v6] = await Promise.all([queryDns(hostname, "A"), queryDns(hostname, "AAAA")]);
+		const addresses = [...v4.filter((address) => IPV4_ADDRESS.test(address)), ...v6].filter((address) => !isLocalAddress(address));
+		return addresses.length > 0 ? addresses : undefined;
+	} catch {
+		return undefined;
+	}
+}
+
 /**
  * Presence is not enough for a self-hosted sender: a domain can publish a
  * valid SPF record for another mail provider that does not authorize this
  * server's IP. For manual DNS, evaluate the published record for the mail
  * host's addresses (following a, mx, include and redirect).
  */
-async function checkSpf(hostname: string, sendingProvider: string | undefined, mailHost?: string): Promise<DnsAuthCheck> {
+async function checkSpf(hostname: string, sendingProvider: string | undefined, mailHost?: string, senderAddresses?: string[]): Promise<DnsAuthCheck> {
 	const names = spfNames(hostname, sendingProvider);
 	const results = await Promise.all(names.map(async (name): Promise<DnsAuthCheck> => {
 		const base = { record: "spf" as const, label: "SPF", name };
@@ -75,15 +112,19 @@ async function checkSpf(hostname: string, sendingProvider: string | undefined, m
 			const answers = await queryDns(name, "TXT");
 			const records = answers.filter((value) => /^v=spf1(?:\s|$)/i.test(value.trim())).map((value) => value.trim());
 			if (records.length === 0) return { ...base, status: "missing", found: [] };
-			if (!mailHost) return { ...base, status: "ok", found: records };
+			if (!mailHost && !senderAddresses) return { ...base, status: "ok", found: records };
 			// Multiple SPF records for one name are a permanent SPF error.
 			if (records.length > 1) return { ...base, status: "missing", found: [] };
 			let addresses: string[];
-			try {
-				const [v4, v6] = await Promise.all([queryDns(mailHost, "A"), queryDns(mailHost, "AAAA")]);
-				addresses = [...v4.filter((address) => IPV4_ADDRESS.test(address)), ...v6];
-			} catch {
-				return { ...base, status: "unknown", found: [] };
+			if (senderAddresses && senderAddresses.length > 0) {
+				addresses = senderAddresses;
+			} else {
+				try {
+					const [v4, v6] = await Promise.all([queryDns(mailHost!, "A"), queryDns(mailHost!, "AAAA")]);
+					addresses = [...v4.filter((address) => IPV4_ADDRESS.test(address)), ...v6];
+				} catch {
+					return { ...base, status: "unknown", found: [] };
+				}
 			}
 			if (addresses.length === 0) return { ...base, status: "missing", found: [] };
 			let temporaryError = false;
@@ -128,6 +169,7 @@ export async function auditDomainDns(
 	hostname: string,
 	view: AuditInput,
 	sendingProvider?: string,
+	options?: { senderAddresses?: string[] },
 ): Promise<DomainDnsAudit> {
 	const expected = [...view.routing.records, ...view.routing.missing, ...view.sending];
 	// Cloudflare reports the selector it signs with, which is more reliable than
@@ -142,7 +184,7 @@ export async function auditDomainDns(
 	const manualHost = view.routing.status === "manual" ? manualSpfHost(hostname, view) : undefined;
 	const [mx, spf, dmarc] = await Promise.all([
 		check("mx", "MX", hostname, "MX", (value) => !/^0\s*\.?$/.test(value.trim())),
-		checkSpf(hostname, sendingProvider, manualHost),
+		checkSpf(hostname, sendingProvider, manualHost, options?.senderAddresses),
 		check("dmarc", "DMARC", `_dmarc.${hostname}`, "TXT", (value) => /v=DMARC1/i.test(value)),
 	]);
 

@@ -131,3 +131,14 @@ test("provider-managed domains still accept their provider's SPF record", async 
 	"resend");
 	assert.equal(audit.spf.status, "ok");
 });
+
+test("SPF is checked against the install's own address, not a stale mail-host IP", async () => {
+	// Like a domain whose mail.libay.org still points at the old provider: the
+	// record authorizes that stale address but not this server's IP.
+	mockDns(baseZone(
+		"v=spf1 +a +mx +ip4:103.221.221.78 ~all",
+		{ "mail.example.com|A": ["103.221.221.78"] },
+	));
+	const audit = await auditDomainDns("example.com", view(), "smtp", { senderAddresses: ["45.77.172.128"] });
+	assert.equal(audit.spf.status, "missing");
+});
