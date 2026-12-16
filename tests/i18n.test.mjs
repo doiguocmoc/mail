@@ -11,7 +11,7 @@ const outDir = mkdtempSync(join(tmpdir(), "lbkmail-i18n-"));
 after(() => rmSync(outDir, { recursive: true, force: true }));
 const outfile = join(outDir, "i18n.mjs");
 
-// Catalogs other than English are static assets; tests serve them from public/ for both the browser
+// Catalogs not bundled in the app are static assets; tests serve them from public/ for both the browser
 // `fetch` and the server's ASSETS binding. `testCatalogs` adds in-memory catalogs for an isolated locale.
 globalThis.testCatalogs = {};
 globalThis.readTestAsset = async (input) => {
@@ -113,50 +113,60 @@ test("every registered catalog has the English keys and nonempty messages and la
 	}
 });
 
-test("missing, invalid and unsupported locale values fall back to English", () => {
-	for (const value of [undefined, null, "", "not-a-registered-locale", "pt-BR; Path=/", {}]) assert.equal(i18n.resolveLocale(value), "en");
+test("only Vietnamese (the default) and English are registered", () => {
+	assert.deepEqual(i18n.supportedLocales, ["vi", "en"]);
+	assert.equal(i18n.DEFAULT_LOCALE, "vi");
+});
+
+test("missing, invalid and unsupported locale values fall back to Vietnamese", () => {
+	for (const value of [undefined, null, "", "not-a-registered-locale", "pt-BR; Path=/", {}]) assert.equal(i18n.resolveLocale(value), "vi");
 	assert.equal(i18n.resolveLocale("en"), "en");
-	assert.equal(i18n.resolveLocale("pt-BR"), "pt-BR");
+	assert.equal(i18n.resolveLocale("vi"), "vi");
+	assert.equal(i18n.resolveLocale("pt-BR"), "vi");
 });
 
 test("translation uses the requested catalog and falls back per key", async () => {
-	assert.equal(i18n.translate(await i18n.loadMessages("pt-BR"), "navigation.inbox"), "Entrada");
+	assert.equal(i18n.translate(await i18n.loadMessages("vi"), "navigation.inbox"), "Hộp thư đến");
 	assert.equal(i18n.translate({}, "navigation.inbox"), "Inbox");
 });
 
-test("existing locale-specific plural translations remain available", async () => {
-	const catalog = await i18n.loadMessages("pl");
-	assert.equal(catalog["thread.attachmentCount.few"], "{count} załączniki");
-	assert.equal(i18n.createTranslator("pl", catalog)("thread.attachmentCount", { count: 3 }), "3 załączniki");
+test("locale-specific plural translations remain available", async () => {
+	const catalog = await i18n.loadMessages("vi");
+	assert.equal(catalog["thread.attachmentCount.other"], "{count} tệp đính kèm");
+	assert.equal(i18n.createTranslator("vi", catalog)("thread.attachmentCount", { count: 3 }), "3 tệp đính kèm");
+	assert.equal(i18n.createTranslator("en", await i18n.loadMessages("en"))("thread.attachmentCount", { count: 1 }), "1 attachment");
 });
 
 test("preference cookie persists for a year, covers every path and is Secure on HTTPS", () => {
-	assert.equal(i18n.serializeLocaleCookie("pt-BR", true), "lbkmail-locale=pt-BR; Path=/; Max-Age=31536000; SameSite=Lax; Secure");
+	assert.equal(i18n.serializeLocaleCookie("vi", true), "lbkmail-locale=vi; Path=/; Max-Age=31536000; SameSite=Lax; Secure");
 	assert.equal(i18n.serializeLocaleCookie("en", false), "lbkmail-locale=en; Path=/; Max-Age=31536000; SameSite=Lax");
-	assert.equal(i18n.serializeLocaleCookie("bad; Domain=example.com", true), "lbkmail-locale=en; Path=/; Max-Age=31536000; SameSite=Lax; Secure");
+	assert.equal(i18n.serializeLocaleCookie("bad; Domain=example.com", true), "lbkmail-locale=vi; Path=/; Max-Age=31536000; SameSite=Lax; Secure");
 });
 
 test("provider server rendering uses initial locale and labels the native language selector", async () => {
-	const pt = await i18n.renderLanguage("pt-BR");
-	assert.match(pt, /<span>Entrada<\/span>/);
-	assert.match(pt, /<label for="[^"]+"[^>]*>Idioma<\/label>/);
+	const vi = await i18n.renderLanguage("vi");
+	assert.match(vi, /<span>Hộp thư đến<\/span>/);
+	assert.match(vi, /<label for="[^"]+"[^>]*>Ngôn ngữ<\/label>/);
 	// The selector is a Radix Select: SSR renders a combobox button carrying the label's id, and options only when open.
-	assert.match(pt, /<button[^>]*role="combobox"[^>]*id="[^"]+"/);
-	const labelFor = pt.match(/<label for="([^"]+)"/)?.[1];
-	assert.ok(labelFor && pt.includes(`id="${labelFor}"`), "label must target the combobox");
+	assert.match(vi, /<button[^>]*role="combobox"[^>]*id="[^"]+"/);
+	const labelFor = vi.match(/<label for="([^"]+)"/)?.[1];
+	assert.ok(labelFor && vi.includes(`id="${labelFor}"`), "label must target the combobox");
 	// Options are built from these two registry exports in language-selector.tsx.
 	for (const code of Object.keys(i18n.locales)) assert.ok(i18n.supportedLocales.includes(code), `${code} is listed in the selector`);
-	assert.equal(i18n.locales["pt-BR"].label, "Português (Brasil)");
+	assert.equal(i18n.locales.vi.label, "Tiếng Việt");
 });
 
 test("root layout passes the same cookie locale to HTML and provider on first render", async () => {
-	const pt = await i18n.renderLayout("pt-BR");
-	assert.match(pt, /<html lang="pt-BR"/);
-	assert.match(pt, /<span>Entrada<\/span>/);
+	const vi = await i18n.renderLayout("vi");
+	assert.match(vi, /<html lang="vi"/);
+	assert.match(vi, /<span>Hộp thư đến<\/span>/);
+	const enLayout = await i18n.renderLayout("en");
+	assert.match(enLayout, /<html lang="en"/);
+	assert.match(enLayout, />Inbox<\/span>/);
 	for (const value of [undefined, "bad"]) {
-		const english = await i18n.renderLayout(value);
-		assert.match(english, /<html lang="en"/);
-		assert.match(english, />Inbox<\/span>/);
+		const vietnamese = await i18n.renderLayout(value);
+		assert.match(vietnamese, /<html lang="vi"/);
+		assert.match(vietnamese, />Hộp thư đến<\/span>/);
 	}
 });
 
@@ -185,13 +195,14 @@ test("a locale registered once reaches resolution, translation, cookie, selector
 	assert.equal(t("navigation.inbox", { count: 3 }), "3 entradas");
 	assert.equal(t("navigation.inbox"), "Entrada");
 	for (const invalid of ["constructor", "toString", "__proto__"]) {
-		assert.equal(extended.resolveLocale(invalid), "en");
+		assert.equal(extended.resolveLocale(invalid), "vi");
 	}
 });
 
 test("translations interpolate {vars}, keep unknown placeholders and default to ltr", async () => {
 	assert.equal(i18n.translate({ "navigation.inbox": "Hi {name}, {other}" }, "navigation.inbox", { name: "Ana", count: 2 }), "Hi Ana, {other}");
 	assert.equal(i18n.translate({}, "navigation.inbox", { name: "x" }), "Inbox");
-	assert.equal(i18n.createTranslator("pt-BR", await i18n.loadMessages("pt-BR"))("navigation.inbox", { count: 2 }), "Entrada");
+	assert.equal(i18n.createTranslator("vi", await i18n.loadMessages("vi"))("navigation.inbox", { count: 2 }), "Hộp thư đến");
 	assert.equal(i18n.getDirection("en"), "ltr");
+	assert.equal(i18n.getDirection("vi"), "ltr");
 });

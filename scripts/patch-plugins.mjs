@@ -201,3 +201,14 @@ for (const patch of patches) {
 	writeFileSync(path, text);
 }
 if (changed > 0) console.log(`Patched ${changed} plugin fragment${changed === 1 ? "" : "s"} for domain-scoped admins`);
+
+// The fork ships only Vietnamese and English; drop the other catalogs bundled with the tracking plugin.
+const trackingStrings = join(packagesDir, "plugin-email-tracking/src/strings.json");
+if (existsSync(trackingStrings)) {
+	const strings = JSON.parse(readFileSync(trackingStrings, "utf8"));
+	const kept = Object.fromEntries(Object.entries(strings).filter(([locale]) => locale === "en" || locale === "vi"));
+	if (Object.keys(kept).length !== Object.keys(strings).length) {
+		writeFileSync(trackingStrings, `${JSON.stringify(kept, null, "\t")}\n`);
+		console.log("Trimmed email-tracking strings to English and Vietnamese");
+	}
+}

@@ -70,7 +70,7 @@ Plugins add to LBK Mail. Turn them on or off in Admin.
 | File storage | [Cloudflare R2](https://github.com/coworkinc/plugin-storage-r2) (default), Backblaze B2, AWS S3 |
 | Video calls | [Cloudflare Realtime](https://github.com/coworkinc/plugin-calls-cloudflare), [Jitsi Meet](https://github.com/coworkinc/plugin-calls-jitsi) |
 
-LBK Mail supports 34 languages: English, Português (Brasil), Português (Portugal), Español, Français, Deutsch, Italiano, Nederlands, Polski, Українська, Русский, Türkçe, 中文（简体）, 日本語, 한국어, Bahasa Indonesia, Bahasa Melayu, Tiếng Việt, ไทย, हिन्दी, বাংলা, मराठी, తెలుగు, தமிழ், ગુજરાતી, ಕನ್ನಡ, മലയാളം, ਪੰਜਾਬੀ, සිංහල, Kiswahili, Hausa, plus العربية, اردو and فارسی (right-to-left).
+LBK Mail supports two interface languages: Tiếng Việt (Vietnamese, the default) and English.
 
 ## Deploy to Cloudflare
 

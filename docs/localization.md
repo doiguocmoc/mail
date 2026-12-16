@@ -1,6 +1,6 @@
 # Interface languages
 
-LBK Mail has 34 interface languages; English is the default. This page lists them and shows contributors how to add one.
+LBK Mail has two interface languages: Tiếng Việt (Vietnamese, the default) and English. This page shows contributors how to add one.
 
 ## Change language
 
@@ -53,21 +53,16 @@ No other code changes are needed.
 
 ## How it works
 
-- Catalogs are flat JSON. English is bundled; others load from `/locales/<code>.json`, so they do not count toward the Worker's 3 MiB Free-plan limit.
-- The root layout reads the `lbkmail-locale` cookie (`Path=/`, `SameSite=Lax`, `Secure` on HTTPS), so pages render per request. Unknown values fall back to English.
+- Catalogs are flat JSON. English and Vietnamese are bundled in the app; other registered catalogs load from `/locales/<code>.json`.
+- The root layout reads the `lbkmail-locale` cookie (`Path=/`, `SameSite=Lax`, `Secure` on HTTPS), so pages render per request. Unknown values fall back to Vietnamese.
 - Date and time formats are not translated.
 
 ## Supported languages
 
-| Region | Languages (code) |
-| --- | --- |
-| Europe | English (`en`), Español (`es`), Français (`fr`), Deutsch (`de`), Italiano (`it`), Nederlands (`nl`), Polski (`pl`), Українська (`uk`), Русский (`ru`), Türkçe (`tr`), Português (Brasil) (`pt-BR`), Português (Portugal) (`pt-PT`) |
-| South Asia | हिन्दी (`hi`), বাংলা (`bn`), मराठी (`mr`), తెలుగు (`te`), தமிழ் (`ta`), ગુજરાતી (`gu`), ಕನ್ನಡ (`kn`), മലയാളം (`ml`), ਪੰਜਾਬੀ (`pa`), සිංහල (`si`), اردو (`ur`, right-to-left) |
-| Middle East | العربية (`ar`, right-to-left), فارسی (`fa`, right-to-left) |
-| East and Southeast Asia | 中文（简体）(`zh-CN`), 日本語 (`ja`), 한국어 (`ko`), Bahasa Indonesia (`id`), Bahasa Melayu (`ms`), Tiếng Việt (`vi`), ไทย (`th`) |
-| Africa | Kiswahili (`sw`), Hausa (`ha`) |
-
-Newer languages have not been reviewed by native speakers. Fixes are welcome as pull requests.
+| Language | Code | Default |
+| --- | --- | --- |
+| Tiếng Việt (Vietnamese) | `vi` | Yes |
+| English | `en` | No |
 
 ## Troubleshooting
 

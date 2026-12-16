@@ -32,11 +32,11 @@ await build({
 });
 const { prepareOutboundAttachments } = await import(pathToFileURL(join(outDir, "prepare.mjs")).href);
 
-const de = JSON.parse(readFileSync(join(root, "public/locales/de.json"), "utf8"));
+const vi = JSON.parse(readFileSync(join(root, "public/locales/vi.json"), "utf8"));
 const MB = 1_000_000;
 const file = (name, size, storageId) => ({ filename: name, type: "application/pdf", content: new ArrayBuffer(size), ...(storageId ? { storageId } : {}) });
 const message = { subject: "Report", html: "<p>Hi</p>", text: "Hi", headers: {}, publicOrigin: "https://mail.example.com" };
-const makeEnv = (extra = {}) => ({ linked: [], ASSETS: { fetch: async () => new Response(JSON.stringify(de)) }, ...extra });
+const makeEnv = (extra = {}) => ({ linked: [], ASSETS: { fetch: async () => new Response(JSON.stringify(vi)) }, ...extra });
 
 for (const provider of ["resend", "ses"]) {
 	test(`${provider}: a file past the encoded message budget becomes a download card, small files stay attached`, async () => {
@@ -75,8 +75,8 @@ test("Cloudflare attaches a 15.9 MB PDF when the administrator allows 25 MB atta
 });
 
 test("the notice follows the sender's locale", async () => {
-	const localized = await prepareOutboundAttachments(makeEnv(), "resend", [file("big.pdf", 30 * MB, "x")], { ...message, locale: "de" });
-	assert.doesNotMatch(localized.text, /LBK Mail|geteilte Dateien/);
+	const localized = await prepareOutboundAttachments(makeEnv(), "resend", [file("big.pdf", 30 * MB, "x")], { ...message, locale: "vi" });
+	assert.doesNotMatch(localized.text, /LBK Mail|Tệp được chia sẻ/);
 	assert.ok(localized.text.includes("big.pdf (30.0 MB): https://mail.example.com/api/shared-files/link_x"));
-	assert.ok(localized.html.includes(`>${de["attachment.sharedDownload"]}</span>`));
+	assert.ok(localized.html.includes(`>${vi["attachment.sharedDownload"]}</span>`));
 });

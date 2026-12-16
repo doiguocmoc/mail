@@ -8,7 +8,7 @@ export async function getRequestLocale() {
 	return resolveLocale((await cookies()).get(LOCALE_COOKIE)?.value);
 }
 
-/** Server-side catalog load through the static assets binding; English when the catalog cannot be read. */
+/** Server-side catalog load; bundled catalogs resolve immediately, others come through the static assets binding. */
 export async function loadServerMessages(locale: Locale): Promise<Partial<Messages> | undefined> {
 	try {
 		const assets = getEnv().ASSETS;

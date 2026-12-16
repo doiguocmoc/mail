@@ -63,7 +63,15 @@ them; they can create new email accounts there without seeing other domains or a
 domain also enables the domain and user management permissions needed for it. The upstream Pro/Team
 license gates are disabled in this fork (`getLicenseEntitlements` returns full entitlements).
 
-### 6. Automatic HTTPS for domain webmail and pixel hosts
+### 6. Vietnamese and English only
+
+The interface ships with two languages: Vietnamese (default) and English. The other 32 upstream
+catalogs were removed from `public/locales`, the locale registry (`src/lib/i18n/locales.ts`) lists
+only `vi` and `en`, and `DEFAULT_LOCALE` is `vi` so visitors without a saved language preference get
+Vietnamese. Both catalogs are bundled in the app (`src/lib/i18n/utils.ts`); `scripts/patch-plugins.mjs`
+also trims the read-receipt plugin's bundled strings to `en` and `vi`.
+
+### 7. Automatic HTTPS for domain webmail and pixel hosts
 
 Each mail domain gets a webmail link `https://mail.<domain>` shown in Admin -> Domains. The reverse
 proxy (Caddy) runs with On-Demand TLS and asks the app at `/api/internal/caddy/ask` before issuing a

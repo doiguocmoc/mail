@@ -1,10 +1,19 @@
 import en from "./en.json";
+import vi from "../../../public/locales/vi.json";
 import { DEFAULT_LOCALE, locales } from "./locales";
 import type { Locale, Messages, PluralKey, TranslationKey } from "./types";
 
 export { DEFAULT_LOCALE } from "./locales";
 export const LOCALE_COOKIE = "lbkmail-locale";
 export const LOCALE_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
+
+// Catalogs shipped in the bundle. The fork keeps only Vietnamese (default) and English, so no locale
+// needs an asset fetch or a server-to-client catalog payload.
+const bundledCatalogs: Partial<Record<Locale, Partial<Messages>>> = { en, vi };
+
+export function isBundledLocale(locale: Locale): boolean {
+	return Object.hasOwn(bundledCatalogs, locale);
+}
 
 export function resolveLocale(value: unknown): Locale {
 	return typeof value === "string" && Object.hasOwn(locales, value) ? value as Locale : DEFAULT_LOCALE;
@@ -17,9 +26,10 @@ export function getDirection(locale: Locale): "ltr" | "rtl" {
 /** Reads a static asset by path. The browser uses `fetch`; server code passes the `ASSETS` binding. */
 export type AssetReader = (path: string) => Promise<Response>;
 
-/** Fetches the catalog for a locale; English is already bundled, others load on demand from `public/locales`. */
+/** Returns the catalog for a locale; bundled catalogs resolve immediately, others load on demand from `public/locales`. */
 export async function loadMessages(locale: Locale, read: AssetReader = (path) => fetch(path)): Promise<Partial<Messages>> {
-	if (locale === DEFAULT_LOCALE) return en;
+	const bundled = bundledCatalogs[locale];
+	if (bundled) return bundled;
 	const response = await read(`/locales/${locale}.json`);
 	if (!response.ok) throw new Error(`Catalog for ${locale} is unavailable (${response.status})`);
 	return response.json();
@@ -40,7 +50,7 @@ export function translate(messages: Partial<Messages>, key: TranslationKey, vars
 // Server-safe translator. A numeric `count` var selects a plural variant: with
 // `inbox.unread.one` / `inbox.unread.other` catalog entries, `t("inbox.unread", { count })`
 // uses the locale's CLDR category and falls back to the bare key when no variant exists.
-export function createTranslator(locale: Locale, messages: Partial<Messages> = en): Translator {
+export function createTranslator(locale: Locale, messages: Partial<Messages> = bundledCatalogs[locale] ?? en): Translator {
 	const rules = new Intl.PluralRules(locale);
 	const known = (key: string) => key in messages || key in en;
 	return (key, vars) => {
@@ -60,4 +70,4 @@ export function serializeLocaleCookie(locale: Locale, secure: boolean): string {
 }
 
 /** Default for pure helpers that take an optional translator, so callers without one (and tests) get English. */
-export const defaultTranslator: Translator = createTranslator(DEFAULT_LOCALE, en);
+export const defaultTranslator: Translator = createTranslator("en", en);

@@ -67,10 +67,10 @@ test("every file type gets the same neutral badge colour", () => {
 });
 
 test("the shared-files notice follows the sender's language", () => {
-	const de = JSON.parse(readFileSync(join(root, "public/locales/de.json"), "utf8"));
-	const notice = sharedFileNotice(files, 30, createTranslator("de", de));
-	assert.ok(notice.html.includes(`>${de["attachment.sharedDownload"]}</span>`));
-	assert.doesNotMatch(notice.text, /LBK Mail|geteilte Dateien/);
+	const vi = JSON.parse(readFileSync(join(root, "public/locales/vi.json"), "utf8"));
+	const notice = sharedFileNotice(files, 30, createTranslator("vi", vi));
+	assert.ok(notice.html.includes(`>${vi["attachment.sharedDownload"]}</span>`));
+	assert.doesNotMatch(notice.text, /LBK Mail|Tệp được chia sẻ/);
 });
 
 test("two files get two separately escaping cards", () => {
