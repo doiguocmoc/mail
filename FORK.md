@@ -56,7 +56,6 @@ Example `.env.docker` for the Docker bridge (Postfix on the host, container on `
 
 ```bash
 APP_URL=http://<vps-ip>:3000
-MAIL_HOSTNAME=mail.example.com          # resolves to the VPS IP; used in MX and SPF records
 SMTP_URL=smtp://172.18.0.1:2525         # core mailer: forwarding rules and system mail
 SMTP_HOST=172.18.0.1                    # SMTP provider plugin: domain sending
 SMTP_PORT=2525
@@ -64,6 +63,11 @@ SMTP_SECURITY=none                      # only on the private Docker bridge
 DKIM_SELECTOR=mail
 DKIM_PUBLIC_KEY=<base64 public key>     # shown in the domain's DNS setup page
 ```
+
+Leave `MAIL_HOSTNAME` unset unless you run several domains: it defaults to `mail.<domain>`, which is the
+hostname the MX and SPF records use. Create the A record `mail.<domain> -> <vps-ip>` at your registrar and
+set the VPS reverse DNS (PTR) to `mail.<domain>` in the Vultr panel, then set `MAIL_HOSTNAME=mail.<domain>`
+and Postfix's `myhostname` to the same name so HELO, PTR and the MX match.
 
 Open `http://<ip>:3000/setup`, create the admin account and add the domain. Step 2 records are shown
 under the domain's DNS details; create them at your registrar (MX, SPF, DKIM TXT, DMARC).
@@ -89,7 +93,7 @@ OpenDKIM signs on the host. Add each domain when you create it:
 
 ```bash
 # /etc/opendkim/keys/<selector>.private holds the private key
-echo "mail._domainkey.example.com /etc/opendkim/keys/mail.private" >> /etc/opendkim/key.table
+echo "mail._domainkey.example.com example.com:mail:/etc/opendkim/keys/mail.private" >> /etc/opendkim/key.table
 echo "*@example.com mail._domainkey.example.com" >> /etc/opendkim/signing.table
 systemctl reload opendkim
 ```
