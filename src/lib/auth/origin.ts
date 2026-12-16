@@ -48,12 +48,32 @@ export function expectedRequestOrigin(request: Request): string {
  * `Origin` equal to the expected origin. A missing Origin is not accepted on its own (a form post
  * from a sibling subdomain or an old client may omit it), and `same-site` never is.
  */
+/** The origin of the Host header on the Node server, with https only when a trusted proxy forwarded it. */
+function nodeRequestHostOrigin(request: Request): string | null {
+	const env = getNodeEnv();
+	if (env?.LBKMAIL_RUNTIME !== "node") return null;
+	const host = request.headers.get("host")?.trim();
+	if (!host) return null;
+	const trustProxy = ["1", "true", "yes"].includes((env.TRUST_PROXY ?? "").toLowerCase());
+	const forwardedProto = trustProxy ? request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim() : undefined;
+	const protocol = forwardedProto === "https" ? "https:" : forwardedProto === "http" ? "http:" : new URL(request.url).protocol;
+	try {
+		return new URL(`${protocol}//${host}`).origin;
+	} catch {
+		return null;
+	}
+}
+
 export function isSameOriginRequest(request: Request, expectedOrigin: string = expectedRequestOrigin(request)): boolean {
 	const fetchSite = request.headers.get("Sec-Fetch-Site");
 	if (fetchSite === "same-origin") return true;
 	if (fetchSite === "cross-site" || fetchSite === "same-site") return false;
 	const origin = request.headers.get("Origin");
-	return origin !== null && origin === expectedOrigin;
+	if (origin === null) return false;
+	if (origin === expectedOrigin) return true;
+	// A domain admin's webmail may be served on mail.<domain>; that host is the same origin for its own pages.
+	const hostOrigin = nodeRequestHostOrigin(request);
+	return hostOrigin !== null && origin === hostOrigin;
 }
 
 /**

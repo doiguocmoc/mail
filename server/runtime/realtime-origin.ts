@@ -9,17 +9,22 @@ import { hasValidSessionMutationOrigin } from "@/lib/auth/origin";
 export function isRealtimeOriginAllowed(headers: IncomingHttpHeaders, options: { appUrl?: string; trustProxy: boolean }): boolean {
 	const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
 	const forwardedProto = options.trustProxy ? first(headers["x-forwarded-proto"])?.split(",")[0]?.trim() : undefined;
-	let base: string;
-	try {
-		base = options.appUrl ? new URL(options.appUrl).origin : `${forwardedProto === "https" ? "https" : "http"}://${first(headers.host) ?? "localhost"}`;
-		new URL(base);
-	} catch {
-		return false;
-	}
 	const forwarded = new Headers();
 	for (const name of ["origin", "sec-fetch-site", "authorization"]) {
 		const value = first(headers[name]);
 		if (value) forwarded.set(name, value);
 	}
-	return hasValidSessionMutationOrigin(new Request(`${base}/api/realtime`, { headers: forwarded }), new URL(base).origin);
+	const bases = new Set<string>();
+	if (options.appUrl) {
+		try { bases.add(new URL(options.appUrl).origin); } catch { /* ignore malformed APP_URL */ }
+	}
+	const host = first(headers.host);
+	if (host) {
+		const base = `${forwardedProto === "https" ? "https" : forwardedProto === "http" ? "http" : "http"}://${host}`;
+		try { bases.add(new URL(base).origin); } catch { /* ignore malformed Host */ }
+	}
+	for (const base of bases) {
+		if (hasValidSessionMutationOrigin(new Request(`${base}/api/realtime`, { headers: forwarded }), base)) return true;
+	}
+	return false;
 }

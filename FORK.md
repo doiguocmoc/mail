@@ -63,6 +63,32 @@ them; they can create new email accounts there without seeing other domains or a
 domain also enables the domain and user management permissions needed for it. The upstream Pro/Team
 license gates are disabled in this fork (`getLicenseEntitlements` returns full entitlements).
 
+### 6. Automatic HTTPS for domain webmail and pixel hosts
+
+Each mail domain gets a webmail link `https://mail.<domain>` shown in Admin -> Domains. The reverse
+proxy (Caddy) runs with On-Demand TLS and asks the app at `/api/internal/caddy/ask` before issuing a
+certificate; the app allows every configured domain (apex and `mail.<domain>`), every read-receipt
+pixel host in `domain_tracking_hosts`, and `APP_URL`'s host. Adding a domain in Admin is therefore
+enough: once its DNS points at the server, HTTPS for `mail.<domain>` (and the pixel host) is issued
+automatically. The domain details show the webmail link, the SSL status and an **Install SSL**
+button that triggers the check/issuance. Caddy configuration:
+
+```caddyfile
+{
+	on_demand_tls {
+		ask http://127.0.0.1:3000/api/internal/caddy/ask
+	}
+}
+:443 {
+	tls { on_demand }
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:3000
+}
+:80 {
+	redir https://{host}{uri} permanent
+}
+```
+
 ## Deploy on a VPS
 
 ```bash
