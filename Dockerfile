@@ -23,6 +23,8 @@ RUN node scripts/fetch-plugins.mjs
 
 FROM deps AS build
 COPY . .
+# The local Postfix on the Docker bridge trusts mynetworks and needs no SMTP_USER/SMTP_PASSWORD; only SMTP_HOST is required.
+RUN sed -i 's/const REQUIRED = \["SMTP_HOST", "SMTP_USER", "SMTP_PASSWORD"\];/const REQUIRED = ["SMTP_HOST"];/' packages/plugin-email-smtp/src/index.ts
 # This fork builds exactly the plugins listed in mailflare.config.json (no Cloudflare/Cloudflare-only providers).
 # Pass MAILFLARE_PLUGINS_PRESET=full only if you want upstream's every-plugin image instead.
 ARG MAILFLARE_PLUGINS_PRESET

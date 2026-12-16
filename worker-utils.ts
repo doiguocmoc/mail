@@ -1,6 +1,3 @@
-import { getDatabaseConfig } from "./src/db/with-database";
-import { withD1Session } from "./src/lib/d1-session-context";
-import { findD1Connector } from "./src/lib/platform/registry";
 import { isMissingColumnError, isMissingTableError } from "./src/lib/database-errors";
 import { deadLetterInboundMail } from "./src/lib/email/dead-letter";
 import type { InboundQueueMessage } from "./src/lib/email/inbound";
@@ -52,25 +49,16 @@ export interface D1ReadSession {
 }
 
 /**
- * Serves this request's reads from D1 read replicas: swaps `env.DB` for a session handle the D1 connector opens and
- * returns the session so the response can carry its newest bookmark back to the client. Only for the D1 binding:
- * `withDatabase` replaces `env.DB` for `DATABASE_URL`/Hyperdrive databases, which have no such sessions. Without
- * the connector every read goes to the primary. Proxied rather than spread because Worker bindings are not
- * enumerable.
+ * This fork runs on local SQLite (or an external database), which has no D1 read replicas or session bookmarks.
+ * The Worker entrypoint still calls these two helpers, so they answer with the plain primary database.
  */
-export function withD1ReadSession(env: CloudflareEnv, request: Request): D1ReadSession | null {
-	if (getDatabaseConfig(env).driver !== "d1") return null;
-	const session = findD1Connector()?.openReadSession(env.DB, request);
-	if (!session) return null;
-	// `DB_PRIMARY` keeps the raw primary binding reachable: authentication reads must not accept a lagging replica's
-	// copy of sessions/users (a session revoked on another device, or a freshly disabled account, has no bookmark
-	// covering it).
-	return { env: withD1Session(env, session), session };
+export function withD1ReadSession(_env: CloudflareEnv, _request: Request): D1ReadSession | null {
+	return null;
 }
 
-/** Stores the session's newest bookmark on the response; see the D1 connector. */
-export function withD1BookmarkCookie(request: Request, response: Response, session: D1DatabaseSession | null | undefined): Response {
-	return findD1Connector()?.withBookmarkCookie(request, response, session) ?? response;
+/** No session bookmark to store when every read goes to the primary database. */
+export function withD1BookmarkCookie(_request: Request, response: Response, _session: D1DatabaseSession | null | undefined): Response {
+	return response;
 }
 
 /** Retries inbound mail waits this long when the schema is behind the code; see docs/deployment.md. */
