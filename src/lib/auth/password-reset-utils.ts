@@ -29,7 +29,7 @@ export function buildPasswordResetEmail(
  * (the edge rejects other Host values), but the self-hosted server builds `request.url` from the Host
  * header, so there is no trusted origin and the caller must not send the mail.
  */
-export function trustedResetOrigin(env: { APP_URL?: string; MAILFLARE_RUNTIME?: string }, requestUrl: string): string | null {
+export function trustedResetOrigin(env: { APP_URL?: string; LBKMAIL_RUNTIME?: string }, requestUrl: string): string | null {
 	const configured = env.APP_URL?.trim();
 	if (configured) {
 		try {
@@ -38,6 +38,6 @@ export function trustedResetOrigin(env: { APP_URL?: string; MAILFLARE_RUNTIME?: 
 			return null;
 		}
 	}
-	if (env.MAILFLARE_RUNTIME === "node" || env.MAILFLARE_RUNTIME === "vercel") return null;
+	if (env.LBKMAIL_RUNTIME === "node" || env.LBKMAIL_RUNTIME === "vercel") return null;
 	return new URL(requestUrl).origin;
 }

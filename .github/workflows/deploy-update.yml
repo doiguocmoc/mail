@@ -20,10 +20,10 @@ jobs:
     steps:
       - name: Check update token
         env:
-          UPDATE_TOKEN: ${{ secrets.MAILFLARE_UPDATE_TOKEN }}
+          UPDATE_TOKEN: ${{ secrets.LBKMAIL_UPDATE_TOKEN }}
         run: |
           if [ -z "${UPDATE_TOKEN}" ]; then
-            echo "::error::Add MAILFLARE_UPDATE_TOKEN as a repository Actions secret."
+            echo "::error::Add LBKMAIL_UPDATE_TOKEN as a repository Actions secret."
             exit 1
           fi
 
@@ -31,7 +31,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
-          token: ${{ secrets.MAILFLARE_UPDATE_TOKEN }}
+          token: ${{ secrets.LBKMAIL_UPDATE_TOKEN }}
 
       - name: Replace repository with upstream source
         env:
@@ -39,8 +39,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          git config user.name "mailflare-update"
-          git config user.email "mailflare-update@users.noreply.github.com"
+          git config user.name "lbkmail-update"
+          git config user.email "lbkmail-update@users.noreply.github.com"
 
           upstream_url="https://github.com/${UPDATE_SOURCE_REPOSITORY}.git"
           if git remote get-url upstream >/dev/null 2>&1; then
@@ -74,19 +74,19 @@ jobs:
           # its complete tracked tree with the target upstream tree.
           # The config file is the installation's own (which plugins are built, and at which release); upstream's copy is
           # only a starting point, so the replacement would overwrite it. Keep the installation's copy across the update.
-          if git cat-file -e "HEAD:mailflare.config.json" 2>/dev/null; then
-            git show "HEAD:mailflare.config.json" > "${RUNNER_TEMP}/mailflare.config.json"
+          if git cat-file -e "HEAD:lbkmail.config.json" 2>/dev/null; then
+            git show "HEAD:lbkmail.config.json" > "${RUNNER_TEMP}/lbkmail.config.json"
           fi
           git read-tree --reset -u "${upstream_ref}"
-          if [ -f "${RUNNER_TEMP}/mailflare.config.json" ]; then
-            cp "${RUNNER_TEMP}/mailflare.config.json" mailflare.config.json
-            git add mailflare.config.json
+          if [ -f "${RUNNER_TEMP}/lbkmail.config.json" ]; then
+            cp "${RUNNER_TEMP}/lbkmail.config.json" lbkmail.config.json
+            git add lbkmail.config.json
           fi
           if git diff --cached --quiet; then
             echo "Repository is already up to date."
             exit 0
           fi
-          git commit -m "Update Mailflare from ${UPDATE_SOURCE_REPOSITORY}@${target}"
+          git commit -m "Update LBK Mail from ${UPDATE_SOURCE_REPOSITORY}@${target}"
 
       - name: Push update
         run: |

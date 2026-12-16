@@ -8,7 +8,7 @@ import { crc32, deflateRawSync } from "node:zlib";
 import { build } from "esbuild";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const dir = mkdtempSync(join(tmpdir(), "mailflare-takeout-scan-"));
+const dir = mkdtempSync(join(tmpdir(), "lbkmail-takeout-scan-"));
 after(() => rmSync(dir, { recursive: true, force: true }));
 await build({
 	entryPoints: { t: join(root, "src/lib/import/takeout-data-utils.ts") },

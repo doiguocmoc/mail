@@ -42,8 +42,8 @@ test("reads and bearer-token requests are unaffected", async () => {
 // On the Node server Next builds request.url from the bind address, so the expected origin comes from
 // APP_URL, or from Host plus a trusted x-forwarded-proto, never from request.url.
 const node = (env, run) => {
-	globalThis.__mailflareNodeEnv = { MAILFLARE_RUNTIME: "node", ...env };
-	try { return run(); } finally { delete globalThis.__mailflareNodeEnv; }
+	globalThis.__lbkmailNodeEnv = { LBKMAIL_RUNTIME: "node", ...env };
+	try { return run(); } finally { delete globalThis.__lbkmailNodeEnv; }
 };
 const nodeCall = (env, headers, method = "POST") => node(env, () => app.getCurrentUser({}, new Request("http://0.0.0.0:3000/api/x", { method, headers })));
 
@@ -141,7 +141,7 @@ function mutationExports(source) {
 	}
 	return found;
 }
-const SDK_HOST = "@mailflare/plugin-sdk/host/";
+const SDK_HOST = "@lbkmail/plugin-sdk/host/";
 const resolveImport = (file, specifier) => {
 	// An app reaches system code through the SDK host facade, which re-exports the module at the same path under src/.
 	if (specifier.startsWith(SDK_HOST)) specifier = `@/${specifier.slice(SDK_HOST.length)}`;

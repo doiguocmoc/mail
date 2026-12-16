@@ -49,9 +49,9 @@ test("drivers are inferred from the connection string", () => {
 		["mysql://u:p@db.example.com/app", "mysql2", "mysql"],
 		["mysql://u:p@aws.connect.psdb.cloud/app", "planetscale", "mysql"],
 		["mariadb://u:p@db.example.com/app", "mysql2", "mysql"],
-		["libsql://mailflare-me.turso.io", "libsql", "sqlite"],
-		["https://mailflare-me.turso.io", "libsql", "sqlite"],
-		["file:./data/mailflare.db", "better-sqlite3", "sqlite"],
+		["libsql://lbkmail-me.turso.io", "libsql", "sqlite"],
+		["https://lbkmail-me.turso.io", "libsql", "sqlite"],
+		["file:./data/lbkmail.db", "better-sqlite3", "sqlite"],
 	];
 	for (const [url, driver, dialect] of cases) {
 		assert.equal(inferDriver(url), driver, url);
@@ -74,9 +74,9 @@ test("a driver that is not built in is a database plugin and takes its dialect f
 	assert.deepEqual(resolveDatabaseConfig({ DATABASE_URL: "postgres://h/db", DATABASE_DRIVER: "cockroach" }), { dialect: "postgres", driver: "cockroach", url: "postgres://h/db", authToken: undefined });
 	assert.equal(resolveDatabaseConfig({ DATABASE_URL: "mysql://h/db", DATABASE_DRIVER: "my-new-db" }).dialect, "mysql");
 	assert.equal(resolveDatabaseConfig({ DATABASE_URL: "libsql://h", DATABASE_DRIVER: "edge-db" }).dialect, "sqlite");
-	// An address that names no dialect needs MAILFLARE_DB_DIALECT, and the error says which driver asked.
-	assert.throws(() => resolveDatabaseConfig({ DATABASE_URL: "clickish://h/db", DATABASE_DRIVER: "odd" }), (error) => error.driver === "odd" && /MAILFLARE_DB_DIALECT/.test(error.message));
-	assert.equal(resolveDatabaseConfig({ DATABASE_URL: "clickish://h/db", DATABASE_DRIVER: "odd", MAILFLARE_DB_DIALECT: "postgres" }).dialect, "postgres");
+	// An address that names no dialect needs LBKMAIL_DB_DIALECT, and the error says which driver asked.
+	assert.throws(() => resolveDatabaseConfig({ DATABASE_URL: "clickish://h/db", DATABASE_DRIVER: "odd" }), (error) => error.driver === "odd" && /LBKMAIL_DB_DIALECT/.test(error.message));
+	assert.equal(resolveDatabaseConfig({ DATABASE_URL: "clickish://h/db", DATABASE_DRIVER: "odd", LBKMAIL_DB_DIALECT: "postgres" }).dialect, "postgres");
 });
 
 test("a Hyperdrive binding supplies the connection string", () => {
@@ -90,16 +90,16 @@ test("the schema dialect follows the environment", () => {
 	try {
 		delete process.env.DATABASE_URL;
 		delete process.env.DATABASE_DRIVER;
-		delete process.env.MAILFLARE_DB_DIALECT;
+		delete process.env.LBKMAIL_DB_DIALECT;
 		assert.equal(schemaDialect(), "sqlite");
 		process.env.DATABASE_URL = "postgres://h/db";
 		assert.equal(schemaDialect(), "postgres");
 		process.env.DATABASE_URL = "mysql://h/db";
 		assert.equal(schemaDialect(), "mysql");
-		process.env.MAILFLARE_DB_DIALECT = "postgres";
+		process.env.LBKMAIL_DB_DIALECT = "postgres";
 		assert.equal(schemaDialect(), "postgres");
-		process.env.MAILFLARE_DB_DIALECT = "oracle";
-		assert.throws(() => schemaDialect(), /MAILFLARE_DB_DIALECT/);
+		process.env.LBKMAIL_DB_DIALECT = "oracle";
+		assert.throws(() => schemaDialect(), /LBKMAIL_DB_DIALECT/);
 	} finally {
 		for (const key of Object.keys(process.env)) if (!(key in original)) delete process.env[key];
 		Object.assign(process.env, original);
@@ -120,7 +120,7 @@ test("parameters are normalised for every driver", () => {
 });
 
 function inspect(dialect) {
-	const result = spawnSync(process.execPath, [join(outDir, "inspect.mjs")], { env: { ...process.env, MAILFLARE_DB_DIALECT: dialect }, encoding: "utf8" });
+	const result = spawnSync(process.execPath, [join(outDir, "inspect.mjs")], { env: { ...process.env, LBKMAIL_DB_DIALECT: dialect }, encoding: "utf8" });
 	assert.equal(result.status, 0, result.stderr);
 	return JSON.parse(result.stdout);
 }

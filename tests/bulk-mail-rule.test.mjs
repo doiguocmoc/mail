@@ -6,7 +6,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { build } from "esbuild";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const directory = mkdtempSync(join(root, "node_modules", "mailflare-bulk-mail-test-"));
+const directory = mkdtempSync(join(root, "node_modules", "lbkmail-bulk-mail-test-"));
 after(() => rmSync(directory, { recursive: true, force: true }));
 await build({
 	stdin: {
@@ -131,9 +131,9 @@ async function fixture(t, rule) {
 			match_value, action, forward_to, keep_copy, reject_reason, enabled, priority, created_at)
 		VALUES ('rule', 'admin', 'one', ?, ?, ?, 'bulk', 'mail_type', 'contains', 'bulk', ?, ?, 0, 'no promos', 1, 10, 1)
 	`).run(rule.scope, rule.scope === "mailbox" ? "box" : null, rule.folderId ?? null, rule.action, rule.forwardTo ?? null);
-	const env = { DB: database, MAILFLARE_RUNTIME: "node" };
-	globalThis.__mailflareNodeEnv = env;
-	t.after(() => { delete globalThis.__mailflareNodeEnv; });
+	const env = { DB: database, LBKMAIL_RUNTIME: "node" };
+	globalThis.__lbkmailNodeEnv = env;
+	t.after(() => { delete globalThis.__lbkmailNodeEnv; });
 	return m.getDb(env);
 }
 

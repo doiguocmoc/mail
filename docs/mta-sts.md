@@ -18,7 +18,7 @@ Require other mail servers to deliver to you over encrypted connections (**TLS**
 1. Open **Admin → Email → Deliverability → TLS reports**.
 2. Select **Turn on TLS reports**.
 
-This adds `mailto:mailflare-reports@<domain>` to the TXT record `_smtp._tls.<domain>` at once.
+This adds `mailto:lbkmail-reports@<domain>` to the TXT record `_smtp._tls.<domain>` at once.
 
 | Current state | Change |
 | --- | --- |
@@ -45,13 +45,13 @@ The tab shows sessions per day, failure reasons, totals by policy, mail server a
 | enforce | Refuse hosts that fail; mail can be delayed or bounce |
 | none (while turning off) | Stop enforcing |
 
-Publishing reads your MX records (at most 20 host names). It is refused if there are none or one is not a plain host name. Hosts other than Cloudflare or SES get a warning, because Mailflare cannot check their certificates. Mailflare writes `_mta-sts.<domain>` as `v=STSv1; id=<YYYYMMDDHHMMSS>`. It never overwrites a record it did not create. For unmanaged zones, publish the shown value yourself.
+Publishing reads your MX records (at most 20 host names). It is refused if there are none or one is not a plain host name. Hosts other than Cloudflare or SES get a warning, because LBK Mail cannot check their certificates. LBK Mail writes `_mta-sts.<domain>` as `v=STSv1; id=<YYYYMMDDHHMMSS>`. It never overwrites a record it did not create. For unmanaged zones, publish the shown value yourself.
 
 The cache time (`max_age`) is 1 day to 1 year, default 1 week, and can change in either mode.
 
 ## Attach the policy host
 
-Senders fetch `https://mta-sts.<domain>/.well-known/mta-sts.txt`. **Mailflare does not create this host.** Add it once per domain.
+Senders fetch `https://mta-sts.<domain>/.well-known/mta-sts.txt`. **LBK Mail does not create this host.** Add it once per domain.
 
 **Cloudflare Workers:** Workers & Pages → your Worker → **Settings → Domains & Routes → Add → Custom domain** → `mta-sts.<domain>`. The certificate can take a few minutes.
 
@@ -59,7 +59,7 @@ Senders fetch `https://mta-sts.<domain>/.well-known/mta-sts.txt`. **Mailflare do
 
 ```text
 mta-sts.example.com {
-	reverse_proxy mailflare:3000
+	reverse_proxy lbkmail:3000
 }
 ```
 
@@ -67,7 +67,7 @@ mta-sts.example.com {
 
 ## Change mail servers
 
-In **enforce** mode, Mailflare refuses (error 409) anything that moves MX: provider setup or removal, switching provider, and the MX/SPF/DKIM replace buttons.
+In **enforce** mode, LBK Mail refuses (error 409) anything that moves MX: provider setup or removal, switching provider, and the MX/SPF/DKIM replace buttons.
 
 1. Switch to **testing**.
 2. Make the change. The policy is republished with the new MX list.

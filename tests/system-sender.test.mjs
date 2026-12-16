@@ -9,7 +9,7 @@ const senders = [
 
 test("parses bare and display-name addresses", () => {
 	assert.deepEqual(parseSystemFrom("No-Reply@Example.com"), { address: "no-reply@example.com", name: null, hostname: "example.com" });
-	assert.deepEqual(parseSystemFrom('Mailflare <no-reply@example.com>'), { address: "no-reply@example.com", name: "Mailflare", hostname: "example.com" });
+	assert.deepEqual(parseSystemFrom('LBK Mail <no-reply@example.com>'), { address: "no-reply@example.com", name: "LBK Mail", hostname: "example.com" });
 	assert.deepEqual(parseSystemFrom('"My App" <a@b.co>'), { address: "a@b.co", name: "My App", hostname: "b.co" });
 	assert.equal(parseSystemFrom("not an address"), null);
 	assert.equal(parseSystemFrom(""), null);

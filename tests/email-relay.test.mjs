@@ -3,7 +3,7 @@ import test from "node:test";
 import relay from "../deploy/cloudflare-email-relay/src/index.ts";
 import { verifyInboundSignatureV2 } from "../src/lib/email/intake-signature.ts";
 
-const env = { MAILFLARE_URL: "https://mail.example.com/", INBOUND_WEBHOOK_SECRET: "secret" };
+const env = { LBKMAIL_URL: "https://mail.example.com/", INBOUND_WEBHOOK_SECRET: "secret" };
 
 function message() {
 	const calls = { rejected: [], forwarded: [] };
@@ -73,18 +73,18 @@ test("non-ASCII header values are sent as ASCII and still verify on the server",
 	msg.headers = new Map(Object.entries(decoded));
 	await relay.email(msg, env);
 
-	const headerMap = sent.headers.get("x-mailflare-headers");
+	const headerMap = sent.headers.get("x-lbkmail-headers");
 	assert.match(headerMap, /^[\x00-\x7e]*$/, "header map must be pure ASCII");
 	assert.deepEqual(JSON.parse(headerMap), decoded);
 	assert.equal(
 		await verifyInboundSignatureV2(
 			env.INBOUND_WEBHOOK_SECRET,
-			sent.headers.get("x-mailflare-signature"),
+			sent.headers.get("x-lbkmail-signature"),
 			sent.body,
-			sent.headers.get("x-mailflare-from"),
-			sent.headers.get("x-mailflare-to"),
+			sent.headers.get("x-lbkmail-from"),
+			sent.headers.get("x-lbkmail-to"),
 			headerMap,
-			sent.headers.get("x-mailflare-timestamp"),
+			sent.headers.get("x-lbkmail-timestamp"),
 		),
 		true,
 	);

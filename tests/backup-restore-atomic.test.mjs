@@ -152,7 +152,7 @@ test("a failed restore can be recovered from its recorded safety copy without a 
 	const document = await exported(sqlite);
 	document.tables.mailboxes = [{ id: "m1", user_id: "u1", domain_id: "missing", local_part: "a", created_at: 1 }];
 	const BUCKET = memoryBucket();
-	const env = { DB: d1(sqlite), BUCKET, MAILFLARE_RUNTIME: "node", BACKUP_RECOVERY_SECRET: "a".repeat(32) };
+	const env = { DB: d1(sqlite), BUCKET, LBKMAIL_RUNTIME: "node", BACKUP_RECOVERY_SECRET: "a".repeat(32) };
 	assert.equal(await matchesBackupRecoverySecret({}, env.BACKUP_RECOVERY_SECRET), false);
 	assert.equal(await matchesBackupRecoverySecret(env, "b".repeat(32)), false);
 	assert.equal(await matchesBackupRecoverySecret(env, env.BACKUP_RECOVERY_SECRET), true);

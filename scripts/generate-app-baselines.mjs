@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Writes `0000_baseline.sql` for every app that owns tables (`mailflare.tables` in its package.json), once per
+ * Writes `0000_baseline.sql` for every app that owns tables (`lbkmail.tables` in its package.json), once per
  * dialect, into `packages/<app>/migrations/{sqlite,pg,mysql}/`.
  *
  * - SQLite: a fresh in-memory database after every core migration; the final DDL of the owned tables, their indexes
@@ -26,7 +26,7 @@ export function readApps() {
 		.sort((a, b) => basename(a).localeCompare(basename(b)))
 		.flatMap((dir) => {
 			const pkg = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
-			const tables = pkg.mailflare?.tables;
+			const tables = pkg.lbkmail?.tables;
 			if (!Array.isArray(tables) || !tables.length) return [];
 			// A table an app creates in a numbered file of its own (not in the core history) is not part of the baseline.
 			const later = new Set();
@@ -36,7 +36,7 @@ export function readApps() {
 					for (const match of readFileSync(join(sqliteDir, name), "utf8").matchAll(/CREATE TABLE [`"]?(\w+)[`"]?/gi)) later.add(match[1]);
 				}
 			}
-			return [{ id: pkg.mailflare.id, directory: basename(dir), dir, tables, laterTables: [...later], baselineTables: tables.filter((table) => !later.has(table)) }];
+			return [{ id: pkg.lbkmail.id, directory: basename(dir), dir, tables, laterTables: [...later], baselineTables: tables.filter((table) => !later.has(table)) }];
 		});
 }
 

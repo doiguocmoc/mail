@@ -6,7 +6,7 @@ Let people send mail from an address that is not a mailbox here, such as `me@oth
 
 - **Admin → General → Send as**: switch it on. There is nothing else to set.
 - Code and DNS follow the provider your installation sends through today (the primary domain's, else the oldest domain that sends). If it cannot do them, only SMTP shows.
-- Saving SMTP logins needs `MAILFLARE_ENCRYPTION_KEY` on the server.
+- Saving SMTP logins needs `LBKMAIL_ENCRYPTION_KEY` on the server.
 
 ## Add an address (everyone)
 
@@ -14,7 +14,7 @@ Let people send mail from an address that is not a mailbox here, such as `me@oth
 
 | Way | What happens | Needs |
 | --- | --- | --- |
-| SMTP server | The address's own mail server (host, port, login) is tested. Mail then goes out through it. No other check. Always offered. | `MAILFLARE_ENCRYPTION_KEY`; SMTP connector in the build |
+| SMTP server | The address's own mail server (host, port, login) is tested. Mail then goes out through it. No other check. Always offered. | `LBKMAIL_ENCRYPTION_KEY`; SMTP connector in the build |
 | Verify email | A 6-digit code is emailed to the address (15 minutes, 5 tries). Always offered. It proves the inbox only: mail is sent through your sending provider, which may refuse an address it does not know, and then the send fails. | Nothing |
 | DNS records | The DNS records to add are listed under the address. If the domain's DNS is on this server's Cloudflare account, **Set up** adds them for you; otherwise **Get DNS records** shows them to add at your DNS host. **Check now** asks the provider to verify. The domain then shows on **Admin → Domains** with a `Send-as` tag. Nothing changes until you click. Only admins who can manage domains can use it; for everyone else it is greyed out with an "Admin only" badge. | A provider that sends for domains set up by DNS (Resend, Amazon SES) |
 

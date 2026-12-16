@@ -1,6 +1,6 @@
-# Self-hosting Mailflare (Docker)
+# Self-hosting LBK Mail (Docker)
 
-Run Mailflare as one container on your own server instead of Cloudflare Workers. The container includes the database (SQLite), file storage, job queue, real-time updates, backups and an SMTP listener.
+Run LBK Mail as one container on your own server instead of Cloudflare Workers. The container includes the database (SQLite), file storage, job queue, real-time updates, backups and an SMTP listener.
 
 ## Prerequisites
 
@@ -10,7 +10,7 @@ Run Mailflare as one container on your own server instead of Cloudflare Workers.
 ## Quick start
 
 ```bash
-git clone https://github.com/coworkinc/mailflare && cd mailflare
+git clone https://github.com/coworkinc/mailflare && cd lbkmail
 cp .env.docker.example .env.docker
 ```
 
@@ -23,7 +23,7 @@ cp .env.docker.example .env.docker
 
 3. Open `http://your-host:3000/setup`, create the admin account and add your domain.
 
-All data lives in the `mailflare-data` volume (`/data` in the container).
+All data lives in the `lbkmail-data` volume (`/data` in the container).
 
 ## Example configuration
 
@@ -71,7 +71,7 @@ With Compose, set the same build arg under `build:` in `docker-compose.yml`.
 
 ### Plugins from their own repositories
 
-Plugins live in their own repositories: `docker build` downloads the official ones and any other listed in `mailflare.config.json` (tag `v<version>`) and installs them in the image. The prebuilt image has only the official plugins. See [Releasing a plugin](releasing-a-plugin.md#docker). To build without reaching GitHub, pass `--build-arg MAILFLARE_PLUGIN_REPOSITORY_BASE=<mirror>`.
+Plugins live in their own repositories: `docker build` downloads the official ones and any other listed in `lbkmail.config.json` (tag `v<version>`) and installs them in the image. The prebuilt image has only the official plugins. See [Releasing a plugin](releasing-a-plugin.md#docker). To build without reaching GitHub, pass `--build-arg LBKMAIL_PLUGIN_REPOSITORY_BASE=<mirror>`.
 
 ## Receiving mail
 
@@ -111,7 +111,7 @@ The relay posts signed messages to `/api/inbound` and applies the server's rejec
 | Cloudflare Email Sending (REST API, no Workers plan) | `CF_ACCOUNT_ID` and `CF_TOKEN` with Email Sending: Edit; the zone must have Email Sending set up |
 | Resend or Amazon SES, per domain | Credentials on the domain page or in the variables below; see [providers](providers.md) |
 
-Set `SMTP_TLS_REJECT_UNAUTHORIZED=false` only for a relay with a self-signed certificate on a private network. Per-domain Resend or SES needs `CF_TOKEN` so Mailflare can manage DNS, and `APP_URL` for receiving.
+Set `SMTP_TLS_REJECT_UNAUTHORIZED=false` only for a relay with a self-signed certificate on a private network. Per-domain Resend or SES needs `CF_TOKEN` so LBK Mail can manage DNS, and `APP_URL` for receiving.
 
 ## Automatic DNS setup (optional)
 
@@ -135,7 +135,7 @@ Set `AI_BASE_URL`, `AI_API_KEY` and `AI_MODEL`. Chat is then available. Automati
 
 ## Update
 
-> **Back up first.** Migrations only move forward. Copy the `mailflare-data` volume, or download a backup from the admin Backups page.
+> **Back up first.** Migrations only move forward. Copy the `lbkmail-data` volume, or download a backup from the admin Backups page.
 
 Prebuilt image:
 
@@ -152,7 +152,7 @@ Migrations run at startup. If one fails, the container exits; see the logs. To r
 | Task | Note |
 | --- | --- |
 | Backups | Daily at 02:00 UTC and from the Backups page, into `/data/blobs/backups`. Back up the whole volume for a full copy. |
-| Logs | `docker compose logs -f mailflare` |
+| Logs | `docker compose logs -f lbkmail` |
 | Queues | **Jobs live in memory and are lost on restart.** Unsent scheduled and undo-send mail is not sent. Incoming mail whose job is lost stays unparsed, and its raw file is deleted after 24 hours by the nightly cleanup. |
 
 ## Configuration reference
@@ -167,7 +167,7 @@ Migrations run at startup. If one fails, the container exits; see the logs. To r
 | `APP_URL` | request origin | Public URL. Browser changes must come from this origin. **Required for password reset**; also for read receipts, unless the domain has a tracking host. |
 | `TRUST_PROXY` | unset | `1` trusts `X-Forwarded-For` and `X-Forwarded-Proto` from your proxy. Without `APP_URL`, the same-origin check uses `Host` plus that scheme. |
 | `MAX_HTTP_HEADER_SIZE` | `65536` | Largest request headers in bytes (minimum 16384). The email relay needs room for long header chains; too small gives error 431. |
-| `CF_EMAIL_WORKER_NAME` | `mailflare` | Worker that new Email Routing rules target. If you change it, recreate rules that target `mailflare`. |
+| `CF_EMAIL_WORKER_NAME` | `lbkmail` | Worker that new Email Routing rules target. If you change it, recreate rules that target `lbkmail`. |
 | `TURNSTILE_SECRET_KEY` | unset | Bot protection on login and reset forms (needs `NEXT_PUBLIC_TURNSTILE_SITE_KEY` at build time) |
 
 ### Database and storage
@@ -223,7 +223,7 @@ Needs Node.js 22.
 ```bash
 npm ci
 npm run build:node
-MAILFLARE_RUNTIME=node NODE_ENV=production DATA_DIR=./data node dist/server.mjs
+LBKMAIL_RUNTIME=node NODE_ENV=production DATA_DIR=./data node dist/server.mjs
 ```
 
 Port 25 needs root or `setcap cap_net_bind_service=+ep`. Otherwise set `SMTP_INBOUND_PORT=2525` and forward the port.

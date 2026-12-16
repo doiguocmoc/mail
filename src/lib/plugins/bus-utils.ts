@@ -1,4 +1,4 @@
-import type { HookEvents, HookName, PluginContext, PluginDefinition } from "@mailflare/plugin-sdk";
+import type { HookEvents, HookName, PluginContext, PluginDefinition } from "@lbkmail/plugin-sdk";
 
 export const DEFAULT_HOOK_TIMEOUT_MS = 2000;
 export const MAX_HOOK_TIMEOUT_MS = 30_000;

@@ -1,10 +1,10 @@
-import type { ConnectorProvider } from "@mailflare/plugin-sdk/mail";
+import type { ConnectorProvider } from "@lbkmail/plugin-sdk/mail";
 import { mailConnectors } from "@/plugins/generated-mail";
 
 /**
- * The mail providers a domain can choose. Five ship with Mailflare and are always accepted by name (their
+ * The mail providers a domain can choose. Five ship with LBK Mail and are always accepted by name (their
  * connector may still be missing from a build, which later answers with `MissingConnectorError`). Every other
- * provider is a connector plugin: listing the plugin in `mailflare.config.json` is all it takes.
+ * provider is a connector plugin: listing the plugin in `lbkmail.config.json` is all it takes.
  */
 export const BUILTIN_SENDING_PROVIDERS = ["smtp", "cloudflare", "resend", "ses"] as const;
 export const BUILTIN_RECEIVING_PROVIDERS = ["smtp", "cloudflare", "resend", "ses", "imap"] as const;
@@ -20,7 +20,7 @@ export type ListedMailProvider = {
 	description: string | null;
 	sends: boolean;
 	receives: boolean;
-	/** One of the five that ship with Mailflare, which have their own screens on the Domains page. */
+	/** One of the five that ship with LBK Mail, which have their own screens on the Domains page. */
 	builtin: boolean;
 };
 
@@ -48,7 +48,7 @@ export function isMailProvider(id: string, direction: MailDirection): boolean {
 
 /** The error text for a domain request that names a provider this build does not have, or null when both are fine. */
 export function unknownProviderMessage(input: { sendingProvider?: string; receivingProvider?: string }): string | null {
-	if (input.sendingProvider !== undefined && !isMailProvider(input.sendingProvider, "sending")) return `Unknown sending provider "${input.sendingProvider}". Add its plugin to mailflare.config.json.`;
-	if (input.receivingProvider !== undefined && !isMailProvider(input.receivingProvider, "receiving")) return `Unknown receiving provider "${input.receivingProvider}". Add its plugin to mailflare.config.json.`;
+	if (input.sendingProvider !== undefined && !isMailProvider(input.sendingProvider, "sending")) return `Unknown sending provider "${input.sendingProvider}". Add its plugin to lbkmail.config.json.`;
+	if (input.receivingProvider !== undefined && !isMailProvider(input.receivingProvider, "receiving")) return `Unknown receiving provider "${input.receivingProvider}". Add its plugin to lbkmail.config.json.`;
 	return null;
 }

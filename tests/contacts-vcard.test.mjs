@@ -7,7 +7,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { build } from "esbuild";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const dir = mkdtempSync(join(tmpdir(), "mailflare-vcard-"));
+const dir = mkdtempSync(join(tmpdir(), "lbkmail-vcard-"));
 after(() => rmSync(dir, { recursive: true, force: true }));
 await build({
 	entryPoints: { v: join(root, "src/lib/contacts/vcard.ts") },

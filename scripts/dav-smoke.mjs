@@ -1,6 +1,6 @@
 /**
  * Short check of calendar and contacts sync (CalDAV and CardDAV) against a
- * running Mailflare: discovery, listing the calendar and address book
+ * running LBK Mail: discovery, listing the calendar and address book
  * collections, then create, read and delete one test event and one test
  * contact. It deletes what it creates.
  *
@@ -22,7 +22,7 @@ if (!PASSWORD) {
 	console.error("Set DAV_PASSWORD to an app password with Calendar and contacts access.");
 	process.exit(2);
 }
-const AUTH = `Basic ${Buffer.from(`mailflare:${PASSWORD.replace(/[\s-]/g, "")}`).toString("base64")}`;
+const AUTH = `Basic ${Buffer.from(`lbkmail:${PASSWORD.replace(/[\s-]/g, "")}`).toString("base64")}`;
 
 let failed = 0;
 function check(name, ok, detail) {
@@ -79,10 +79,10 @@ async function roundTrip(label, folder, name, type, body, mustContain) {
 }
 
 const stamp = Date.now();
-const event = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Mailflare//dav-smoke//EN", "BEGIN:VEVENT", `UID:dav-smoke-${stamp}@mailflare`, "DTSTAMP:20260101T000000Z", "DTSTART:20300101T100000Z", "DTEND:20300101T110000Z", "SUMMARY:Mailflare sync check", "END:VEVENT", "END:VCALENDAR", ""].join("\r\n");
-const card = ["BEGIN:VCARD", "VERSION:3.0", `UID:dav-smoke-${stamp}`, "FN:Mailflare Sync Check", "N:Check;Mailflare Sync;;;", `EMAIL:sync-check-${stamp}@example.invalid`, "END:VCARD", ""].join("\r\n");
-await roundTrip("Calendar", calendarHome, `dav-smoke-${stamp}.ics`, "text/calendar; charset=utf-8", event, "Mailflare sync check");
-await roundTrip("Contacts", bookHome, `dav-smoke-${stamp}.vcf`, "text/vcard; charset=utf-8", card, "Mailflare Sync Check");
+const event = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//LBK Mail//dav-smoke//EN", "BEGIN:VEVENT", `UID:dav-smoke-${stamp}@lbkmail`, "DTSTAMP:20260101T000000Z", "DTSTART:20300101T100000Z", "DTEND:20300101T110000Z", "SUMMARY:LBK Mail sync check", "END:VEVENT", "END:VCALENDAR", ""].join("\r\n");
+const card = ["BEGIN:VCARD", "VERSION:3.0", `UID:dav-smoke-${stamp}`, "FN:LBK Mail Sync Check", "N:Check;LBK Mail Sync;;;", `EMAIL:sync-check-${stamp}@example.invalid`, "END:VCARD", ""].join("\r\n");
+await roundTrip("Calendar", calendarHome, `dav-smoke-${stamp}.ics`, "text/calendar; charset=utf-8", event, "LBK Mail sync check");
+await roundTrip("Contacts", bookHome, `dav-smoke-${stamp}.vcf`, "text/vcard; charset=utf-8", card, "LBK Mail Sync Check");
 
 console.log(failed ? `\n${failed} check(s) failed` : "\nAll checks passed");
 process.exit(failed ? 1 : 0);

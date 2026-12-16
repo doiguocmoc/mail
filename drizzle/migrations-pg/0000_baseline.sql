@@ -82,7 +82,7 @@ CREATE TABLE "api_keys" (
 --> statement-breakpoint
 CREATE TABLE "app_settings" (
 	"id" text PRIMARY KEY NOT NULL,
-	"app_name" text DEFAULT 'Mailflare' NOT NULL,
+	"app_name" text DEFAULT 'LBK Mail' NOT NULL,
 	"outbound_attachment_max_mb" bigint DEFAULT 25 NOT NULL,
 	"drive_storage_limit_bytes" bigint,
 	"resend_api_key" text,

@@ -7,7 +7,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { build } from "esbuild";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const dir = mkdtempSync(join(tmpdir(), "mailflare-rrule-"));
+const dir = mkdtempSync(join(tmpdir(), "lbkmail-rrule-"));
 after(() => rmSync(dir, { recursive: true, force: true }));
 await build({ entryPoints: { rrule: join(root, "src/lib/calendar/rrule.ts"), tools: join(root, "src/lib/calendar/tool-occurrences.ts") }, outdir: dir, outExtension: { ".js": ".mjs" }, bundle: true, platform: "node", format: "esm", alias: { "@": join(root, "src") }, logLevel: "silent" });
 const { parseRrule, expandRrule, expandEventOccurrences, expandEventStarts, legacyRepeatFor, legacyRrule, limitRrule, rruleEndedBefore } = await import(pathToFileURL(join(dir, "rrule.mjs")).href);

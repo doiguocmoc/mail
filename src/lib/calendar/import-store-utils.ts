@@ -22,7 +22,7 @@ export async function icsEventId(userId: string, uid: string, recurrenceMs: numb
 }
 
 export async function planGroupIds(userId: string, group: ImportGroup): Promise<ImportGroupIds> {
-	const ownId = group.uid.endsWith("@mailflare") && group.uid.length > "@mailflare".length ? group.uid.slice(0, -"@mailflare".length) : null;
+	const ownId = group.uid.endsWith("@lbkmail") && group.uid.length > "@lbkmail".length ? group.uid.slice(0, -"@lbkmail".length) : null;
 	return {
 		incId: await inviteEventId(userId, group.uid),
 		ownId,
@@ -56,7 +56,7 @@ function toRow(id: string, userId: string, color: string, event: ImportEvent): C
 
 /**
  * Decides which events to insert. A UID that already arrived as an emailed invitation, or names one of the user's own
- * Mailflare events, is skipped whole. Otherwise each event is skipped on its own when its import id exists, so an
+ * LBK Mail events, is skipped whole. Otherwise each event is skipped on its own when its import id exists, so an
  * import that stopped half way finishes on the next run. Imported rows carry no mailbox, invitation sender or response
  * status: later edits never email anyone and mail can never change them.
  */

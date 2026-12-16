@@ -22,7 +22,7 @@ export function expectedRequestOrigin(request: Request): string {
 			return url.origin;
 		}
 	}
-	if (env?.MAILFLARE_RUNTIME !== "node") return url.origin;
+	if (env?.LBKMAIL_RUNTIME !== "node") return url.origin;
 	const appUrl = env.APP_URL?.trim();
 	if (appUrl) {
 		try {

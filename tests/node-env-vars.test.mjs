@@ -26,7 +26,7 @@ const forwarded = {
 };
 
 test("the Node runtime env carries the documented variables, including the signed-header hardening flag", (t) => {
-	const dataDir = mkdtempSync(join(tmpdir(), "mailflare-node-env-"));
+	const dataDir = mkdtempSync(join(tmpdir(), "lbkmail-node-env-"));
 	const saved = { ...process.env };
 	Object.assign(process.env, forwarded, { DATA_DIR: dataDir });
 	const runtime = app.createNodeRuntime();

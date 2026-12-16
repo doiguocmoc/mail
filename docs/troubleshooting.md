@@ -1,6 +1,6 @@
 # Troubleshooting
 
-Fixes for common Mailflare setup and mail problems. Find your symptom below.
+Fixes for common LBK Mail setup and mail problems. Find your symptom below.
 
 ## Quick lookup
 
@@ -19,7 +19,7 @@ Fixes for common Mailflare setup and mail problems. Find your symptom below.
 
 ## Cloudflare error 9109: Invalid access token
 
-The token that deploys the Worker is not available to Mailflare. Create a separate token and set it as `CF_TOKEN`.
+The token that deploys the Worker is not available to LBK Mail. Create a separate token and set it as `CF_TOKEN`.
 
 Verify it:
 
@@ -43,7 +43,7 @@ The token must read the zone and manage its DNS, Email Routing settings and Emai
 
 ## Cloudflare error 2008, or "MX records for another mail service"
 
-Only one service can own a domain's MX records. Mailflare shows the records it would replace and waits for your confirmation.
+Only one service can own a domain's MX records. LBK Mail shows the records it would replace and waits for your confirmation.
 
 > **Warning:** Confirming deletes those records. Your previous provider stops receiving mail for the domain.
 
@@ -103,8 +103,8 @@ A sending-only key cannot add domains or webhooks. Do one of:
 
 For Cloudflare receiving, check that:
 
-1. The Worker is named `mailflare`.
-2. `services[].service` in `wrangler.jsonc` is also `mailflare`.
+1. The Worker is named `lbkmail`.
+2. `services[].service` in `wrangler.jsonc` is also `lbkmail`.
 3. Email Routing is enabled for the domain.
 4. The mailbox has a routing rule pointing to the Worker.
 

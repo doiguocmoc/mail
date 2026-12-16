@@ -16,7 +16,7 @@ export type UpstreamSnapshot = { checkedAt: string; systemVersion: string | null
 
 async function readJson(url: string, fetcher: typeof fetch): Promise<Record<string, unknown> | null> {
 	try {
-		const response = await fetcher(url, { signal: AbortSignal.timeout(TIMEOUT_MS), headers: { Accept: "application/vnd.github+json, application/json", "User-Agent": "mailflare" } });
+		const response = await fetcher(url, { signal: AbortSignal.timeout(TIMEOUT_MS), headers: { Accept: "application/vnd.github+json, application/json", "User-Agent": "lbkmail" } });
 		return response.ok ? ((await response.json()) as Record<string, unknown>) : null;
 	} catch {
 		return null;
@@ -47,17 +47,17 @@ export async function fetchUpstream(available: Pick<CatalogPlugin, "id" | "packa
 	const [systemTag, index] = await Promise.all([tagOf(SYSTEM_REPOSITORY), fetchPluginIndex(fetcher)]);
 	const items = (await Promise.all(available.map(async (plugin): Promise<UpstreamItem | null> => {
 		const listed = indexEntry(index, plugin);
-		if (listed) return { id: plugin.id, version: listed.version, mailflare: listed.mailflare, requires: listed.requires };
+		if (listed) return { id: plugin.id, version: listed.version, lbkmail: listed.lbkmail, requires: listed.requires };
 		const own = plugin.repository && plugin.repository !== SYSTEM_REPOSITORY ? plugin.repository : null;
 		const tag = own ? await tagOf(own) : systemTag;
 		if (!tag || (!own && !plugin.package)) return null;
 		const manifest = await readJson(own ? `${RAW}/${own}/${tag}/package.json` : `${RAW}/${SYSTEM_REPOSITORY}/${tag}/packages/${plugin.package}/package.json`, fetcher);
-		const info = manifest?.mailflare as { id?: string; mailflare?: string; requires?: unknown } | undefined;
+		const info = manifest?.lbkmail as { id?: string; lbkmail?: string; requires?: unknown } | undefined;
 		if (!manifest || !info || typeof manifest.version !== "string") return null;
 		// A plugin's own release must carry the version its tag names; anything else is a mislabelled release.
 		if (own && manifest.version !== versionOfTag(tag)) return null;
 		try {
-			return { id: plugin.id, version: manifest.version, mailflare: info.mailflare ?? null, requires: dependencyMap(info.requires) };
+			return { id: plugin.id, version: manifest.version, lbkmail: info.lbkmail ?? null, requires: dependencyMap(info.requires) };
 		} catch {
 			return null;
 		}

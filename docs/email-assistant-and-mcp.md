@@ -4,7 +4,7 @@ Use the built-in AI assistant, or connect your own AI tool through **MCP** (Mode
 
 ## Connect an external AI tool
 
-MCP mail tools need no AI provider in Mailflare.
+MCP mail tools need no AI provider in LBK Mail.
 
 1. Open **Settings → API keys** and create a key with **Allow MCP access**.
 2. Choose the mailboxes and mail permissions.
@@ -13,15 +13,15 @@ MCP mail tools need no AI provider in Mailflare.
 
    | Setting | Value |
    | --- | --- |
-   | URL | `https://<your-mailflare-origin>/mcp` |
+   | URL | `https://<your-lbk-mail-origin>/mcp` |
    | Transport | Streamable HTTP |
    | Header | `Authorization: Bearer <key>` |
 
 Keys can also be created, listed and revoked through the signed-in endpoint `/api/agent/mcp-keys`.
 
-The key can use only the chosen mailboxes, with your current permissions. A mailbox includes its aliases. `request_send` creates a review that you confirm in Mailflare.
+The key can use only the chosen mailboxes, with your current permissions. A mailbox includes its aliases. `request_send` creates a review that you confirm in LBK Mail.
 
-For trusted automation, enable **Allow this key to approve its own sends** in **Settings → API keys** and verify your identity. The setting starts off for every key. A key with the setting on can use `approve_send` only when it created both the draft and its review request. Drafts from before this feature still need human review. You can turn the setting off without verifying again. MySQL deployments use the Mailflare review page for delivery.
+For trusted automation, enable **Allow this key to approve its own sends** in **Settings → API keys** and verify your identity. The setting starts off for every key. A key with the setting on can use `approve_send` only when it created both the draft and its review request. Drafts from before this feature still need human review. You can turn the setting off without verifying again. MySQL deployments use the LBK Mail review page for delivery.
 
 ## Set up the built-in assistant
 
@@ -50,7 +50,7 @@ While the assistant replies, new messages wait in a queue and run in order. Edit
 
 It reads the email you have open, and its conversation when needed, only when it uses the `get_current_email` tool. Nothing about the email reaches the AI provider before that.
 
-### Questions about Mailflare
+### Questions about LBK Mail
 
 Ask how to do something or where a setting is. It searches these docs with the `search_docs` tool (chat assistant only).
 
@@ -122,7 +122,7 @@ The chat assistant can use remote MCP servers (Streamable HTTP, public `https://
 
 - **Add:** **Settings → MCP credentials** (edit and test before saving), or paste details into chat: `mcpServers` JSON, `url:` / `token:` lines, or an address in a message mentioning MCP.
 - **Tokens:** removed from chat messages before storage or AI use. A token-like text with no server address is not sent.
-- **Saving:** Mailflare asks whether to save. Unsaved servers last for that chat. **Always save** (per browser) stops asking. Up to 20 per account. Saved tokens are never shown again. An empty token on edit keeps the old one, unless the address changed.
+- **Saving:** LBK Mail asks whether to save. Unsaved servers last for that chat. **Always save** (per browser) stops asking. Up to 20 per account. Saved tokens are never shown again. An empty token on edit keeps the old one, unless the address changed.
 - **Approval:** a tool not marked read-only runs only after **Run**; **Deny** refuses. **Always allow this tool** works for saved servers; **Ask again** in settings undoes it.
 
 ### Token encryption
@@ -139,7 +139,7 @@ The chat assistant can use remote MCP servers (Streamable HTTP, public `https://
    npx wrangler secret put MCP_ENCRYPTION_KEY
    ```
 
-Without `MCP_ENCRYPTION_KEY`, Mailflare uses `MAILFLARE_ENCRYPTION_KEY` when it is set.
+Without `MCP_ENCRYPTION_KEY`, LBK Mail uses `LBKMAIL_ENCRYPTION_KEY` when it is set.
 
    Self-hosted or Vercel: set an environment variable.
 

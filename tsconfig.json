@@ -20,16 +20,16 @@
 			}
 		],
 		"paths": {
-			"@mailflare/plugin-*/ui": ["./packages/plugin-*/src/ui"],
-			"@mailflare/plugin-*/driver": ["./packages/plugin-*/src/driver"],
-			"@mailflare/plugin-*/mail": ["./packages/plugin-*/src/mail"],
-			"@mailflare/plugin-*/platform": ["./packages/plugin-*/src/platform"],
-			"@mailflare/plugin-sdk": ["./src/plugins/sdk/index"],
-			"@mailflare/plugin-sdk/host/*": ["./src/plugins/sdk/host/*"],
-			"@mailflare/plugin-sdk/*": ["./src/plugins/sdk/*"],
-			"@mailflare/plugin-app-*/routes": ["./packages/plugin-app-*/src/routes"],
-			"@mailflare/plugin-app-*/pages": ["./packages/plugin-app-*/src/pages"],
-			"@mailflare/plugin-*": ["./packages/plugin-*/src/index"],
+			"@lbkmail/plugin-*/ui": ["./packages/plugin-*/src/ui"],
+			"@lbkmail/plugin-*/driver": ["./packages/plugin-*/src/driver"],
+			"@lbkmail/plugin-*/mail": ["./packages/plugin-*/src/mail"],
+			"@lbkmail/plugin-*/platform": ["./packages/plugin-*/src/platform"],
+			"@lbkmail/plugin-sdk": ["./src/plugins/sdk/index"],
+			"@lbkmail/plugin-sdk/host/*": ["./src/plugins/sdk/host/*"],
+			"@lbkmail/plugin-sdk/*": ["./src/plugins/sdk/*"],
+			"@lbkmail/plugin-app-*/routes": ["./packages/plugin-app-*/src/routes"],
+			"@lbkmail/plugin-app-*/pages": ["./packages/plugin-app-*/src/pages"],
+			"@lbkmail/plugin-*": ["./packages/plugin-*/src/index"],
 			"@/*": ["./src/*"]
 		},
 		"types": [

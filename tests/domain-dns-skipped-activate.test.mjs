@@ -10,7 +10,7 @@ import { build } from "esbuild";
 // domains. Confirming the records from the banner must make it receive (#335).
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const directory = mkdtempSync(join(root, "node_modules", "mailflare-dns-skipped-"));
+const directory = mkdtempSync(join(root, "node_modules", "lbkmail-dns-skipped-"));
 after(() => rmSync(directory, { recursive: true, force: true }));
 await build({
 	stdin: {
@@ -43,7 +43,7 @@ async function fixture(t) {
 	const database = new SqliteDatabase(":memory:");
 	t.after(() => database.db.close());
 	await applyMigrations(database, join(root, "drizzle/migrations"));
-	const env = { DB: database, MAILFLARE_RUNTIME: "node" };
+	const env = { DB: database, LBKMAIL_RUNTIME: "node" };
 	t.mock.method(globalThis, "fetch", async (url) => { throw new Error(`unexpected fetch ${url}`); });
 	database.db.prepare("INSERT INTO users (id, email, password_hash, name, role, created_at) VALUES ('usr_1', 'admin@example.com', 'x', 'Admin', 'admin', 0)").run();
 	return { env, database };

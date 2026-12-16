@@ -1,4 +1,4 @@
-/** How an app appears: the manifest in its package.json (`mailflare.app`). */
+/** How an app appears: the manifest in its package.json (`lbkmail.app`). */
 export type AppEntry = {
 	/** Where the app opens, and its place in the app menu. */
 	href: string;
@@ -30,7 +30,7 @@ export type CatalogPlugin = {
 	/** Always in the build and never switched off or removed (Email while apps are being extracted). */
 	required?: boolean;
 	/** The system versions it works with, as a range. */
-	mailflare?: string | null;
+	lbkmail?: string | null;
 	requires: string[];
 	/** Hard dependencies with their version ranges. */
 	requiresRanges?: Record<string, string>;
@@ -60,19 +60,19 @@ export type CatalogPlugin = {
 	functions?: string[];
 	/** When set, "Remove data" is refused with this text. */
 	cleanupBlocked?: string;
-	/** `empty`: "Remove data" deletes every row and keeps the (empty) tables, because the rest of Mailflare holds foreign keys into them. Default: the tables are dropped. */
+	/** `empty`: "Remove data" deletes every row and keeps the (empty) tables, because the rest of LBK Mail holds foreign keys into them. Default: the tables are dropped. */
 	dataRemoval?: "drop" | "empty";
 };
 
-/** An address Mailflare itself serves: a page, an API route or a file in `public`. Written by the resolver so Admin can tell what is taken. */
+/** An address LBK Mail itself serves: a page, an API route or a file in `public`. Written by the resolver so Admin can tell what is taken. */
 export type CoreAddress = { segments: string[]; catchAll: boolean; file: string; owner?: string };
 
-export type PluginCatalog = { buildId: string; coreVersion: string; /** The GitHub account that holds plugins named without an owner. */ organization?: string; preset: string | null; /** The app an account opens first (`entry` in `mailflare.config.json`). */ entry?: string; /** What Mailflare serves itself: `pages` by browser address, `api` by address below /api. */ coreAddresses?: { pages: CoreAddress[]; api: CoreAddress[] }; included: string[]; available: CatalogPlugin[] };
+export type PluginCatalog = { buildId: string; coreVersion: string; /** The GitHub account that holds plugins named without an owner. */ organization?: string; preset: string | null; /** The app an account opens first (`entry` in `lbkmail.config.json`). */ entry?: string; /** What LBK Mail serves itself: `pages` by browser address, `api` by address below /api. */ coreAddresses?: { pages: CoreAddress[]; api: CoreAddress[] }; included: string[]; available: CatalogPlugin[] };
 
 export type PluginUsage = { used: boolean; reason: string | null };
 
 /**
- * `mailflare.config.json`: each plugin to build at one exact version, `{ "<name>": "1.2.3" }` for the main
+ * `lbkmail.config.json`: each plugin to build at one exact version, `{ "<name>": "1.2.3" }` for the main
  * organization's repository `<name>`, `{ "<owner>/<name>": "1.2.3" }` for another GitHub account (empty: every plugin).
  */
 export type PluginListFile = { entry?: string; plugins: Record<string, string> };

@@ -1,15 +1,15 @@
-<img src="public/icon-192.png" alt="Mailflare" width="96" />
+<img src="public/icon-192.png" alt="LBK Mail" width="96" />
 
 
-# Mailflare
+# LBK Mail
 
 _(previously hieunc229/mailflare)_
 
-Mailflare is a self-hosted alternative to Google Workspace, deploy to Cloudflare, Vercel or Docker. Comes with apps like **Email** with custom domains, **Calendar, Drive, Booking, Calls** with **built-in AI agents**. Or use [skills](#skills) to create your own apps and features
+LBK Mail is a self-hosted alternative to Google Workspace, deploy to Cloudflare, Vercel or Docker. Comes with apps like **Email** with custom domains, **Calendar, Drive, Booking, Calls** with **built-in AI agents**. Or use [skills](#skills) to create your own apps and features
 
 
 
-**Don't want to manage a deployment?** Try [Cowork.inc](https://cowork.inc?ref=github), official managed Mailflare platform with high-deliverability email.
+**Don't want to manage a deployment?** Try [Cowork.inc](https://cowork.inc?ref=github), official managed LBK Mail platform with high-deliverability email.
 
 <table>
   <tr>
@@ -26,12 +26,12 @@ Mailflare is a self-hosted alternative to Google Workspace, deploy to Cloudflare
 
 ## Skills
 
-Teach your AI agent to work with Mailflare ([Agent Skills](skills/README.md)):
+Teach your AI agent to work with LBK Mail ([Agent Skills](skills/README.md)):
 
 | Skill | Use it for |
 | --- | --- |
 | `create` | Say what you want. Your agent builds it as a plugin. |
-| `deploy` | Put Mailflare online, update it and install plugins. |
+| `deploy` | Put LBK Mail online, update it and install plugins. |
 | `manage` | Domains, mailboxes, accounts, plugins and backups. |
 
 ```bash
@@ -40,7 +40,7 @@ npx skills add coworkinc/skills
 
 ## Features
 
-Mailflare has a built-in AI agent and MCP (Model Context Protocol) support to work with your AI Agents
+LBK Mail has a built-in AI agent and MCP (Model Context Protocol) support to work with your AI Agents
 
 It is modular. The default apps are Email, Calendar, Contacts, Booking, Drive and Video calls. Add or remove apps, or ask your AI agent to build a new one with [skills](#skills).
 
@@ -60,7 +60,7 @@ Below are apps and plugins available
 
 ### Plugins
 
-Plugins add to Mailflare. Turn them on or off in Admin.
+Plugins add to LBK Mail. Turn them on or off in Admin.
 
 | Type | Available |
 | --- | --- |
@@ -70,20 +70,20 @@ Plugins add to Mailflare. Turn them on or off in Admin.
 | File storage | [Cloudflare R2](https://github.com/coworkinc/plugin-storage-r2) (default), Backblaze B2, AWS S3 |
 | Video calls | [Cloudflare Realtime](https://github.com/coworkinc/plugin-calls-cloudflare), [Jitsi Meet](https://github.com/coworkinc/plugin-calls-jitsi) |
 
-Mailflare supports 34 languages: English, Português (Brasil), Português (Portugal), Español, Français, Deutsch, Italiano, Nederlands, Polski, Українська, Русский, Türkçe, 中文（简体）, 日本語, 한국어, Bahasa Indonesia, Bahasa Melayu, Tiếng Việt, ไทย, हिन्दी, বাংলা, मराठी, తెలుగు, தமிழ், ગુજરાતી, ಕನ್ನಡ, മലയാളം, ਪੰਜਾਬੀ, සිංහල, Kiswahili, Hausa, plus العربية, اردو and فارسی (right-to-left).
+LBK Mail supports 34 languages: English, Português (Brasil), Português (Portugal), Español, Français, Deutsch, Italiano, Nederlands, Polski, Українська, Русский, Türkçe, 中文（简体）, 日本語, 한국어, Bahasa Indonesia, Bahasa Melayu, Tiếng Việt, ไทย, हिन्दी, বাংলা, मराठी, తెలుగు, தமிழ், ગુજરાતી, ಕನ್ನಡ, മലയാളം, ਪੰਜਾਬੀ, සිංහල, Kiswahili, Hausa, plus العربية, اردو and فارسی (right-to-left).
 
 ## Deploy to Cloudflare
 
 You need:
 
 - A Cloudflare account with your domain on it.
-- A Cloudflare API token for `CF_TOKEN` (**required**). [Create it here](https://dash.cloudflare.com/?to=/:account/api-tokens&permissionGroupKeys=%5B%7B%22key%22%3A%225df633d6b41c42bcaf5b4a62b9d14b64%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%22dc44f27f48ab405392a5f69fe822bd01%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%22e4589eb09e63436686cd64252a3aebeb%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%22c4df38be41c247b3b4b7702e76eadae0%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%2279b3ec0d10ce4148a8f8bdc0cc5f97f2%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%223030687196b94b638145a3953da2b699%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%224755a26eedb94da69e1066d98aa820be%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%22c8fed203ed3043cba015a93ad1616f1f%22%2C%22type%22%3A%22read%22%7D%5D&name=mailflare-runtime) with the permissions already filled in, or add them yourself:
+- A Cloudflare API token for `CF_TOKEN` (**required**). [Create it here](https://dash.cloudflare.com/?to=/:account/api-tokens&permissionGroupKeys=%5B%7B%22key%22%3A%225df633d6b41c42bcaf5b4a62b9d14b64%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%22dc44f27f48ab405392a5f69fe822bd01%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%22e4589eb09e63436686cd64252a3aebeb%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%22c4df38be41c247b3b4b7702e76eadae0%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%2279b3ec0d10ce4148a8f8bdc0cc5f97f2%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%223030687196b94b638145a3953da2b699%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%224755a26eedb94da69e1066d98aa820be%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%22c8fed203ed3043cba015a93ad1616f1f%22%2C%22type%22%3A%22read%22%7D%5D&name=lbkmail-runtime) with the permissions already filled in, or add them yourself:
   - All accounts: Email Sending:Edit, DNS Settings:Edit, Email Routing Addresses:Edit
   - All zones: DNS Settings:Edit, Email Routing Rules:Edit, Zone Settings:Edit, DNS:Edit
 
 Steps:
 
-1. Click the button below. Keep the app name `mailflare`, or the app breaks.
+1. Click the button below. Keep the app name `lbkmail`, or the app breaks.
 2. Add your `CF_TOKEN` when asked.
 3. Open the app at `/setup` and create your admin account.
 4. Add a domain from the same Cloudflare account.
@@ -98,7 +98,7 @@ Details: [Cloudflare guide](docs/deploy-cloudflare.md). Problems: [troubleshooti
 Runs as one container on any server, with SQLite and local files.
 
 ```bash
-git clone https://github.com/coworkinc/mailflare && cd mailflare
+git clone https://github.com/coworkinc/mailflare && cd lbkmail
 cp .env.docker.example .env.docker
 docker compose up -d --build
 ```
@@ -127,7 +127,7 @@ Next: [Vercel guide](docs/deploy-vercel.md).
 Paste this into an AI agent that has terminal access (Claude Code, Codex, Cursor and similar):
 
 ```text
-Install Mailflare for me from https://github.com/coworkinc/mailflare.
+Install LBK Mail for me from https://github.com/coworkinc/mailflare.
 
 1. Read README.md and the guides in docs/ first.
 2. Ask me these, one at a time. Offer the default (first option) and let me choose:
@@ -142,7 +142,7 @@ Install Mailflare for me from https://github.com/coworkinc/mailflare.
    in docs/deploy-cloudflare.md) and a runtime token for CF_TOKEN (use the "Create it
    here" link in the README). Ask me to paste them using a secret input, then fill
    them in yourself. Never print them, commit them, or pass them as command arguments.
-4. Deploy with my choices. Keep the Worker name exactly "mailflare" on Cloudflare.
+4. Deploy with my choices. Keep the Worker name exactly "lbkmail" on Cloudflare.
    Do not run remote database migrations yourself. The /setup page does that.
 5. Give me the app URL and anything I still need to do. I will open /setup, create
    the admin account and connect my domain.
@@ -172,7 +172,7 @@ A schema change needs a migration for each database type. See [migrations](docs/
 
 ## Documentation
 
-### Using Mailflare
+### Using LBK Mail
 
 - [Getting started](docs/usage/getting-started.md)
 - [Writing and sending email](docs/usage/email.md)

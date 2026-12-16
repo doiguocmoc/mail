@@ -1,16 +1,16 @@
 /**
  * An SMTP password is needed again for every send, so it is encrypted (AES-256-GCM), not hashed. The key is
- * `MAILFLARE_ENCRYPTION_KEY`, kept outside the database; without it no SMTP login can be saved.
+ * `LBKMAIL_ENCRYPTION_KEY`, kept outside the database; without it no SMTP login can be saved.
  */
 const MIN_KEY_LENGTH = 16;
 
 export function sendAsEncryptionReady(env: CloudflareEnv): boolean {
-	return (env.MAILFLARE_ENCRYPTION_KEY?.length ?? 0) >= MIN_KEY_LENGTH;
+	return (env.LBKMAIL_ENCRYPTION_KEY?.length ?? 0) >= MIN_KEY_LENGTH;
 }
 
 async function key(env: CloudflareEnv): Promise<CryptoKey> {
-	if (!sendAsEncryptionReady(env)) throw new Error(`Set MAILFLARE_ENCRYPTION_KEY (at least ${MIN_KEY_LENGTH} characters) on the server first`);
-	const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(env.MAILFLARE_ENCRYPTION_KEY));
+	if (!sendAsEncryptionReady(env)) throw new Error(`Set LBKMAIL_ENCRYPTION_KEY (at least ${MIN_KEY_LENGTH} characters) on the server first`);
+	const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(env.LBKMAIL_ENCRYPTION_KEY));
 	return crypto.subtle.importKey("raw", digest, "AES-GCM", false, ["encrypt", "decrypt"]);
 }
 
@@ -32,6 +32,6 @@ export async function unsealSendAsSecret(env: CloudflareEnv, stored: string, con
 		const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: fromBase64(iv), additionalData: new TextEncoder().encode(context) }, cryptoKey, fromBase64(data));
 		return new TextDecoder().decode(plain);
 	} catch {
-		throw new Error("The saved SMTP password cannot be read. MAILFLARE_ENCRYPTION_KEY may have changed; remove the address and add it again.");
+		throw new Error("The saved SMTP password cannot be read. LBKMAIL_ENCRYPTION_KEY may have changed; remove the address and add it again.");
 	}
 }

@@ -1,12 +1,12 @@
 /**
- * Mailflare email relay. Keeps MX on Cloudflare Email Routing while the app
+ * LBK Mail email relay. Keeps MX on Cloudflare Email Routing while the app
  * runs elsewhere: every message routed to this Worker is posted to the
  * self-hosted server, which answers with the routing decision so reject and
  * forward still happen here, on the live message.
  *
  * Route the domain's catch-all (and any address rules) to this Worker.
  */
-type Env = { MAILFLARE_URL: string; INBOUND_WEBHOOK_SECRET: string };
+type Env = { LBKMAIL_URL: string; INBOUND_WEBHOOK_SECRET: string };
 
 type Decision =
 	| { action: "reject"; reason: string }
@@ -45,11 +45,11 @@ async function uploadToStorage(base: string, secret: string, raw: ArrayBuffer): 
 	const signature = Array.from(new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`upload\n${timestamp}\n${raw.byteLength}`))), (byte) => byte.toString(16).padStart(2, "0")).join("");
 	const response = await fetch(`${base}/api/inbound/upload`, {
 		method: "POST",
-		headers: { "Content-Type": "application/json", "X-Mailflare-Timestamp": timestamp, "X-Mailflare-Signature": signature },
+		headers: { "Content-Type": "application/json", "X-LBKMAIL-Timestamp": timestamp, "X-LBKMAIL-Signature": signature },
 		body: JSON.stringify({ size: raw.byteLength }),
 	});
 	if (response.status === 404 || response.status === 405) return null;
-	if (!response.ok) throw new Error(`Mailflare answered ${response.status} to the upload request`);
+	if (!response.ok) throw new Error(`LBK Mail answered ${response.status} to the upload request`);
 	const ticket = (await response.json()) as { key: string; url: string; headers?: Record<string, string> };
 	const put = await fetch(ticket.url, { method: "PUT", headers: ticket.headers, body: raw });
 	if (!put.ok) throw new Error(`Storage answered ${put.status}`);
@@ -64,7 +64,7 @@ export default {
 		}
 		const raw = await new Response(message.raw).arrayBuffer();
 		const headers = asciiJson(Object.fromEntries(message.headers));
-		const base = env.MAILFLARE_URL.replace(/\/$/, "");
+		const base = env.LBKMAIL_URL.replace(/\/$/, "");
 		let decision: Decision;
 		try {
 			const uploadKey = raw.byteLength > STORAGE_THRESHOLD_BYTES ? await uploadToStorage(base, env.INBOUND_WEBHOOK_SECRET, raw) : null;
@@ -74,12 +74,12 @@ export default {
 					method: "POST",
 					headers: {
 						"Content-Type": "message/rfc822",
-						"X-Mailflare-From": message.from,
-						"X-Mailflare-To": message.to,
-						"X-Mailflare-Headers": headerMap,
-						"X-Mailflare-Timestamp": timestamp,
-						"X-Mailflare-Signature": await sign(env.INBOUND_WEBHOOK_SECRET, raw, message.from, message.to, headerMap, timestamp),
-						...(uploadKey ? { "X-Mailflare-Upload": uploadKey } : {}),
+						"X-LBKMAIL-From": message.from,
+						"X-LBKMAIL-To": message.to,
+						"X-LBKMAIL-Headers": headerMap,
+						"X-LBKMAIL-Timestamp": timestamp,
+						"X-LBKMAIL-Signature": await sign(env.INBOUND_WEBHOOK_SECRET, raw, message.from, message.to, headerMap, timestamp),
+						...(uploadKey ? { "X-LBKMAIL-Upload": uploadKey } : {}),
 					},
 					body: uploadKey ? undefined : raw,
 				});
@@ -91,10 +91,10 @@ export default {
 				message.setReject("Message rejected: receiving server says the email is too large. Send a download link instead.");
 				return;
 			}
-			if (!response.ok) throw new Error(`Mailflare answered ${response.status}`);
+			if (!response.ok) throw new Error(`LBK Mail answered ${response.status}`);
 			decision = (await response.json()) as Decision;
 		} catch (error) {
-			console.error("Relay to Mailflare failed", error);
+			console.error("Relay to LBK Mail failed", error);
 			// setReject bounces permanently; throwing is a temporary SMTP failure, so the sender retries.
 			throw error;
 		}

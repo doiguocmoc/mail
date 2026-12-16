@@ -1,4 +1,4 @@
-import type { VideoHost, VideoProvider } from "@mailflare/plugin-sdk/video";
+import type { VideoHost, VideoProvider } from "@lbkmail/plugin-sdk/video";
 import { and, eq, like, lt, ne } from "drizzle-orm";
 import { getDb } from "@/db";
 import { meetingLinks } from "@/db/schema";

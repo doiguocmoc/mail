@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { requestJson } from "./api";
 import type { MailProviderInfo } from "./types";
 
-/** The mail providers this build offers: the five that ship with Mailflare (when built) and every connector plugin. */
+/** The mail providers this build offers: the five that ship with LBK Mail (when built) and every connector plugin. */
 export function useMailProviders(): MailProviderInfo[] {
 	const query = useQuery({
 		queryKey: ["mail-providers"],
@@ -14,7 +14,7 @@ export function useMailProviders(): MailProviderInfo[] {
 	return query.data?.providers ?? [];
 }
 
-/** The connector plugins beyond the five that ship with Mailflare, which have no screen of their own. */
+/** The connector plugins beyond the five that ship with LBK Mail, which have no screen of their own. */
 export const pluginProviders = (providers: MailProviderInfo[], direction: "sending" | "receiving") =>
 	providers.filter((provider) => !provider.builtin && (direction === "sending" ? provider.sends : provider.receives));
 

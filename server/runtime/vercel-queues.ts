@@ -6,7 +6,7 @@ import { handleCallback, send } from "@vercel/queue";
 import { assertQueueable, queueProducer, type QueueName, type VercelQueueMessage, type VercelQueues } from "./vercel-queue";
 
 /** Must match the trigger in vercel.json. */
-export const VERCEL_QUEUE_TOPIC = "mailflare";
+export const VERCEL_QUEUE_TOPIC = "lbkmail";
 
 const DAY_SECONDS = 24 * 60 * 60;
 const MAX_SECONDS = 7 * DAY_SECONDS;

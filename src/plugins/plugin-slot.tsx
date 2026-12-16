@@ -1,7 +1,7 @@
 "use client";
 
 import type { ComponentType, ReactNode } from "react";
-import type { PluginSlotName, PluginSlotProps } from "@mailflare/plugin-sdk/ui";
+import type { PluginSlotName, PluginSlotProps } from "@lbkmail/plugin-sdk/ui";
 import { pluginUis } from "./generated-ui";
 import { useEnabledPlugins } from "./use-enabled-plugins";
 

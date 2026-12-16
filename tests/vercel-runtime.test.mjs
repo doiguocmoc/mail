@@ -105,7 +105,7 @@ test("a Vercel Queues send keeps a delayed message long enough, and one tick is 
 	});
 	const outbound = queues.openVercelQueue("outbound");
 	await outbound.send({ kind: "email.scheduled" }, { delaySeconds: 86400 });
-	assert.deepEqual(sent[0], ["mailflare", { queue: "outbound", body: { kind: "email.scheduled" } }, { delaySeconds: 86400, retentionSeconds: 172800 }]);
+	assert.deepEqual(sent[0], ["lbkmail", { queue: "outbound", body: { kind: "email.scheduled" } }, { delaySeconds: 86400, retentionSeconds: 172800 }]);
 	await assert.rejects(outbound.send({ imapPassword: "pw" }), /IMAP/);
 
 	sent.length = 0;
@@ -133,7 +133,7 @@ test("the env passes variables through and falls back to the production domain",
 	const env = runtimeEnv.createVercelEnv({ ...vars, RESEND_API_KEY: "re_1", APP_URL: undefined, VERCEL_PROJECT_PRODUCTION_URL: "app.vercel.app" });
 	assert.equal(env.RESEND_API_KEY, "re_1");
 	assert.equal(env.APP_URL, "https://app.vercel.app");
-	assert.equal(env.MAILFLARE_RUNTIME, "vercel");
+	assert.equal(env.LBKMAIL_RUNTIME, "vercel");
 });
 
 test("a queue send publishes to QStash with the delay and an attempt counter", async () => {
@@ -210,7 +210,7 @@ test("presigned URLs match the AWS published example", async () => {
 function uploadEnv(runtime, objects) {
 	return {
 		...vars,
-		MAILFLARE_RUNTIME: runtime,
+		LBKMAIL_RUNTIME: runtime,
 		BUCKET: {
 			get: async (key) => (objects.has(key) ? { size: objects.get(key).length, arrayBuffer: async () => new TextEncoder().encode(objects.get(key)).buffer } : null),
 			delete: async (key) => void objects.delete(key),
@@ -219,7 +219,7 @@ function uploadEnv(runtime, objects) {
 }
 
 const key = "request-uploads/u1/11111111-1111-1111-1111-111111111111";
-const stored = (headers) => new Request("https://mail.example.com/api/send", { method: "POST", headers: { "x-mailflare-upload": key, "x-mailflare-upload-type": "text/plain", ...headers } });
+const stored = (headers) => new Request("https://mail.example.com/api/send", { method: "POST", headers: { "x-lbkmail-upload": key, "x-lbkmail-upload-type": "text/plain", ...headers } });
 
 test("a stored body is restored once, only for its owner", async () => {
 	const objects = new Map([[key, "hello"]]);
@@ -230,7 +230,7 @@ test("a stored body is restored once, only for its owner", async () => {
 	assert.equal(await request.text(), "hello");
 	assert.equal(request.headers.get("content-type"), "text/plain");
 	assert.equal(request.headers.get("content-length"), "5");
-	assert.equal(request.headers.get("x-mailflare-upload"), null);
+	assert.equal(request.headers.get("x-lbkmail-upload"), null);
 	assert.equal(objects.size, 0);
 });
 
@@ -264,7 +264,7 @@ test("Vercel Blob is used only without an S3 or Backblaze bucket", () => {
 });
 
 test("an upload ticket for Blob carries the headers to send", async () => {
-	const env = { MAILFLARE_RUNTIME: "vercel", UPLOAD_PRESIGNER: async (key, size) => ({ url: `https://blob.example/${size}`, headers: { "x-vercel-blob-access": "private" } }) };
+	const env = { LBKMAIL_RUNTIME: "vercel", UPLOAD_PRESIGNER: async (key, size) => ({ url: `https://blob.example/${size}`, headers: { "x-vercel-blob-access": "private" } }) };
 	const ticket = await uploads.createUploadTicket(env, "u1", 5);
 	assert.match(ticket.key, /^request-uploads\/u1\//);
 	assert.equal(ticket.url, "https://blob.example/5");

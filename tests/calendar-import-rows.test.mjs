@@ -7,7 +7,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { build } from "esbuild";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const dir = mkdtempSync(join(tmpdir(), "mailflare-import-rows-"));
+const dir = mkdtempSync(join(tmpdir(), "lbkmail-import-rows-"));
 after(() => rmSync(dir, { recursive: true, force: true }));
 await build({
 	entryPoints: { u: join(root, "src/lib/calendar/import-store-utils.ts"), i: join(root, "src/lib/calendar/ics-import.ts"), s: join(root, "src/db/schema/index.ts") },
@@ -48,12 +48,12 @@ test("rows are plain events with no mailbox, invitation sender or response statu
 	assert.equal(plan.imported, 1);
 });
 
-test("an event already on the calendar is skipped, by import id, invitation id or Mailflare's own id", async () => {
+test("an event already on the calendar is skipped, by import id, invitation id or LBK Mail's own id", async () => {
 	const g = group("a");
 	const [entry] = await planned("u1", [g]);
 	assert.equal(planCalendarImportRows([entry], new Set([entry.ids.masterId]), "u1", "#000").skipped, 1);
 	assert.equal(planCalendarImportRows([entry], new Set([entry.ids.incId]), "u1", "#000").rows.length, 0);
-	const own = group("evt_123@mailflare");
+	const own = group("evt_123@lbkmail");
 	const [ownEntry] = await planned("u1", [own]);
 	assert.equal(ownEntry.ids.ownId, "evt_123");
 	const skipped = planCalendarImportRows([ownEntry], new Set(["evt_123"]), "u1", "#000");

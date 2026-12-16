@@ -21,7 +21,7 @@ interface CloudflareEnv {
 	/** Encrypts saved MCP tokens (at least 16 characters). Without it they are stored in plain text after a warning. */
 	MCP_ENCRYPTION_KEY?: string;
 	/** The installation's encryption key (at least 16 characters): saved passwords of outside mail accounts; MCP falls back to it. */
-	MAILFLARE_ENCRYPTION_KEY?: string;
+	LBKMAIL_ENCRYPTION_KEY?: string;
 	/** Encrypts secret plugin settings (at least 16 characters); falls back to MCP_ENCRYPTION_KEY. */
 	PLUGIN_ENCRYPTION_KEY?: string;
 	// The outbound queue also carries webhook retries and import job chunks so that scheduled redelivery needs no extra binding.
@@ -49,7 +49,7 @@ interface CloudflareEnv {
 	APNS_TEAM_ID?: string;
 	/** The .p8 file contents (PKCS#8 PEM). */
 	APNS_PRIVATE_KEY?: string;
-	/** Origin of a Mailflare push relay (mailflare-relay); lets this server push without APNS_* keys. */
+	/** Origin of a LBK Mail push relay (lbkmail-relay); lets this server push without APNS_* keys. */
 	APNS_RELAY_URL?: string;
 	/** Spamhaus Data Query Service key; enables ZEN (sending IP) and DBL (domain) checks in spam analysis. */
 	SPAMHAUS_DQS_KEY?: string;
@@ -75,7 +75,7 @@ interface CloudflareEnv {
 	S3_ACCESS_KEY_ID?: string;
 	S3_SECRET_ACCESS_KEY?: string;
 	CF_TOKEN?: string;
-	/** Deployed Worker name Email Routing rules target; defaults to "mailflare". */
+	/** Deployed Worker name Email Routing rules target; defaults to "lbkmail". */
 	CF_EMAIL_WORKER_NAME?: string;
 	CF_API_KEY?: string;
 	CF_EMAIL?: string;
@@ -84,7 +84,7 @@ interface CloudflareEnv {
 	GITHUB_UPDATE_REF?: string;
 	GITHUB_UPDATE_REPO?: string;
 	/** "node" when served by the self-hosted runtime in server/, "vercel" on Vercel; unset on Workers. */
-	MAILFLARE_RUNTIME?: "node" | "vercel";
+	LBKMAIL_RUNTIME?: "node" | "vercel";
 	/** Shared secret the Cloudflare email relay signs inbound webhooks with (self-hosted only). */
 	INBOUND_WEBHOOK_SECRET?: string;
 	BACKUP_RECOVERY_SECRET?: string;

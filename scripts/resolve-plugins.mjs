@@ -3,8 +3,8 @@
  * Chooses the plugins of this build and writes `src/plugins/generated*` with static imports, so a plugin that
  * is not listed never reaches the bundle. Runs before every dev server, build and test (`db:bundle`).
  *
- * Inputs: packages/* with a "mailflare" field in package.json, `mailflare.config.json`, and the optional
- * MAILFLARE_PLUGINS_PRESET (minimal, full, legacy).
+ * Inputs: packages/* with a "lbkmail" field in package.json, `lbkmail.config.json`, and the optional
+ * LBKMAIL_PLUGINS_PRESET (minimal, full, legacy).
  */
 import { createHash } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
@@ -26,15 +26,15 @@ function readCatalog() {
 			const manifest = join(base, directory, "package.json");
 			if (!existsSync(manifest)) return [];
 			const pkg = readJson(manifest);
-			if (!pkg.mailflare) return [];
-			if (seen.has(pkg.mailflare.id)) throw new Error(`Plugin ${pkg.mailflare.id} is in both ${seen.get(pkg.mailflare.id)} and ${relative(root, join(base, directory))}; take it out of mailflare.config.json or remove the built-in copy`);
-			seen.set(pkg.mailflare.id, relative(root, join(base, directory)));
-			return [{ ...pkg.mailflare, ...(pkg.mailflare.app ? { app: { order: 100, ...pkg.mailflare.app } } : {}), package: pkg.name, version: pkg.version, directory: join(base, directory), dependencies: Object.keys({ ...pkg.dependencies, ...pkg.peerDependencies }), ui: !!pkg.exports?.["./ui"], databaseDriver: !!pkg.exports?.["./driver"], mailConnector: !!pkg.exports?.["./mail"], platformConnector: !!pkg.exports?.["./platform"], videoProvider: !!pkg.exports?.["./video"], appRoutes: !!pkg.exports?.["./routes"], appPages: !!pkg.exports?.["./pages"] }];
+			if (!pkg.lbkmail) return [];
+			if (seen.has(pkg.lbkmail.id)) throw new Error(`Plugin ${pkg.lbkmail.id} is in both ${seen.get(pkg.lbkmail.id)} and ${relative(root, join(base, directory))}; take it out of lbkmail.config.json or remove the built-in copy`);
+			seen.set(pkg.lbkmail.id, relative(root, join(base, directory)));
+			return [{ ...pkg.lbkmail, ...(pkg.lbkmail.app ? { app: { order: 100, ...pkg.lbkmail.app } } : {}), package: pkg.name, version: pkg.version, directory: join(base, directory), dependencies: Object.keys({ ...pkg.dependencies, ...pkg.peerDependencies }), ui: !!pkg.exports?.["./ui"], databaseDriver: !!pkg.exports?.["./driver"], mailConnector: !!pkg.exports?.["./mail"], platformConnector: !!pkg.exports?.["./platform"], videoProvider: !!pkg.exports?.["./video"], appRoutes: !!pkg.exports?.["./routes"], appPages: !!pkg.exports?.["./pages"] }];
 		});
 }
 
 /**
- * The address of each app's icon: `mailflare.app.icon` of its package.json, an https address or an image in the
+ * The address of each app's icon: `lbkmail.app.icon` of its package.json, an https address or an image in the
  * package (`icon.png` when not given). Package images are copied to public/app-icons so the browser can load them.
  */
 function publishAppIcons(catalog) {
@@ -146,26 +146,26 @@ async function main() {
 	validateOwnedTables(catalog, schemaTableNames(readFileSync(join(root, "src", "db", "schema", "index.ts"), "utf8")));
 	const migrationFiles = new Map(catalog.map((plugin) => [plugin.id, readMigrationFiles(plugin)]));
 	for (const plugin of catalog) checkMigrationFiles(plugin, migrationFiles.get(plugin.id));
-	const listPath = join(root, "mailflare.config.json");
+	const listPath = join(root, "lbkmail.config.json");
 	let list = null;
 	if (existsSync(listPath)) {
 		try {
 			list = parseListFile(readFileSync(listPath, "utf8"));
 		} catch (error) {
 			// An unreadable list builds everything rather than removing a feature.
-			console.warn(`mailflare.config.json is unreadable, building every plugin: ${error.message}`);
+			console.warn(`lbkmail.config.json is unreadable, building every plugin: ${error.message}`);
 		}
 	}
 	const coreVersion = readJson(join(root, "package.json")).version;
 	validateSdkRanges(catalog, readJson(join(root, "src", "plugins", "sdk", "package.json")).version);
 	validateListVersions(catalog, list?.entries);
-	const preset = process.env.MAILFLARE_PLUGINS_PRESET?.trim() || undefined;
+	const preset = process.env.LBKMAIL_PLUGINS_PRESET?.trim() || undefined;
 	const { ids, warnings } = selectPlugins({ catalog, list, preset, coreVersion, required: await requiredPlugins(catalog) });
 	for (const warning of warnings) console.warn(warning);
 	const selected = catalog.filter((plugin) => ids.includes(plugin.id));
 	const entry = list?.entry ?? "app-email";
-	if (list?.entry && !selected.some((plugin) => plugin.id === entry && plugin.app)) console.warn(`"entry" in mailflare.config.json names "${entry}", which is not an app in this build; accounts open the default page`);
-	// An app may open its own address, but not one Mailflare serves itself or another app owns.
+	if (list?.entry && !selected.some((plugin) => plugin.id === entry && plugin.app)) console.warn(`"entry" in lbkmail.config.json names "${entry}", which is not an app in this build; accounts open the default page`);
+	// An app may open its own address, but not one LBK Mail serves itself or another app owns.
 	const coreAddresses = scanCorePaths(root);
 	validateAppPaths(selected, coreAddresses);
 	for (const plugin of selected) await guardImports(plugin);
@@ -174,39 +174,39 @@ async function main() {
 	const output = join(root, "src", "plugins");
 	const withUi = selected.filter((plugin) => plugin.ui);
 	writeFileSync(join(output, "generated.ts"), `// Written by scripts/resolve-plugins.mjs. Server only.
-import type { PluginDefinition } from "@mailflare/plugin-sdk";
+import type { PluginDefinition } from "@lbkmail/plugin-sdk";
 ${selected.map((plugin) => `import ${identifier(plugin.id)} from "${plugin.package}";\n`).join("")}
 export const plugins: PluginDefinition[] = [${selected.map((plugin) => identifier(plugin.id)).join(", ")}];
 `);
 	writeFileSync(join(output, "generated-ui.tsx"), `"use client";
 
 // Written by scripts/resolve-plugins.mjs. Kept apart from generated.ts so server code never reaches the browser.
-import type { PluginUi } from "@mailflare/plugin-sdk/ui";
+import type { PluginUi } from "@lbkmail/plugin-sdk/ui";
 ${withUi.map((plugin) => `import ${identifier(plugin.id)} from "${plugin.package}/ui";\n`).join("")}
 export const pluginUis: PluginUi[] = [${withUi.map((plugin) => identifier(plugin.id)).join(", ")}];
 `);
 	const drivers = selected.filter((plugin) => plugin.databaseDriver);
 	writeFileSync(join(output, "generated-db.ts"), `// Written by scripts/resolve-plugins.mjs. Database connectors, loaded before any plugin host exists.
-import type { DatabaseDriverConnector } from "@mailflare/plugin-sdk";
+import type { DatabaseDriverConnector } from "@lbkmail/plugin-sdk";
 ${drivers.map((plugin) => `import ${identifier(plugin.id)} from "${plugin.package}/driver";\n`).join("")}
 export const databaseDrivers: DatabaseDriverConnector[] = [${drivers.map((plugin) => identifier(plugin.id)).join(", ")}];
 `);
 	const connectors = selected.filter((plugin) => plugin.mailConnector);
 	writeFileSync(join(output, "generated-mail.ts"), `// Written by scripts/resolve-plugins.mjs. Mail provider connectors. Server only.
-import type { MailConnector } from "@mailflare/plugin-sdk/mail";
+import type { MailConnector } from "@lbkmail/plugin-sdk/mail";
 ${connectors.map((plugin) => `import ${identifier(plugin.id)} from "${plugin.package}/mail";\n`).join("")}
 // Each connector types its own send config; core only passes it back.
 export const mailConnectors = [${connectors.map((plugin) => identifier(plugin.id)).join(", ")}] as unknown as MailConnector[];
 `);
 	const platform = selected.filter((plugin) => plugin.platformConnector);
 	writeFileSync(join(output, "generated-platform.ts"), `// Written by scripts/resolve-plugins.mjs. Platform connectors: object storage and D1. Server only.
-import type { PlatformConnector } from "@mailflare/plugin-sdk/platform";
+import type { PlatformConnector } from "@lbkmail/plugin-sdk/platform";
 ${platform.map((plugin) => `import ${identifier(plugin.id)} from "${plugin.package}/platform";\n`).join("")}
 export const platformConnectors: PlatformConnector[] = [${platform.map((plugin) => identifier(plugin.id)).join(", ")}];
 `);
 	const video = selected.filter((plugin) => plugin.videoProvider);
 	writeFileSync(join(output, "generated-video.ts"), `// Written by scripts/resolve-plugins.mjs. Video providers for the Calls app. Server only.
-import type { VideoProvider } from "@mailflare/plugin-sdk/video";
+import type { VideoProvider } from "@lbkmail/plugin-sdk/video";
 ${video.map((plugin) => `import ${identifier(plugin.id)} from "${plugin.package}/video";\n`).join("")}
 export const videoProviders: VideoProvider[] = [${video.map((plugin) => identifier(plugin.id)).join(", ")}];
 `);
@@ -233,7 +233,7 @@ export const builtApps: BuiltApp[] = ${JSON.stringify(apps.map((plugin) => ({ id
 	// Migrations of the plugins in this build, each after the plugins it needs; the host applies them after core.
 	const migrationPlugins = orderByDependencies(selected).filter((plugin) => plugin.tables?.length).map((plugin) => ({ id: plugin.id, tables: plugin.tables, migrations: migrationFiles.get(plugin.id) }));
 	writeFileSync(join(output, "generated-migrations.json"), `${JSON.stringify({ plugins: migrationPlugins }, null, "\t")}\n`);
-	const available = catalog.map(({ directory, mailConnector, provider, sends, id, tables, files, isolated, sdk, repository, cleanupBlocked, dataRemoval, name, description, version, kind, legacy, required, requires, uses, mailflare, capabilities, driver, app }) => {
+	const available = catalog.map(({ directory, mailConnector, provider, sends, id, tables, files, isolated, sdk, repository, cleanupBlocked, dataRemoval, name, description, version, kind, legacy, required, requires, uses, lbkmail, capabilities, driver, app }) => {
 		const requiresMap = dependencyMap(requires, `${id} requires`);
 		const usesMap = dependencyMap(uses, `${id} uses`);
 		return {
@@ -256,7 +256,7 @@ export const builtApps: BuiltApp[] = ${JSON.stringify(apps.map((plugin) => ({ id
 			kind: kind ?? "feature",
 			legacy: !!legacy,
 			required: !!required,
-			mailflare: mailflare ?? null,
+			lbkmail: lbkmail ?? null,
 			requires: Object.keys(requiresMap),
 			requiresRanges: requiresMap,
 			uses: Object.keys(usesMap),

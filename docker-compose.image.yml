@@ -4,7 +4,7 @@
 # Upgrade: docker compose -f docker-compose.image.yml pull && docker compose -f docker-compose.image.yml up -d
 # To build from source instead, use docker-compose.yml.
 services:
-  mailflare:
+  lbkmail:
     image: ghcr.io/coworkinc/mailflare:latest
     restart: unless-stopped
     ports:
@@ -12,7 +12,7 @@ services:
       - "25:25"       # inbound SMTP (point your domain's MX here)
     env_file: .env.docker
     volumes:
-      - mailflare-data:/data
+      - lbkmail-data:/data
 
 volumes:
-  mailflare-data:
+  lbkmail-data:

@@ -233,11 +233,11 @@ function pickReminderMinutes(alarms: Property[][]): number | null {
 }
 
 /**
- * True when Mailflare's repeat model stores the rule exactly. inviteRepeat ignores parts it does not know (BYSETPOS,
+ * True when LBK Mail's repeat model stores the rule exactly. inviteRepeat ignores parts it does not know (BYSETPOS,
  * BYMONTH, a negative BYMONTHDAY, the other weekday of a one-day rule), which would silently move occurrences, so such
  * rules are refused here and the series becomes a single event. So are a malformed UNTIL (it would make the series
  * endless), a COUNT that is not a positive whole number up to MAX_COUNT, and a monthly rule on the 29th to 31st:
- * Mailflare clamps those to the end of a short month while RFC 5545 and Google skip the month.
+ * LBK Mail clamps those to the end of a short month while RFC 5545 and Google skip the month.
  */
 function rruleIsRepresentable(rrule: string, start: Date, zone: string): boolean {
 	if (rrule.length > MAX_RRULE) return false;

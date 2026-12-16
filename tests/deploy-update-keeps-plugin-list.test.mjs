@@ -7,7 +7,7 @@ import test, { after } from "node:test";
 import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const scratch = mkdtempSync(join(tmpdir(), "mailflare-update-"));
+const scratch = mkdtempSync(join(tmpdir(), "lbkmail-update-"));
 after(() => rmSync(scratch, { recursive: true, force: true }));
 
 // The workflow's "Replace repository with upstream source" step, run for real against local repositories.
@@ -33,7 +33,7 @@ function scenario({ withList }) {
 	git(install, "config", "user.email", "t@example.test");
 	const list = `${JSON.stringify({ plugins: { "app-email": "1.0.0", "acme/app-demo": "1.2.3" } }, null, "\t")}\n`;
 	if (withList) {
-		writeFileSync(join(install, "mailflare.config.json"), list);
+		writeFileSync(join(install, "lbkmail.config.json"), list);
 		git(install, "add", "-A");
 		git(install, "commit", "-q", "-m", "installation list");
 	}
@@ -41,8 +41,8 @@ function scenario({ withList }) {
 	git(upstream, "commit", "-q", "-am", "v2");
 	const target = git(upstream, "rev-parse", "HEAD");
 	const gitConfig = join(base, "gitconfig");
-	writeFileSync(gitConfig, `[url "${upstream}"]\n\tinsteadOf = https://github.com/acme/mailflare.git\n`);
-	const run = () => spawnSync("bash", ["-c", script], { cwd: install, encoding: "utf8", env: { ...env, GIT_CONFIG_GLOBAL: gitConfig, UPDATE_SOURCE_REPOSITORY: "acme/mailflare", TARGET: target, GH_TOKEN: "x", GITHUB_REF_NAME: "main", RUNNER_TEMP: base } });
+	writeFileSync(gitConfig, `[url "${upstream}"]\n\tinsteadOf = https://github.com/acme/lbkmail.git\n`);
+	const run = () => spawnSync("bash", ["-c", script], { cwd: install, encoding: "utf8", env: { ...env, GIT_CONFIG_GLOBAL: gitConfig, UPDATE_SOURCE_REPOSITORY: "acme/lbkmail", TARGET: target, GH_TOKEN: "x", GITHUB_REF_NAME: "main", RUNNER_TEMP: base } });
 	return { install, list, run, target };
 }
 
@@ -51,9 +51,9 @@ test("an update replaces the tree but keeps the installation's plugin list and t
 	const result = run();
 	assert.equal(result.status, 0, result.stderr + result.stdout);
 	assert.equal(readFileSync(join(install, "app.txt"), "utf8"), "v2");
-	assert.equal(readFileSync(join(install, "mailflare.config.json"), "utf8"), list);
-	assert.match(git(install, "ls-files"), /mailflare\.config\.json/);
-	assert.match(git(install, "log", "-1", "--format=%s"), /^Update Mailflare from/);
+	assert.equal(readFileSync(join(install, "lbkmail.config.json"), "utf8"), list);
+	assert.match(git(install, "ls-files"), /lbkmail\.config\.json/);
+	assert.match(git(install, "log", "-1", "--format=%s"), /^Update LBK Mail from/);
 });
 
 test("a second update to the same target changes nothing and makes no commit, so no extra build starts", () => {
@@ -71,5 +71,5 @@ test("an installation without a plugin list updates as before and does not get o
 	const result = run();
 	assert.equal(result.status, 0, result.stderr + result.stdout);
 	assert.equal(readFileSync(join(install, "app.txt"), "utf8"), "v2");
-	assert.equal(existsSync(join(install, "mailflare.config.json")), false);
+	assert.equal(existsSync(join(install, "lbkmail.config.json")), false);
 });

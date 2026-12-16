@@ -48,7 +48,7 @@ export async function checkDomain(hostname: string): Promise<DomainPreflightResp
 /** Whether the user last left a setup section open, as remembered by this browser; null when they never chose. */
 export function readSectionOpen(key: string): boolean | null {
 	try {
-		const value = window.localStorage.getItem(`mailflare:domain-section:${key}`);
+		const value = window.localStorage.getItem(`lbkmail:domain-section:${key}`);
 		return value === null ? null : value === "open";
 	} catch {
 		return null;
@@ -57,8 +57,8 @@ export function readSectionOpen(key: string): boolean | null {
 
 export function writeSectionOpen(key: string, open: boolean | null): void {
 	try {
-		if (open === null) window.localStorage.removeItem(`mailflare:domain-section:${key}`);
-		else window.localStorage.setItem(`mailflare:domain-section:${key}`, open ? "open" : "closed");
+		if (open === null) window.localStorage.removeItem(`lbkmail:domain-section:${key}`);
+		else window.localStorage.setItem(`lbkmail:domain-section:${key}`, open ? "open" : "closed");
 	} catch {
 		// Private browsing or blocked storage: the choice just lasts until reload.
 	}

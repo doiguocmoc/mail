@@ -4,7 +4,7 @@
  *
  * `src/plugins/sdk/host-surface.json` lists the core modules apps may use. For each, this writes a one-line facade
  * `src/plugins/sdk/host/<path>.ts` that re-exports the module, and apps import
- * `@mailflare/plugin-sdk/host/<path>` instead of `@/<path>`. The list is the contract: a module reaches apps only by being
+ * `@lbkmail/plugin-sdk/host/<path>` instead of `@/<path>`. The list is the contract: a module reaches apps only by being
  * on it, and the SDK version changes when it does. An isolated app (and, in the end, every app) may import nothing else.
  *
  *   node scripts/generate-sdk-host.mjs           # write the facades from the list
@@ -60,7 +60,7 @@ if (process.argv.includes("--rebuild")) {
 	// The list becomes exactly what apps import now (after a module moved into an app, its entry goes).
 	const used = new Set();
 	for (const app of appDirectories())
-		for (const file of files(join(app, "src"))) for (const [, path] of readFileSync(file, "utf8").matchAll(/["']@mailflare\/plugin-sdk\/host\/([^"']+)["']/g)) used.add(path);
+		for (const file of files(join(app, "src"))) for (const [, path] of readFileSync(file, "utf8").matchAll(/["']@lbkmail\/plugin-sdk\/host\/([^"']+)["']/g)) used.add(path);
 	writeFileSync(surfacePath, `${JSON.stringify([...used].sort(), null, "\t")}\n`);
 }
 if (process.argv.includes("--adopt")) {
@@ -71,7 +71,7 @@ if (process.argv.includes("--adopt")) {
 			const next = source.replace(SPECIFIER, (whole, lead, quote, path) => {
 				if (!resolveTarget(path)) throw new Error(`${relative(root, file)}: cannot find @/${path}`);
 				surface.add(path);
-				return `${lead}${quote}@mailflare/plugin-sdk/host/${path}${quote}`;
+				return `${lead}${quote}@lbkmail/plugin-sdk/host/${path}${quote}`;
 			});
 			if (next !== source) writeFileSync(file, next);
 		}

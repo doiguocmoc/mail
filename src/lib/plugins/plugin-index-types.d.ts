@@ -7,7 +7,7 @@ export type PluginIndexEntry = {
 	publishedAt: string | null;
 	notes: string;
 	/** Ranges the listed release states in its manifest. */
-	mailflare: string | null;
+	lbkmail: string | null;
 	sdk: string | null;
 	requires: Record<string, string>;
 };

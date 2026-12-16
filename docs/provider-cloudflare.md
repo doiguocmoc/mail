@@ -5,7 +5,7 @@ Receive with **Email Routing** (the default) and send with **Cloudflare Email Se
 ## Prerequisites
 
 - A domain on Cloudflare DNS and a [`CF_TOKEN`](deploy-cloudflare.md#1-create-cf_token).
-- For sending: Email Sending permission, and a Paid Workers plan when Mailflare runs on Workers. [Docker](deploy-docker.md#sending-mail) sends through the REST API without one.
+- For sending: Email Sending permission, and a Paid Workers plan when LBK Mail runs on Workers. [Docker](deploy-docker.md#sending-mail) sends through the REST API without one.
 
 ## Set up
 

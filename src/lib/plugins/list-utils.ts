@@ -28,7 +28,7 @@ export function wantedPlugins(available: CatalogPlugin[], usage: Map<string, Plu
 export function removalBlocker(id: string, available: CatalogPlugin[], usage: Map<string, PluginUsage>, wanted: string[]): string | null {
 	const plugin = available.find((candidate) => candidate.id === id);
 	if (!plugin) return "This plugin is not in the catalog";
-	if (plugin.required) return `${plugin.name} is required by Mailflare`;
+	if (plugin.required) return `${plugin.name} is required by LBK Mail`;
 	const dependent = available.find((other) => other.id !== id && wanted.includes(other.id) && other.requires.includes(id));
 	if (dependent) return `${dependent.name} needs this plugin`;
 	if (plugin.app?.menu && !available.some((other) => other.app?.menu && other.id !== id && wanted.includes(other.id))) return "At least one app must stay";
@@ -57,7 +57,7 @@ export function listKey(plugin: Pick<CatalogPlugin, "id" | "repository">, organi
 }
 
 /**
- * Reads `mailflare.config.json` for rewriting: `plugins` maps each name to its exact version. The first shape, a list
+ * Reads `lbkmail.config.json` for rewriting: `plugins` maps each name to its exact version. The first shape, a list
  * of ids, is read with no versions (`null`), which the next write fills in. Throws on anything else, so a rewrite
  * never loses the admin's own list.
  */
@@ -76,7 +76,7 @@ export function parseListText(text: string): Record<string, string | null> {
 }
 
 /**
- * The next content of `mailflare.config.json`: the wanted plugins, each keeping the name and version the list
+ * The next content of `lbkmail.config.json`: the wanted plugins, each keeping the name and version the list
  * already gives it, and otherwise named by `listKey` at the version this build has.
  */
 export function nextListFile(current: Record<string, string | null> | null, wanted: string[], available: Pick<CatalogPlugin, "id" | "version" | "repository">[], organization: string): PluginListFile {

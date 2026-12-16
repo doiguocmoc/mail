@@ -8,7 +8,7 @@ const wrapped = new WeakMap<object, CloudflareEnv>();
 const proxies = new WeakSet<object>();
 
 /**
- * Returns env with BUCKET served by the storage `activeStorage` picks: `MAILFLARE_STORAGE` when set, else Backblaze B2
+ * Returns env with BUCKET served by the storage `activeStorage` picks: `LBKMAIL_STORAGE` when set, else Backblaze B2
  * (B2_*), AWS S3 (S3_*), a storage plugin whose variables are set, or the platform's own (R2 on Workers, files on
  * Node, Vercel Blob on Vercel). Every caller reads `env.BUCKET`, so this one place decides where objects live.
  * Proxied rather than spread because Worker bindings are not enumerable. Throws when the named storage cannot be used.

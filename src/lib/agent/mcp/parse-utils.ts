@@ -18,7 +18,7 @@ const SECRET_SHAPES = [
 	/\b(?=[A-Za-z0-9_-]*\d)(?=[A-Za-z0-9_-]*[a-z])(?=[A-Za-z0-9_-]*[A-Z])[A-Za-z0-9_-]{32,}\b/g,
 ];
 
-/** Mailflare's own ids look like prefixed keys and are mentioned in prompts, so they never count. */
+/** LBK Mail's own ids look like prefixed keys and are mentioned in prompts, so they never count. */
 const OWN_ID = /^(?:msg|thr|mbx|att|conv|chat|evt|dom|drv|fld|rule|usr|job|imp|mcp)_/;
 const URL_PATTERN = /https?:\/\/[^\s,;)"'`>]+/gi;
 

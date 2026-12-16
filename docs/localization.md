@@ -1,6 +1,6 @@
 # Interface languages
 
-Mailflare has 34 interface languages; English is the default. This page lists them and shows contributors how to add one.
+LBK Mail has 34 interface languages; English is the default. This page lists them and shows contributors how to add one.
 
 ## Change language
 
@@ -54,7 +54,7 @@ No other code changes are needed.
 ## How it works
 
 - Catalogs are flat JSON. English is bundled; others load from `/locales/<code>.json`, so they do not count toward the Worker's 3 MiB Free-plan limit.
-- The root layout reads the `mailflare-locale` cookie (`Path=/`, `SameSite=Lax`, `Secure` on HTTPS), so pages render per request. Unknown values fall back to English.
+- The root layout reads the `lbkmail-locale` cookie (`Path=/`, `SameSite=Lax`, `Secure` on HTTPS), so pages render per request. Unknown values fall back to English.
 - Date and time formats are not translated.
 
 ## Supported languages

@@ -1,6 +1,6 @@
-# Mailflare documentation
+# LBK Mail documentation
 
-Guides for setting up and running Mailflare. Looking for how to use the app? See the [usage guides](usage/README.md).
+Guides for setting up and running LBK Mail. Looking for how to use the app? See the [usage guides](usage/README.md).
 
 ## Deploy
 

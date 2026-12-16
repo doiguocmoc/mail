@@ -11,7 +11,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
  * `entry` is module source such as `export { default } from "./packages/plugin-x/src/index.ts";`.
  */
 export async function bundle(name, entry) {
-	const directory = mkdtempSync(join(root, "node_modules", `mailflare-${name}-`));
+	const directory = mkdtempSync(join(root, "node_modules", `lbkmail-${name}-`));
 	after(() => rmSync(directory, { recursive: true, force: true }));
 	await build({
 		stdin: { contents: entry, resolveDir: root, sourcefile: `${name}-entry.ts` },

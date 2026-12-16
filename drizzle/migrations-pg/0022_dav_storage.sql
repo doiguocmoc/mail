@@ -78,7 +78,7 @@ CREATE INDEX "dav_changes_object_idx" ON "dav_changes" USING btree ("collection_
 --> statement-breakpoint
 CREATE INDEX "dav_collections_user_idx" ON "dav_collections" USING btree ("user_id");
 --> statement-breakpoint
-CREATE FUNCTION mailflare_dav_calendar_changed() RETURNS trigger AS $$
+CREATE FUNCTION lbkmail_dav_calendar_changed() RETURNS trigger AS $$
 BEGIN
 	IF TG_OP = 'INSERT' THEN
 		INSERT INTO dav_changes (collection_id, object_key, change_type) VALUES ('cal:' || NEW.user_id, NEW.id, 'created');
@@ -96,15 +96,15 @@ END;
 $$ LANGUAGE plpgsql;
 --> statement-breakpoint
 CREATE TRIGGER dav_changes_calendar_events_ai AFTER INSERT ON calendar_events
-FOR EACH ROW EXECUTE FUNCTION mailflare_dav_calendar_changed();
+FOR EACH ROW EXECUTE FUNCTION lbkmail_dav_calendar_changed();
 --> statement-breakpoint
 CREATE TRIGGER dav_changes_calendar_events_au AFTER UPDATE ON calendar_events
-FOR EACH ROW WHEN (OLD.user_id <> NEW.user_id OR (OLD.mailbox_id, OLD.title, OLD.description, OLD.location, OLD.attendees, OLD.color, OLD.repeat, OLD.repeat_days, OLD.excluded_occurrences, OLD.time_zone, OLD.response_status, OLD.invite_message_id, OLD.invite_sender, OLD.attendee_responses, OLD.repeat_anchor_day, OLD.repeat_until, OLD.starts_at, OLD.ends_at, OLD.reminder_minutes, OLD.invite_sequence, OLD.event_sequence, OLD.repeat_interval, OLD.repeat_weekday, OLD.repeat_week, OLD.updated_at) IS DISTINCT FROM (NEW.mailbox_id, NEW.title, NEW.description, NEW.location, NEW.attendees, NEW.color, NEW.repeat, NEW.repeat_days, NEW.excluded_occurrences, NEW.time_zone, NEW.response_status, NEW.invite_message_id, NEW.invite_sender, NEW.attendee_responses, NEW.repeat_anchor_day, NEW.repeat_until, NEW.starts_at, NEW.ends_at, NEW.reminder_minutes, NEW.invite_sequence, NEW.event_sequence, NEW.repeat_interval, NEW.repeat_weekday, NEW.repeat_week, NEW.updated_at)) EXECUTE FUNCTION mailflare_dav_calendar_changed();
+FOR EACH ROW WHEN (OLD.user_id <> NEW.user_id OR (OLD.mailbox_id, OLD.title, OLD.description, OLD.location, OLD.attendees, OLD.color, OLD.repeat, OLD.repeat_days, OLD.excluded_occurrences, OLD.time_zone, OLD.response_status, OLD.invite_message_id, OLD.invite_sender, OLD.attendee_responses, OLD.repeat_anchor_day, OLD.repeat_until, OLD.starts_at, OLD.ends_at, OLD.reminder_minutes, OLD.invite_sequence, OLD.event_sequence, OLD.repeat_interval, OLD.repeat_weekday, OLD.repeat_week, OLD.updated_at) IS DISTINCT FROM (NEW.mailbox_id, NEW.title, NEW.description, NEW.location, NEW.attendees, NEW.color, NEW.repeat, NEW.repeat_days, NEW.excluded_occurrences, NEW.time_zone, NEW.response_status, NEW.invite_message_id, NEW.invite_sender, NEW.attendee_responses, NEW.repeat_anchor_day, NEW.repeat_until, NEW.starts_at, NEW.ends_at, NEW.reminder_minutes, NEW.invite_sequence, NEW.event_sequence, NEW.repeat_interval, NEW.repeat_weekday, NEW.repeat_week, NEW.updated_at)) EXECUTE FUNCTION lbkmail_dav_calendar_changed();
 --> statement-breakpoint
 CREATE TRIGGER dav_changes_calendar_events_ad AFTER DELETE ON calendar_events
-FOR EACH ROW EXECUTE FUNCTION mailflare_dav_calendar_changed();
+FOR EACH ROW EXECUTE FUNCTION lbkmail_dav_calendar_changed();
 --> statement-breakpoint
-CREATE FUNCTION mailflare_dav_card_changed() RETURNS trigger AS $$
+CREATE FUNCTION lbkmail_dav_card_changed() RETURNS trigger AS $$
 BEGIN
 	IF TG_OP = 'INSERT' THEN
 		INSERT INTO dav_changes (collection_id, object_key, change_type) VALUES (NEW.collection_id, NEW.id, 'created');
@@ -122,10 +122,10 @@ END;
 $$ LANGUAGE plpgsql;
 --> statement-breakpoint
 CREATE TRIGGER dav_changes_cards_aid AFTER INSERT OR DELETE ON dav_cards
-FOR EACH ROW EXECUTE FUNCTION mailflare_dav_card_changed();
+FOR EACH ROW EXECUTE FUNCTION lbkmail_dav_card_changed();
 --> statement-breakpoint
 CREATE TRIGGER dav_changes_cards_au AFTER UPDATE ON dav_cards
-FOR EACH ROW WHEN ((OLD.collection_id, OLD.name, OLD.uid, OLD.body, OLD.version, OLD.fn, OLD.emails, OLD.size, OLD.updated_at) IS DISTINCT FROM (NEW.collection_id, NEW.name, NEW.uid, NEW.body, NEW.version, NEW.fn, NEW.emails, NEW.size, NEW.updated_at)) EXECUTE FUNCTION mailflare_dav_card_changed();
+FOR EACH ROW WHEN ((OLD.collection_id, OLD.name, OLD.uid, OLD.body, OLD.version, OLD.fn, OLD.emails, OLD.size, OLD.updated_at) IS DISTINCT FROM (NEW.collection_id, NEW.name, NEW.uid, NEW.body, NEW.version, NEW.fn, NEW.emails, NEW.size, NEW.updated_at)) EXECUTE FUNCTION lbkmail_dav_card_changed();
 --> statement-breakpoint
 INSERT INTO dav_changes (collection_id, object_key, change_type)
 SELECT 'cal:' || user_id, id, 'created' FROM calendar_events ORDER BY created_at, id;

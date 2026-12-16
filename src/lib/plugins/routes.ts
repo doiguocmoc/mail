@@ -1,4 +1,4 @@
-import type { PluginDefinition, PluginRoute, PluginUser } from "@mailflare/plugin-sdk";
+import type { PluginDefinition, PluginRoute, PluginUser } from "@lbkmail/plugin-sdk";
 import { authenticateApiKey, requireScope } from "@/lib/api/auth";
 import { canManageDomains, isPrimaryAdmin } from "@/lib/auth/admin";
 import { getClientIp } from "@/lib/auth/client-ip";

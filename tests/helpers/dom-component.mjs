@@ -26,7 +26,7 @@ export function installDom() {
  */
 export async function loadComponent(sourceFile, stubs = {}) {
 	installDom();
-	const temp = mkdtempSync(join(root, "node_modules", "mailflare-dom-component-"));
+	const temp = mkdtempSync(join(root, "node_modules", "lbkmail-dom-component-"));
 	after(() => rmSync(temp, { recursive: true, force: true }));
 	const outfile = join(temp, "out.mjs");
 	await build({
@@ -43,9 +43,9 @@ export async function loadComponent(sourceFile, stubs = {}) {
 			name: "dom-component-stubs",
 			setup(b) {
 				b.onResolve({ filter: /.*/ }, (args) => {
-					// Apps reach system code as `@mailflare/plugin-sdk/host/<path>` (= `@/<path>`), and a sibling that stayed in core is
+					// Apps reach system code as `@lbkmail/plugin-sdk/host/<path>` (= `@/<path>`), and a sibling that stayed in core is
 					// imported that way too, so `@/x` stubs match the host form and `./x` stubs match its basename.
-					const canonical = args.path.startsWith("@mailflare/plugin-sdk/host/") ? `@/${args.path.slice("@mailflare/plugin-sdk/host/".length)}` : args.path;
+					const canonical = args.path.startsWith("@lbkmail/plugin-sdk/host/") ? `@/${args.path.slice("@lbkmail/plugin-sdk/host/".length)}` : args.path;
 					const key = Object.keys(stubs).find((specifier) => specifier === args.path || specifier === canonical || (specifier.startsWith("./") && canonical !== args.path && canonical.endsWith(specifier.slice(1))));
 					if (key) return { path: key, namespace: "dom-stub" };
 					return undefined;

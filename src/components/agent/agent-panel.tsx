@@ -89,7 +89,7 @@ export function AgentPanel({ open, fullSize, onClose, onToggleFullSize, variant 
 			{ label: t("agent.welcome.actions"), detail: t("agent.welcome.actionsDetail"), prompt: "Find action items in my recent email.", icon: ListChecks },
 		]),
 		{ label: t("agent.welcome.mcp"), detail: t("agent.welcome.mcpDetail"), prompt: "List my MCP servers and what their tools can do. If none are connected, explain how to add one.", icon: Server },
-		{ label: t("agent.welcome.howTo"), detail: t("agent.welcome.howToDetail"), prompt: "How do I add a passkey in Mailflare?", icon: HelpCircle },
+		{ label: t("agent.welcome.howTo"), detail: t("agent.welcome.howToDetail"), prompt: "How do I add a passkey in LBK Mail?", icon: HelpCircle },
 	];
 
 	// On the page the message box floats over the chat, so the chat keeps this much room under its last line.
@@ -206,8 +206,8 @@ export function AgentPanel({ open, fullSize, onClose, onToggleFullSize, variant 
 			const data = (event as CustomEvent<{ mailboxId: string }>).detail;
 			if (open && data.mailboxId === mailboxId) void refresh();
 		}
-		window.addEventListener("mailflare:agent-draft", onDraft);
-		return () => window.removeEventListener("mailflare:agent-draft", onDraft);
+		window.addEventListener("lbkmail:agent-draft", onDraft);
+		return () => window.removeEventListener("lbkmail:agent-draft", onDraft);
 	}, [mailboxId, open, refresh]);
 
 	useEffect(() => {
@@ -474,7 +474,7 @@ export function AgentPanel({ open, fullSize, onClose, onToggleFullSize, variant 
 			const result = await approveAgentAction(item.recordId, isMcp ? { always: choice === "always", deny: choice === "deny", ...(temporaryMcpRef.current.length ? { mcpServers: temporaryMcpRef.current } : {}) } : unsubscribed);
 			if (generation !== queueGenerationRef.current) return;
 			setMessages((current) => current.map((message) => message.id === item.id ? { ...message, content: JSON.stringify(result) } : message));
-			if (!isMcp) { window.dispatchEvent(new Event("mailflare:messages-changed")); return; }
+			if (!isMcp) { window.dispatchEvent(new Event("lbkmail:messages-changed")); return; }
 			// Carry on with the reply once every call it asked about has an answer.
 			if (messages.some((message) => message.id !== item.id && message.toolName === "mcp_call_tool" && agentActionProposal(message.content)?.status === "pending_approval")) return;
 			if (runningRef.current) resumeRef.current = true;

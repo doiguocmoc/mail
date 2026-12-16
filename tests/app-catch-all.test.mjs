@@ -8,7 +8,7 @@ import { build } from "esbuild";
 import { scanCorePaths, validateAppPaths } from "../scripts/resolve-plugins-utils.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const outDir = mkdtempSync(join(tmpdir(), "mailflare-app-match-"));
+const outDir = mkdtempSync(join(tmpdir(), "lbkmail-app-match-"));
 after(() => rmSync(outDir, { recursive: true, force: true }));
 await build({ entryPoints: { match: join(root, "src/plugins/app-match-utils.ts") }, outdir: outDir, outExtension: { ".js": ".mjs" }, bundle: true, platform: "node", format: "esm", target: "node22", logLevel: "silent" });
 const { matchPattern, matchAppPage, matchAppRoute, isUnder } = await import(pathToFileURL(join(outDir, "match.mjs")).href);
@@ -44,7 +44,7 @@ test("a handler is served only below the folders its app claims", () => {
 	assert.equal(matchAppRoute(keys, claims, ["nothing"]), null);
 });
 
-test("an app cannot take an address Mailflare serves itself", () => {
+test("an app cannot take an address LBK Mail serves itself", () => {
 	const core = scanCorePaths(root);
 	const app = (over) => ({ id: "app-x", kind: "app", name: "X", app: { href: "/x", order: 1, routes: [], pages: [], ...over } });
 	assert.doesNotThrow(() => validateAppPaths([app({ routes: ["x-api"] })], core));
@@ -69,7 +69,7 @@ test("the general entries exist next to the thin ones", () => {
 });
 
 test("a new app opens by a manifest alone: nothing in src/app names it", () => {
-	const directory = mkdtempSync(join(tmpdir(), "mailflare-new-app-"));
+	const directory = mkdtempSync(join(tmpdir(), "lbkmail-new-app-"));
 	after(() => rmSync(directory, { recursive: true, force: true }));
 	mkdirSync(join(directory, "src/app/api"), { recursive: true });
 	mkdirSync(join(directory, "src/app/(dashboard)/inbox"), { recursive: true });

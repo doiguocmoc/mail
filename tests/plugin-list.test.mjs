@@ -26,7 +26,7 @@ const { wantedPlugins, removalBlocker, nextListFile, serializeListFile } = await
 const { repositoryTarget, readListFile, writeListFile } = await load("github");
 
 const catalog = [
-	{ id: "tracking", legacy: true, requires: [], mailflare: ">=0.1.0 <9.0.0" },
+	{ id: "tracking", legacy: true, requires: [], lbkmail: ">=0.1.0 <9.0.0" },
 	{ id: "aws", legacy: false, requires: [] },
 	{ id: "ses", legacy: true, requires: ["aws"] },
 	{ id: "extra", legacy: false, requires: [] },
@@ -62,7 +62,7 @@ test("the legacy preset builds the former core features only", () => {
 
 test("presets", () => {
 	assert.deepEqual(select({ preset: "full" }).ids, ["tracking", "aws", "ses", "extra"]);
-	// A preset decides the build on its own: the plugins in mailflare.config.json apply only when no preset is set.
+	// A preset decides the build on its own: the plugins in lbkmail.config.json apply only when no preset is set.
 	assert.deepEqual(select({ preset: "minimal", list: { plugins: ["extra"] } }).ids, []);
 	assert.deepEqual(select({ list: { plugins: ["extra"] } }).ids, ["extra"]);
 	assert.throws(() => select({ preset: "bogus" }), /Unknown plugin preset/);
@@ -77,7 +77,7 @@ test("a plugin list builds exactly those plugins, and an unknown id only warns",
 });
 
 test("incompatible plugins fail the build", () => {
-	assert.throws(() => selectPlugins({ catalog, preset: "full", list: null, coreVersion: "9.0.0" }), /supports Mailflare/);
+	assert.throws(() => selectPlugins({ catalog, preset: "full", list: null, coreVersion: "9.0.0" }), /supports LBK Mail/);
 });
 
 test("list file parsing", () => {
@@ -95,7 +95,7 @@ test("import guard", () => {
 	assert.equal(importViolation("./a", options), null);
 	assert.equal(importViolation("zod/v4", options), null);
 	assert.equal(importViolation("@scope/pkg/x", options), null);
-	assert.equal(importViolation("@mailflare/plugin-sdk/ui", options), null);
+	assert.equal(importViolation("@lbkmail/plugin-sdk/ui", options), null);
 	assert.match(importViolation("../../x", { ...options, inside: false }), /outside/);
 	assert.match(importViolation("@/db", options), /core code/);
 	assert.match(importViolation("cloudflare:workers", options), /bindings/);
@@ -157,7 +157,7 @@ test("reading and writing the list file", async () => {
 	};
 	assert.deepEqual(await readListFile(target, ok), { text: '{"include":["é"]}', sha: "abc" });
 	await writeListFile(target, "é", "abc", ok);
-	assert.deepEqual(JSON.parse(calls[1][1].body), { message: "Update the Mailflare plugin list", content: Buffer.from("é").toString("base64"), sha: "abc", branch: "main" });
+	assert.deepEqual(JSON.parse(calls[1][1].body), { message: "Update the LBK Mail plugin list", content: Buffer.from("é").toString("base64"), sha: "abc", branch: "main" });
 
 	const missingFile = async (url) => (url.includes("/contents/") ? new Response("{}", { status: 404 }) : Response.json({}));
 	assert.equal(await readListFile(target, missingFile), null);
@@ -171,11 +171,11 @@ test("the database named at build time always gets its connector", () => {
 	assert.equal(driver({ DATABASE_URL: "postgres://u:p@db.example.com/x" }), "node-postgres");
 	assert.equal(driver({ TURSO_DATABASE_URL: "libsql://x.turso.io" }), "libsql");
 	assert.equal(driver({ DATABASE_DRIVER: "tidb" }), "mysql2");
-	assert.equal(driver({ MAILFLARE_DB_DRIVER: "neon" }), "neon");
+	assert.equal(driver({ LBKMAIL_DB_DRIVER: "neon" }), "neon");
 	assert.equal(driver({ DATABASE_URL: "ftp://x" }), null);
 	// A name that is not built in is a database plugin: the build asks for that connector.
-	assert.equal(driver({ MAILFLARE_DB_DRIVER: "oracle" }), "oracle");
-	assert.throws(() => driver({ MAILFLARE_DB_DRIVER: "Oracle DB!" }), /Unsupported/);
+	assert.equal(driver({ LBKMAIL_DB_DRIVER: "oracle" }), "oracle");
+	assert.throws(() => driver({ LBKMAIL_DB_DRIVER: "Oracle DB!" }), /Unsupported/);
 	assert.deepEqual(select({ preset: "minimal", required: ["extra"] }).ids, ["extra"]);
 });
 
@@ -236,14 +236,14 @@ test("version ranges between items fail the build naming both sides, soft ones o
 });
 
 test("a hard range on the system fails the build", () => {
-	assert.throws(() => selectPlugins({ catalog: [{ id: "app-email", kind: "app", required: true, mailflare: "^2.0.0", requires: [] }], preset: "full", coreVersion: "1.0.0" }), /supports Mailflare \^2\.0\.0, not 1\.0\.0/);
+	assert.throws(() => selectPlugins({ catalog: [{ id: "app-email", kind: "app", required: true, lbkmail: "^2.0.0", requires: [] }], preset: "full", coreVersion: "1.0.0" }), /supports LBK Mail \^2\.0\.0, not 1\.0\.0/);
 });
 
 test("a build names one storage", () => {
 	assert.equal(storageRequired({}), "storage-r2");
-	assert.equal(storageRequired({ MAILFLARE_RUNTIME: "node" }), null);
+	assert.equal(storageRequired({ LBKMAIL_RUNTIME: "node" }), null);
 	assert.equal(storageRequired({ VERCEL: "1" }), null);
-	assert.equal(storageRequired({ MAILFLARE_STORAGE: "S3" }), null);
+	assert.equal(storageRequired({ LBKMAIL_STORAGE: "S3" }), null);
 	assert.equal(storageRequired({ B2_BUCKET: "x" }), null);
 });
 

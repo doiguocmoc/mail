@@ -1,6 +1,6 @@
-# Deploying Mailflare to Vercel
+# Deploying LBK Mail to Vercel
 
-Run Mailflare on Vercel with a hosted database and file storage. [Cloudflare](deploy-cloudflare.md) and [Docker](deploy-docker.md) are recommended; Vercel needs more services and has [limits](#limits).
+Run LBK Mail on Vercel with a hosted database and file storage. [Cloudflare](deploy-cloudflare.md) and [Docker](deploy-docker.md) are recommended; Vercel needs more services and has [limits](#limits).
 
 ## Prerequisites
 
@@ -32,7 +32,7 @@ Preview deployments need their own database, storage and `APP_URL`.
 
 Choose one:
 
-- **Connect in Vercel.** Add Turso from the Marketplace, press **Connect Project** and keep the default prefix. Mailflare reads `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN`. Databases that set `DATABASE_URL` (such as Neon) also work.
+- **Connect in Vercel.** Add Turso from the Marketplace, press **Connect Project** and keep the default prefix. LBK Mail reads `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN`. Databases that set `DATABASE_URL` (such as Neon) also work.
 - **Set it yourself.** `DATABASE_URL`, plus `DATABASE_AUTH_TOKEN` for Turso. `DATABASE_URL` wins over the Turso variables.
 
 > **Warning: turn database branching off.** With **Create database branch for deployment** on, each deployment gets its own copy, and saved data (including first setup) is missing in the next one. Uncheck it, at least for Production. To change it, disconnect the database, reconnect without it and redeploy. Data in old branches is not copied back.
@@ -46,13 +46,13 @@ Choose one:
 
 | Option | Setup |
 | --- | --- |
-| Vercel Blob | **Storage** tab → create a store with **Private** access → connect with the default prefix. Mailflare reads `BLOB_STORE_ID` or `BLOB_READ_WRITE_TOKEN`. No CORS needed. A public store does not work. |
+| Vercel Blob | **Storage** tab → create a store with **Private** access → connect with the default prefix. LBK Mail reads `BLOB_STORE_ID` or `BLOB_READ_WRITE_TOKEN`. No CORS needed. A public store does not work. |
 | AWS S3 | `S3_BUCKET`, `S3_REGION`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, then [CORS](#bucket-cors) |
 | Backblaze B2 | The four `B2_*` variables, then [CORS](#bucket-cors) |
 
 > **Warning: check the [Blob Hobby limits](https://vercel.com/docs/vercel-blob/usage-and-pricing).** 1 GB, 10,000 simple and 2,000 advanced operations a month. Each stored file is an advanced operation and each message stores several, so a few hundred messages can use the month. Over a limit, you lose Blob for 30 days and mail stops.
 
-Unless `MAILFLARE_STORAGE` names one (`vercel-blob`, `s3`, `backblaze` or a plugin), an S3 or B2 bucket wins over Blob. Changing storage does not move existing files.
+Unless `LBKMAIL_STORAGE` names one (`vercel-blob`, `s3`, `backblaze` or a plugin), an S3 or B2 bucket wins over Blob. Changing storage does not move existing files.
 
 ### Bucket CORS
 
@@ -77,7 +77,7 @@ If it seems stuck:
 
 ### Five-minute schedule
 
-Reminders, imports, promotions sorting, auto-update and cleanup run every five minutes. Hobby allows only daily cron, so Mailflare schedules its own next run with a delayed queue message. Start it after deploying:
+Reminders, imports, promotions sorting, auto-update and cleanup run every five minutes. Hobby allows only daily cron, so LBK Mail schedules its own next run with a delayed queue message. Start it after deploying:
 
 ```bash
 curl https://mail.example.com/api/internal/cron/frequent -H "Authorization: Bearer $CRON_SECRET"
@@ -92,7 +92,7 @@ If you use QStash, create this schedule once instead:
 ```bash
 curl -X POST "https://qstash.upstash.io/v2/schedules/https://mail.example.com/api/internal/cron/frequent" \
   -H "Authorization: Bearer $QSTASH_TOKEN" \
-  -H "Upstash-Schedule-Id: mailflare-frequent" \
+  -H "Upstash-Schedule-Id: lbkmail-frequent" \
   -H "Upstash-Cron: */5 * * * *" \
   -H "Upstash-Method: GET" \
   -H "Upstash-Retries: 0" \
@@ -114,10 +114,10 @@ Vercel cannot accept SMTP. Choose one:
 
 **Cloudflare Email Routing relay**
 
-1. Deploy [`deploy/cloudflare-email-relay`](../deploy/cloudflare-email-relay/README.md). Set its `MAILFLARE_URL` to your deployment.
+1. Deploy [`deploy/cloudflare-email-relay`](../deploy/cloudflare-email-relay/README.md). Set its `LBKMAIL_URL` to your deployment.
 2. Give both the same `INBOUND_WEBHOOK_SECRET`.
 3. Route the catch-all to the relay.
-4. If Mailflare manages the zone with `CF_TOKEN`, set `CF_EMAIL_WORKER_NAME=mailflare-email-relay`.
+4. If LBK Mail manages the zone with `CF_TOKEN`, set `CF_EMAIL_WORKER_NAME=lbkmail-email-relay`.
 
 Redeploy an older relay: only the current one delivers messages over 4 MB.
 
@@ -134,7 +134,7 @@ Use Resend or SES per domain, `SMTP_URL`, or `CF_ACCOUNT_ID` with `CF_TOKEN`. Se
 
 ## Updating
 
-The admin update button pushes the new version to your repository, as on Cloudflare (`GITHUB_UPDATE_*`, see [updating](deployment.md#updating-mailflare)). Vercel deploys it. Then apply migrations in **Admin settings**, or turn on auto-update.
+The admin update button pushes the new version to your repository, as on Cloudflare (`GITHUB_UPDATE_*`, see [updating](deployment.md#updating-lbk-mail)). Vercel deploys it. Then apply migrations in **Admin settings**, or turn on auto-update.
 
 ## Check a deployment
 

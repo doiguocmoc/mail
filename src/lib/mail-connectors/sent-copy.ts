@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import type { OutboundProviderMessage } from "@mailflare/plugin-sdk/mail";
+import type { OutboundProviderMessage } from "@lbkmail/plugin-sdk/mail";
 import { getDb } from "@/db";
 import { domains } from "@/db/schema";
 import { getEmailAddress } from "@/lib/email/address";

@@ -3,7 +3,7 @@ import type { DocsPage, DocsSection } from "./docs-tool-types";
 // Tool results are stored trimmed to 12,000 characters, so one answer stays well below that.
 export const DOCS_RESULT_CHARS = 8_000;
 const MAX_SECTIONS = 5;
-const STOP_WORDS = new Set(["a", "an", "and", "are", "be", "can", "do", "does", "for", "how", "in", "is", "it", "my", "of", "on", "or", "the", "to", "use", "what", "where", "with", "mailflare"]);
+const STOP_WORDS = new Set(["a", "an", "and", "are", "be", "can", "do", "does", "for", "how", "in", "is", "it", "my", "of", "on", "or", "the", "to", "use", "what", "where", "with", "lbkmail"]);
 
 export function docsSections(pages: DocsPage[]): DocsSection[] {
 	return pages.flatMap(({ page, title, content }) => content.split(/^(?=## )/m).map((part) => ({

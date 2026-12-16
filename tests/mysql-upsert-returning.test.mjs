@@ -6,9 +6,9 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { build } from "esbuild";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const directory = mkdtempSync(join(root, "node_modules", "mailflare-mysql-upsert-"));
+const directory = mkdtempSync(join(root, "node_modules", "lbkmail-mysql-upsert-"));
 after(() => rmSync(directory, { recursive: true, force: true }));
-process.env.MAILFLARE_DB_DIALECT = "mysql";
+process.env.LBKMAIL_DB_DIALECT = "mysql";
 await build({
 	stdin: {
 		contents: `

@@ -8,7 +8,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { build } from "esbuild";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const outDir = mkdtempSync(join(root, "node_modules", "mailflare-imap-folder-names-"));
+const outDir = mkdtempSync(join(root, "node_modules", "lbkmail-imap-folder-names-"));
 after(() => rmSync(outDir, { recursive: true, force: true }));
 
 const mockSockets = join(outDir, "sockets.mjs");

@@ -52,7 +52,7 @@ export function RestoreDialog({ file, preview: loadPreview, restore, onClose }: 
 				) : preview ? (
 					<div className="space-y-4">
 						<p className="text-sm text-fg-muted">
-							{preview.header ? t("backups.preview.madeOn", { version: preview.header.mailflare, date: preview.createdAt }) : t("backups.preview.versionsUnknown")}
+							{preview.header ? t("backups.preview.madeOn", { version: preview.header.lbkmail, date: preview.createdAt }) : t("backups.preview.versionsUnknown")}
 						</p>
 						<div className="space-y-1">
 							{preview.apps.map((app) => (

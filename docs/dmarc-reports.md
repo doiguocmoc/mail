@@ -1,11 +1,11 @@
 # DMARC aggregate reports
 
-Mail providers such as Google, Microsoft and Yahoo send daily summaries of mail claiming to be from your domain. Mailflare reads them and shows who sends as you and whether your mail passes **DMARC** (a DNS-based sender check). Off by default, per domain. For domain admins.
+Mail providers such as Google, Microsoft and Yahoo send daily summaries of mail claiming to be from your domain. LBK Mail reads them and shows who sends as you and whether your mail passes **DMARC** (a DNS-based sender check). Off by default, per domain. For domain admins.
 
 ## Prerequisites
 
 - Receiving turned on for the domain.
-- No mailbox or alias named `mailflare-reports` on the domain.
+- No mailbox or alias named `lbkmail-reports` on the domain.
 - Database migrations applied.
 
 ## Turn it on
@@ -13,9 +13,9 @@ Mail providers such as Google, Microsoft and Yahoo send daily summaries of mail 
 1. Open **Admin → Email → Deliverability → DMARC reports**.
 2. Select **Turn on DMARC reports** for the domain.
 3. Compare the current and new `_dmarc` DNS record.
-4. Confirm. For a zone Mailflare does not manage, publish the shown value yourself.
+4. Confirm. For a zone LBK Mail does not manage, publish the shown value yourself.
 
-Reports go to `mailflare-reports@<your domain>`. It is not a mailbox and cannot be renamed. No extra DNS record is needed. Cloudflare receiving gets a routing rule; Resend, SES and self-hosted SMTP need none.
+Reports go to `lbkmail-reports@<your domain>`. It is not a mailbox and cannot be renamed. No extra DNS record is needed. Cloudflare receiving gets a routing rule; Resend, SES and self-hosted SMTP need none.
 
 ### How the DNS record changes
 
@@ -28,11 +28,11 @@ Reports go to `mailflare-reports@<your domain>`. It is not a mailbox and cannot 
 
 Only the previewed change is applied. If the record changed meanwhile, you get `DMARC_CHANGED`. If the DNS step fails, the routing rule is removed.
 
-Mailflare never raises your policy (`p=none`, `quarantine`, `reject`). That is your choice.
+LBK Mail never raises your policy (`p=none`, `quarantine`, `reject`). That is your choice.
 
 ## Turn it off
 
-**Turn off** removes the address from `rua` and deletes the routing rule. A record Mailflare created is deleted if unchanged. Data stays until it is 180 days old.
+**Turn off** removes the address from `rua` and deletes the routing rule. A record LBK Mail created is deleted if unchanged. Data stays until it is 180 days old.
 
 ## Read the page
 
@@ -108,7 +108,7 @@ Only verified reports add totals, sources and alerts. Others appear only as a co
 - **Routing:** `resolveIncomingMail` returns `{ action: "report" }`. A `processing` row is saved first; an interrupted run is marked `failed`.
 - **XML:** matched by local name; handles spaced closing tags, quoted `>`, numeric character references and CDATA.
 - **Writes:** batches of 50 statements, under 100 parameters each.
-- **Tables:** `domain_deliverability`, `deliverability_reports`, `dmarc_daily_stats`, `deliverability_alerts` (SQLite migration `0100`, PostgreSQL/MySQL `0024`). All are in backups; `dmarc_daily_stats` without its `id`. The record Mailflare created is kept in `domain_deliverability.dmarc_created_record`.
+- **Tables:** `domain_deliverability`, `deliverability_reports`, `dmarc_daily_stats`, `deliverability_alerts` (SQLite migration `0100`, PostgreSQL/MySQL `0024`). All are in backups; `dmarc_daily_stats` without its `id`. The record LBK Mail created is kept in `domain_deliverability.dmarc_created_record`.
 - **Routes:** `/api/deliverability/[domainId]`, plus `/reports`, `/dmarc`, `/alerts/[alertId]`. Need a session and domain admin; changes need same origin.
 
 ## Troubleshooting

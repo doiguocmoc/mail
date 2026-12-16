@@ -8,13 +8,13 @@ import { build } from "esbuild";
 import nodemailer from "nodemailer";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const directory = mkdtempSync(join(root, "node_modules", "mailflare-smtp-forward-"));
+const directory = mkdtempSync(join(root, "node_modules", "lbkmail-smtp-forward-"));
 after(() => rmSync(directory, { recursive: true, force: true }));
 
 // Intake asks for one forward with the loop-guard marker, as a forward rule does.
 const mocks = {
 	"@/lib/email/intake": `export async function intakeIncomingMail(env, input, actions) {
-		await actions.forward("other@one.test", { "X-Mailflare-Forwarded": "v1.marker" });
+		await actions.forward("other@one.test", { "X-LBKMAIL-Forwarded": "v1.marker" });
 		return { action: "forward", forwardedTo: "other@one.test" };
 	}`,
 	"@/lib/email/inbound-attachments": "export async function inboundAttachmentLimitReasonFromRaw() { return null; }",
@@ -57,7 +57,7 @@ test("a message forwarded by the SMTP listener carries the loop-guard marker", a
 	assert.equal(relayed[0].to, "other@one.test");
 	// Intake reads the marker from this header map when the copy comes back in.
 	const headers = parseHeaders(relayed[0].raw);
-	assert.equal(headers["x-mailflare-forwarded"], "v1.marker");
+	assert.equal(headers["x-lbkmail-forwarded"], "v1.marker");
 	assert.equal(headers.subject, "hi");
 	assert.match(relayed[0].raw.toString("latin1"), /\r\n\r\nbody/);
 });
@@ -66,7 +66,7 @@ test("prependHeaders puts the headers on top and keeps them on one line", () => 
 	const raw = Buffer.from("Subject: hi\r\n\r\nbody\r\n");
 	assert.equal(prependHeaders(raw, {}), raw);
 	assert.equal(
-		prependHeaders(raw, { "X-Mailflare-Forwarded": "v1.a\r\nBcc: x@evil.test" }).toString("latin1"),
-		"X-Mailflare-Forwarded: v1.a Bcc: x@evil.test\r\nSubject: hi\r\n\r\nbody\r\n",
+		prependHeaders(raw, { "X-LBKMAIL-Forwarded": "v1.a\r\nBcc: x@evil.test" }).toString("latin1"),
+		"X-LBKMAIL-Forwarded: v1.a Bcc: x@evil.test\r\nSubject: hi\r\n\r\nbody\r\n",
 	);
 });

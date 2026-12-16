@@ -17,7 +17,7 @@ Creating a key that reaches mail or administers the installation asks you to con
 
 ```bash
 curl https://mail.example.com/api/v1/send \
-  -H "Authorization: Bearer $MAILFLARE_API_KEY" \
+  -H "Authorization: Bearer $LBKMAIL_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
     "mailboxId": "<mailbox id>",
@@ -81,7 +81,7 @@ Threaded reply:
 
 Resend and SES follow the same direct-attach limit (never above Gmail's 25 MB), and use download cards beyond that. Admins set it on **General** from 1 to 25 MB.
 
-The web composer sends HTML with a plain-text copy. Quotes are wrapped in `<div class="mailflare-quote" data-mailflare-quote="1">`.
+The web composer sends HTML with a plain-text copy. Quotes are wrapped in `<div class="lbkmail-quote" data-lbkmail-quote="1">`.
 
 ## Search
 
@@ -132,7 +132,7 @@ Adding or removing a domain also changes Cloudflare resources. See [providers](p
 
 Create fields: `{ hostname, enableRouting?, enableSending?, replaceMxRecords?, receivingProvider?, sendingProvider? }`. Providers are `none`, `cloudflare`, `resend`, `ses`, or the id of a mail connector plugin in the build (`GET /api/mail-providers` lists them; an unknown one is a 400). Receiving defaults to `cloudflare`; sending to `cloudflare`, or `none` if `enableSending` is `false`. Cloudflare routing and sending are set up only when chosen.
 
-The hostname must be a zone apex, or a subdomain, that your Cloudflare credentials can access. Creating a mailbox also creates its Cloudflare routing rule to the `mailflare` Worker. DMARC setup creates `v=DMARC1; p=none`. DNS setup fails for manually managed DNS.
+The hostname must be a zone apex, or a subdomain, that your Cloudflare credentials can access. Creating a mailbox also creates its Cloudflare routing rule to the `lbkmail` Worker. DMARC setup creates `v=DMARC1; p=none`. DNS setup fails for manually managed DNS.
 
 ### Dashboard routes
 
@@ -334,7 +334,7 @@ An admin can issue a one-time enrollment link on the account page. If you are th
 npm run auth:recovery-link -- admin@example.com https://mail.example.com
 ```
 
-Send the 30-minute link safely. With `DATABASE_URL` it writes to the database. Without it, it prints `wrangler d1 execute DB --remote` commands. For default Docker, run the printed SQL against `mailflare.sqlite` in `DATA_DIR` with `sqlite3` on the host.
+Send the 30-minute link safely. With `DATABASE_URL` it writes to the database. Without it, it prints `wrangler d1 execute DB --remote` commands. For default Docker, run the printed SQL against `lbkmail.sqlite` in `DATA_DIR` with `sqlite3` on the host.
 
 ## Inbound provider endpoints
 

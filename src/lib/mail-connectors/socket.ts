@@ -1,4 +1,4 @@
-import type { MailSocket, MailSocketOptions } from "@mailflare/plugin-sdk/mail";
+import type { MailSocket, MailSocketOptions } from "@lbkmail/plugin-sdk/mail";
 import { isOffWorkers } from "@/lib/runtime";
 
 const CONNECT_TIMEOUT_MS = 15_000;
@@ -80,6 +80,6 @@ async function openNodeSocket(options: MailSocketOptions): Promise<MailSocket> {
 }
 
 /** A TCP connection for a mail connector: the Worker's own sockets, or Node's when self-hosted or on Vercel. */
-export function openMailSocket(env: Pick<CloudflareEnv, "MAILFLARE_RUNTIME">, options: MailSocketOptions): Promise<MailSocket> {
+export function openMailSocket(env: Pick<CloudflareEnv, "LBKMAIL_RUNTIME">, options: MailSocketOptions): Promise<MailSocket> {
 	return isOffWorkers(env) ? openNodeSocket(options) : openWorkerSocket(options);
 }

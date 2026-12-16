@@ -1,6 +1,6 @@
 /** Reads and commits the plugin list file in the installation repository. */
 const API = "https://api.github.com";
-export const LIST_PATH = "mailflare.config.json";
+export const LIST_PATH = "lbkmail.config.json";
 /** The source repository, under its current and former name: an app deployed from it must never commit its own plugin list there. */
 const UPSTREAM_REPOSITORIES = ["coworkinc/mailflare", "hieunc229/mailflare"];
 
@@ -9,9 +9,9 @@ export type RepositoryTarget = { token: string; repository: string; ref: string 
 export function repositoryTarget(env: CloudflareEnv): RepositoryTarget | { reason: string } {
 	const token = env.GITHUB_UPDATE_TOKEN?.trim();
 	const repository = env.GITHUB_UPDATE_REPO?.trim();
-	if (!token || !repository) return { reason: "Set GITHUB_UPDATE_TOKEN and GITHUB_UPDATE_REPO so Mailflare can update the plugin list" };
+	if (!token || !repository) return { reason: "Set GITHUB_UPDATE_TOKEN and GITHUB_UPDATE_REPO so LBK Mail can update the plugin list" };
 	if (!/^[\w.-]+\/[\w.-]+$/.test(repository)) return { reason: "GITHUB_UPDATE_REPO must be owner/repository" };
-	if (UPSTREAM_REPOSITORIES.includes(repository.toLowerCase())) return { reason: "The plugin list is not committed to the Mailflare source repository" };
+	if (UPSTREAM_REPOSITORIES.includes(repository.toLowerCase())) return { reason: "The plugin list is not committed to the LBK Mail source repository" };
 	return { token, repository, ref: env.GITHUB_UPDATE_REF?.trim() || null };
 }
 
@@ -19,7 +19,7 @@ async function request(target: RepositoryTarget, fetcher: typeof fetch, path: st
 	return fetcher(`${API}/repos/${target.repository}${path}`, {
 		...init,
 		signal: AbortSignal.timeout(10_000),
-		headers: { Accept: "application/vnd.github+json", Authorization: `Bearer ${target.token}`, "User-Agent": "mailflare", "Content-Type": "application/json", "X-GitHub-Api-Version": "2022-11-28" },
+		headers: { Accept: "application/vnd.github+json", Authorization: `Bearer ${target.token}`, "User-Agent": "lbkmail", "Content-Type": "application/json", "X-GitHub-Api-Version": "2022-11-28" },
 	});
 }
 
@@ -47,7 +47,7 @@ export async function writeListFile(target: RepositoryTarget, text: string, sha:
 	const content = btoa(Array.from(new TextEncoder().encode(text), (byte) => String.fromCharCode(byte)).join(""));
 	const response = await request(target, fetcher, `/contents/${LIST_PATH}`, {
 		method: "PUT",
-		body: JSON.stringify({ message: "Update the Mailflare plugin list", content, ...(sha ? { sha } : {}), ...(target.ref ? { branch: target.ref } : {}) }),
+		body: JSON.stringify({ message: "Update the LBK Mail plugin list", content, ...(sha ? { sha } : {}), ...(target.ref ? { branch: target.ref } : {}) }),
 	});
 	if (!response.ok) throw await failure(response);
 }

@@ -16,7 +16,7 @@ permissions:
 
 jobs:
   build:
-    # Update Mailflare copies .github/workflows into every installation
+    # Update LBK Mail copies .github/workflows into every installation
     # repository; this keeps the image from being built (and using Actions
     # minutes) there.
     if: github.repository == 'coworkinc/mailflare'

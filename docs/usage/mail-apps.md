@@ -18,7 +18,7 @@ TODO: Which of IMAP, SMTP and calendar and contacts sync (CalDAV/CardDAV) are re
 
 | Field | Value |
 | --- | --- |
-| Server | `https://<your-mailflare-address>/.well-known/jmap` |
+| Server | `https://<your-lbk-mail-address>/.well-known/jmap` |
 | Username | Any value |
 | Password | The app password |
 

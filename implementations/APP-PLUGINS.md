@@ -1,6 +1,6 @@
-# Mailflare apps as plugins
+# LBK Mail apps as plugins
 
-Plan for the `plugin-impl` branch. The five existing app-menu entries become first-party app plugins. An installation with all five should feel like today's Mailflare. Calls is a sixth app and the first new provider of a service another app can request.
+Plan for the `plugin-impl` branch. The five existing app-menu entries become first-party app plugins. An installation with all five should feel like today's LBK Mail. Calls is a sixth app and the first new provider of a service another app can request.
 
 **Status (2026-12-11):** steps 1a to 5 of the [migration sequence](#migration-sequence) are built and committed (`fa31a591`); Email (step 6) is packaged but core still reads its tables. What is left is in [Plan to finish](#plan-to-finish): Stage A (ship this branch), Stage B (backup and restore), Stage C (plugins released on their own). The implementation log is [PLUGINS-IMPL.md](PLUGINS-IMPL.md).
 
@@ -11,7 +11,7 @@ Plan for the `plugin-impl` branch. The five existing app-menu entries become fir
 Set by the owner (2026-12-11). Every decision below serves these.
 
 1. **Modular and isolated.** Apps do not depend on each other: removing one never breaks another. An app may *use* another when present (soft link) and must work, reduced, when it is gone.
-2. **Released on their own.** Plugins and apps do not stay inside Mailflare. Each lives in its own git repository and publishes releases; Mailflare shows when a new release exists and lets the admin upgrade (or go back). See [Plugin releases](#plugin-releases).
+2. **Released on their own.** Plugins and apps do not stay inside LBK Mail. Each lives in its own git repository and publishes releases; LBK Mail shows when a new release exists and lets the admin upgrade (or go back). See [Plugin releases](#plugin-releases).
 3. **Backup and restore always work**, per app as well as whole, across versions. See [Backup and restore](#backup-and-restore).
 4. **Conflicts never pass silently.** Install, uninstall, upgrade, downgrade, backup and restore all show the error and the options (with one recommended), and change nothing until the admin chooses.
 
@@ -27,10 +27,10 @@ This rule overrides everything else in this plan. If a step cannot meet it, the 
 - **Apps are never removed automatically.** `legacy` only protects the first update; after that the usage check decides, and it could drop an unused app (Drive leaving the menu). So the usage check never drops an app that an existing installation already has. Only an admin removes an app, after the blockers in [Upgrades](#upgrades-rollback-and-release-criteria). Features and connectors keep today's usage rule.
 - **In the build is not the same as turned on.** New apps (Calls) may be in a build, for example through the `full` preset that Docker uses, but arrive **off**. An admin turns them on. A manifest states this with a default state (`defaultEnabled: false`); the five current apps default to on, as they are today. Providers have no switch: they stay idle until selected (see [Plugin kinds](#plugin-kinds)).
 - **Being in a build never runs anything.** A plugin's install step, migrations and jobs run only once it is turned on (or, for a provider, selected). An item that is built but off or idle changes no data.
-- **The database is the source of truth for admin choices.** `plugin_states` already stores each install, remove and on/off choice with who made it and when. `mailflare.config.json` is only a copy that tells the build what to include; the five-minute sync rewrites it from the database. [Plugin sync](../src/lib/plugins/sync.ts)
+- **The database is the source of truth for admin choices.** `plugin_states` already stores each install, remove and on/off choice with who made it and when. `lbkmail.config.json` is only a copy that tells the build what to include; the five-minute sync rewrites it from the database. [Plugin sync](../src/lib/plugins/sync.ts)
 - **A missing list file builds `full`, not `legacy`.** The self-update drops the file, so the next build has no list until the sync writes it back. Building `legacy` there would hide a non-legacy app the admin installed and bring back a legacy app the admin removed, for a few minutes. Building `full` includes everything, and the runtime availability check reads `plugin_states`, so users see exactly the admin's choices: removed or switched-off items stay hidden, new items stay off. The sync then writes the list and the next build drops the extras. Installations without `GITHUB_UPDATE_TOKEN` never get a list file, so they keep building `full` (today they keep `legacy`); the runtime check still shows only what is on. **Override past decision** (approved by the owner, 2026-12-10): PLUGINS-IMPL.md "Self-update and the list file" says that build uses `legacy`.
 - **Activation defaults are settled before step 1a**: which items are `legacy`, which default to on, and which presets include them.
-- Old manifests keep working: `requires` as a list of ids, `mailflare: ">=0.1.0"`. A missing version range counts as compatible.
+- Old manifests keep working: `requires` as a list of ids, `lbkmail: ">=0.1.0"`. A missing version range counts as compatible.
 
 **Data**
 
@@ -236,7 +236,7 @@ Mail the system sends on its own behalf (password reset, and later other account
 - Each connector reads its own variable first, then `SYSTEM_EMAIL_FROM`. It never reads another provider's variable: with Resend, `CF_SYSTEM_EMAIL_FROM` is ignored.
 - `CF_EMAIL` is not a sender. It stays the Cloudflare account email used with `CF_API_KEY` for DNS management.
 - Provider credentials are unchanged (`RESEND_API_KEY`, `AWS_*`, `SMTP_*`, the `EMAIL` binding), with their existing fallbacks to `app_settings`.
-- Values may be a bare address or a display-name form (`Mailflare <no-reply@example.com>`).
+- Values may be a bare address or a display-name form (`LBK Mail <no-reply@example.com>`).
 
 **How it is sent.** Each `email-*` connector adds an entry to the system's **system mail senders** register. An entry is usable when its address is set and its domain sends through that connector (and, for Cloudflare, its sending subdomain is enabled). The system takes the first usable entry. It never names Email or a provider.
 
@@ -271,43 +271,43 @@ Examples:
 | Drive | Upload origin allowed in `connect-src` |
 | `tracking` | Pixel host attached for each domain that has one |
 
-**Updates.** Today first-party plugins ship inside Mailflare, so an update is the existing self-update. After Stage C each plugin is released from its own repository: the page reads its releases, shows which items have a new version and in what order they must update, and offers the upgrade (see [Plugin releases](#plugin-releases)).
+**Updates.** Today first-party plugins ship inside LBK Mail, so an update is the existing self-update. After Stage C each plugin is released from its own repository: the page reads its releases, shows which items have a new version and in what order they must update, and offers the upgrade (see [Plugin releases](#plugin-releases)).
 
 ## Versions and compatibility
 
 Every app and plugin has its own version (semver) and states which versions of the system and of other items it works with.
 
 ```json
-"mailflare": {
+"lbkmail": {
 	"id": "email-resend",
 	"kind": "provider",
-	"mailflare": "^0.6.0",
+	"lbkmail": "^0.6.0",
 	"requires": { "app-email": "^2.0.0" },
 	"uses": { "app-contacts": "^1.0.0" }
 }
 ```
 
-- `mailflare` is the system range (it exists today as `>=0.1.0`).
+- `lbkmail` is the system range (it exists today as `>=0.1.0`).
 - `requires` and `uses` become maps from id to version range (today `requires` is a list of ids). The resolver reads both shapes during the transition.
 - The resolver fails the build when a hard range is not met, naming both sides ("Email 2.1.0 needs the system ^0.6.0; this build has 0.5.8"). An unmet `uses` range only turns the soft link off and shows a warning.
-- Example: the system changes in 0.6.0 in a way Email must follow. The new Email release states `"mailflare": "^0.6.0"`. The check page shows that Email's update needs the system update first.
+- Example: the system changes in 0.6.0 in a way Email must follow. The new Email release states `"lbkmail": "^0.6.0"`. The check page shows that Email's update needs the system update first.
 - Services between apps keep their own version in the name (`meetings.v1`), so a provider can offer `v1` and `v2` side by side while consumers move.
 - A major version bump means a breaking change for dependents; minor and patch must not break them.
 
 ## Plugin releases
 
-Plugins and apps do not stay inside Mailflare (owner, 2026-12-11). Each has its own git repository and publishes releases (a git tag per version, with release notes).
+Plugins and apps do not stay inside LBK Mail (owner, 2026-12-11). Each has its own git repository and publishes releases (a git tag per version, with release notes).
 
-**What the admin sees.** Admin → System lists every installed plugin with its version. Once a day (and on a refresh button) the system reads each plugin's releases from its repository and shows "new version x.y" with the release notes and whether it fits: its `mailflare` range against this installation, and its `requires` ranges against the other installed plugins. Reading releases never changes anything.
+**What the admin sees.** Admin → System lists every installed plugin with its version. Once a day (and on a refresh button) the system reads each plugin's releases from its repository and shows "new version x.y" with the release notes and whether it fits: its `lbkmail` range against this installation, and its `requires` ranges against the other installed plugins. Reading releases never changes anything.
 
-**Upgrade.** The admin chooses a release. The system writes the plugin and its exact version to the list file, the next build fetches that release, and after the deploy the plugin's new migrations run (only while it is on). On Workers code cannot change while running, so every upgrade is a build and deploy. If the release does not fit, the admin sees why and the options: update Mailflare first, update the plugin it depends on first, or cancel.
+**Upgrade.** The admin chooses a release. The system writes the plugin and its exact version to the list file, the next build fetches that release, and after the deploy the plugin's new migrations run (only while it is on). On Workers code cannot change while running, so every upgrade is a build and deploy. If the release does not fit, the admin sees why and the options: update LBK Mail first, update the plugin it depends on first, or cancel.
 
 **Downgrade.** The admin may pick an older release. Migrations only add, so an older version can usually read newer data. Each plugin records the newest migration it has applied; when the older release does not know that migration, the admin sees a warning and the options: stay, downgrade anyway (the newer columns stay and are ignored), or restore a backup made on that version. There are no undo migrations.
 
-**Rollback of Mailflare itself.** When the running build is older than the version that last ran a plugin's install step, Admin → System shows a warning and the install step does not run again.
+**Rollback of LBK Mail itself.** When the running build is older than the version that last ran a plugin's install step, Admin → System shows a warning and the install step does not run again.
 
-**What this needs first: apps may only use the plugin SDK.** A plugin released on its own cannot reach into Mailflare's own code, because that code changes between releases without notice. Today the apps do: imports of `@/…` core files from each package (2026-12-11 count): Email 637, Calendar 210, Drive 195, Contacts 131, Booking 111; Calls, Tracking and the mail providers have none. Much of Calendar's and Booking's logic also still sits in core (`src/lib/calendar`, `src/lib/booking`). So:
-- Everything an app needs from the system goes through `@mailflare/plugin-sdk`, which has its own version; an app states the SDK range it works with.
+**What this needs first: apps may only use the plugin SDK.** A plugin released on its own cannot reach into LBK Mail's own code, because that code changes between releases without notice. Today the apps do: imports of `@/…` core files from each package (2026-12-11 count): Email 637, Calendar 210, Drive 195, Contacts 131, Booking 111; Calls, Tracking and the mail providers have none. Much of Calendar's and Booking's logic also still sits in core (`src/lib/calendar`, `src/lib/booking`). So:
+- Everything an app needs from the system goes through `@lbkmail/plugin-sdk`, which has its own version; an app states the SDK range it works with.
 - App logic moves out of `src/lib` into its package; core keeps only what the system owns.
 - Apps never import each other; a soft link is a versioned service (`calendar.v1`) or a register entry, checked for null.
 - The resolver refuses an app that imports core files, the same way the import guard refuses plugins today.
@@ -317,16 +317,16 @@ Plugins and apps do not stay inside Mailflare (owner, 2026-12-11). Each has its 
 
 Backups stay a system service. What changes:
 
-**A backup says what made it.** It records the Mailflare version, each plugin's id, version and on/off state, and the newest migration each has applied. Restore compares that with this installation before touching anything.
+**A backup says what made it.** It records the LBK Mail version, each plugin's id, version and on/off state, and the newest migration each has applied. Restore compares that with this installation before touching anything.
 
-**Each app's data is its own section.** The table list comes from each app's `mailflare.tables` (not a fixed list in core), so a new app table is never missed. This allows restoring one app alone, and offers "download this app's data" before removing it. Stored files (Drive files, raw mail, attachments) stay in storage; the backup records the file keys each app references, and restore reports the ones that are missing.
+**Each app's data is its own section.** The table list comes from each app's `lbkmail.tables` (not a fixed list in core), so a new app table is never missed. This allows restoring one app alone, and offers "download this app's data" before removing it. Stored files (Drive files, raw mail, attachments) stay in storage; the backup records the file keys each app references, and restore reports the ones that are missing.
 
 **Restore shows a preview first.** For each app: "will restore" or "will skip, because …". Nothing is written until the admin confirms. Conflicts and their options (the first is recommended):
 
 | Conflict | Options |
 | --- | --- |
 | Backup has data for an app that is not installed, is off, or had its data removed | Install or switch on the app first, then restore it · Restore the rest and skip this app · Cancel |
-| Backup was made on a newer Mailflare or plugin version | Update first, then restore · Restore anyway and drop the listed fields · Cancel |
+| Backup was made on a newer LBK Mail or plugin version | Update first, then restore · Restore anyway and drop the listed fields · Cancel |
 | Backup was made on an older version | Restore, then run the pending migrations (automatic) · Cancel |
 | Plugin on/off states in the backup differ from this installation | Keep this installation's states (default) · Use the backup's states, item by item |
 | Stored files the backup refers to are missing | Restore and list the missing files · Cancel |
@@ -335,12 +335,12 @@ Backups stay a system service. What changes:
 
 ## Extend the current plugin host
 
-1. **One catalog and one admin workflow.** Add `kind: "app"` to the existing package manifest, and `uses` next to `requires`, both as maps from id to version range (see [Versions and compatibility](#versions-and-compatibility)). Reuse npm workspaces, the build resolver, `mailflare.config.json`, `plugin_states`, audit records and Admin → Plugins. Separate the rules for apps, features and connectors explicitly: today the admin host treats every non-feature as a connector when deciding whether it can be switched off, and the next-build calculation and removal checks branch on that too. The resolver rejects an app that `requires` a plugin, and a cycle of hard dependencies. [Resolver](../scripts/resolve-plugins.mjs) · [Admin actions](../src/lib/plugins/admin.ts) · [List rules](../src/lib/plugins/list-utils.ts)
+1. **One catalog and one admin workflow.** Add `kind: "app"` to the existing package manifest, and `uses` next to `requires`, both as maps from id to version range (see [Versions and compatibility](#versions-and-compatibility)). Reuse npm workspaces, the build resolver, `lbkmail.config.json`, `plugin_states`, audit records and Admin → Plugins. Separate the rules for apps, features and connectors explicitly: today the admin host treats every non-feature as a connector when deciding whether it can be switched off, and the next-build calculation and removal checks branch on that too. The resolver rejects an app that `requires` a plugin, and a cycle of hard dependencies. [Resolver](../scripts/resolve-plugins.mjs) · [Admin actions](../src/lib/plugins/admin.ts) · [List rules](../src/lib/plugins/list-utils.ts)
 2. **Registers.** Generalize UI slots into the three register kinds above, with typed entry shapes in the SDK. The resolver generates the registered entries per build, as it does for slots today, so an absent app leaves nothing behind.
 3. **Mount apps at their existing addresses.** Each app manifest has its entry route, translated label, icon, ordering, account-access check, owned routes and dependencies. Keep thin framework entry files at existing paths, each delegating through a generated, statically selected entry (including layout and loading boundaries). Keep server handlers separate from lazy browser entries. Reject route collisions and reserved system paths during resolution. Extend the import guard to every new entry: a build without Drive contains no Drive page, handler or job, even through imports from Settings or the reader. Preserve route-specific HTTP methods, response shapes, streaming, upload handling and cache headers. [Resolver and import rules](../scripts/resolve-plugins-utils.mjs)
 4. **One account-aware availability check.** Combine build inclusion, installation enablement, dependencies, account permissions and license checks on the server. Return only the current account's visible entries to the shell; refresh on account switch or plugin changes. Apply the same check to direct URLs, APIs, tools and jobs. Keep today's 401/403 behavior. For an unavailable app, hide its entries and have its route adapter return the agreed unavailable response. Public links still check the resource, owner and token on every request. Preserve each app's authentication rules at its adapter: the generic plugin route requires a primary-admin `plugins` API key, while Calendar accepts calendar-scoped keys and checks mailbox send authority separately. [Browser discovery](../src/app/api/plugins/route.ts) · [Plugin routes](../src/lib/plugins/routes.ts) · [Calendar authorization](../src/lib/calendar/api-auth.ts)
 5. **Keep the shell small.** Keep the existing menu order, mobile layout, focus behavior, prefetch and deep links. Calendar and Drive currently mount the floating composer, mailbox context and mail search directly; Email supplies those as register entries instead. [Calendar layout](../src/app/(calendar)/layout.tsx) · [Drive layout](../src/app/(drive)/layout.tsx)
-6. **Give apps narrow data access.** The SDK exposes restricted SQL and the import guard rejects core imports, so moving Drizzle code into a package as-is would fail. Start with system adapters that call the existing queries through typed operations, such as reserving a slot for all hosts or opening an attachment as the current mailbox user. Move app-owned queries behind these boundaries step by step. Keep shared rules in system services: mailbox access, draft privacy, checking every stored-file reference before deletion. Each app owns its tables and migrations (`mailflare.tables`, `packages/plugin-app-*/migrations/`); see "App tables" in [PLUGINS-IMPL.md](PLUGINS-IMPL.md). [SDK context](../packages/plugin-sdk/src/types.d.ts) · [Table guard](../src/lib/plugins/context-utils.ts)
+6. **Give apps narrow data access.** The SDK exposes restricted SQL and the import guard rejects core imports, so moving Drizzle code into a package as-is would fail. Start with system adapters that call the existing queries through typed operations, such as reserving a slot for all hosts or opening an attachment as the current mailbox user. Move app-owned queries behind these boundaries step by step. Keep shared rules in system services: mailbox access, draft privacy, checking every stored-file reference before deletion. Each app owns its tables and migrations (`lbkmail.tables`, `packages/plugin-app-*/migrations/`); see "App tables" in [PLUGINS-IMPL.md](PLUGINS-IMPL.md). [SDK context](../packages/plugin-sdk/src/types.d.ts) · [Table guard](../src/lib/plugins/context-utils.ts)
 
 ## How apps talk to each other
 
@@ -413,11 +413,11 @@ Contacts is the pilot because its page is already a thin wrapper and its compose
 - **The last sending provider cannot be removed.** It stays a block, not a warning (was open question 1).
 - **Booking does not require Calendar** (owner, 2026-12-10). Booking only *uses* Calendar and Email. Without Calendar a host still shares a booking page and sees who booked (see [Booking without Calendar](#booking-without-calendar)).
 - **With Email off, Calendar and Booking send no mail** (owner, 2026-12-11): no invitations, no booking notice to the host, no confirmation to the guest. With Email on, the host gets an email for each booking and the guest gets today's confirmation.
-- **Plugins are released on their own** (owner, 2026-12-11), from their own git repositories, and Mailflare offers new releases to upgrade to. See [Plugin releases](#plugin-releases).
+- **Plugins are released on their own** (owner, 2026-12-11), from their own git repositories, and LBK Mail offers new releases to upgrade to. See [Plugin releases](#plugin-releases).
 - **Backup and restore show conflicts with options** (owner, 2026-12-11). See [Backup and restore](#backup-and-restore).
 - **All three stages before production** (owner, 2026-12-11): Stage A, B and C in [Plan to finish](#plan-to-finish) are finished on `plugin-impl` before one pull request to `main`.
 - **One repository per plugin** (owner, 2026-12-11), each with its own tags and releases.
-- **The list file survives a self-update** (owner, 2026-12-11). **Override past decision**: PLUGINS-IMPL.md "Owner approvals" said `.github/workflows/deploy-update.yml` must not change; the owner now approves changing it to keep `mailflare.config.json`. Built in Stage C.
+- **The list file survives a self-update** (owner, 2026-12-11). **Override past decision**: PLUGINS-IMPL.md "Owner approvals" said `.github/workflows/deploy-update.yml` must not change; the owner now approves changing it to keep `lbkmail.config.json`. Built in Stage C.
 - **Calls is optional.** Calendar works without it. If several video providers are ever installed, the user picks one per meeting and the choice is saved with it.
 - **The check page is Admin → System** (`/system`, primary admin).
 
@@ -453,7 +453,7 @@ Three stages, in this order, all on `plugin-impl`. **All three must be finished 
    - Calendar sends no invitations and Booking sends no mail (owner, 2026-12-11); their screens do not offer it.
    - Test: a build without `app-email` passes type check and build. On the dev server with Email off: sign in, password reset mail arrives from `SYSTEM_EMAIL_FROM`, Calendar, Contacts, Drive and Booking work, mail sent to the domain is refused with no queue retries.
 4. **Booking without Calendar.**
-   - New table `bookings`, owned by Booking: event, host, start, end, guest name and email, other guests, notes, status, created time. Add it to `mailflare.tables`, `src/db/schema/index.ts`, a numbered migration in `packages/plugin-app-booking/migrations/{sqlite,pg,mysql}/` (same file name, all three), and to the backup lists (`BACKUP_TABLES`, `LATER_MIGRATION_TABLES`, a table group, `types.d.ts`).
+   - New table `bookings`, owned by Booking: event, host, start, end, guest name and email, other guests, notes, status, created time. Add it to `lbkmail.tables`, `src/db/schema/index.ts`, a numbered migration in `packages/plugin-app-booking/migrations/{sqlite,pg,mysql}/` (same file name, all three), and to the backup lists (`BACKUP_TABLES`, `LATER_MIGRATION_TABLES`, a table group, `types.d.ts`).
    - Claiming a time is one conditional write on `bookings`, so two guests cannot both win. MySQL has no partial unique index (`uniqueIndex().where()` degrades), so do not rely on one.
    - The public booking route stops answering 503 without Calendar: claim the `bookings` row first, then, with Calendar on, add the calendar events as today; if Calendar refuses, give the row back.
    - Free times: Booking's own bookings, plus calendar busy times when Calendar is on.
@@ -502,8 +502,8 @@ Existing-install test (see the top of this file):
 
 ### Work
 
-1. **Backup header.** Write the Mailflare version, each plugin's id, version, on/off state and newest applied migration into the backup (a new format version; older backups still restore, treated as "versions unknown").
-2. **Per-app sections from manifests.** Build the table list from the system tables plus each app's `mailflare.tables` (`catalog.json`), replacing the fixed `BACKUP_TABLES` / `LATER_MIGRATION_TABLES` lists in `src/lib/backups/export.ts`. Keep the coverage check: a table no one claims and the system does not list fails the backup, as today.
+1. **Backup header.** Write the LBK Mail version, each plugin's id, version, on/off state and newest applied migration into the backup (a new format version; older backups still restore, treated as "versions unknown").
+2. **Per-app sections from manifests.** Build the table list from the system tables plus each app's `lbkmail.tables` (`catalog.json`), replacing the fixed `BACKUP_TABLES` / `LATER_MIGRATION_TABLES` lists in `src/lib/backups/export.ts`. Keep the coverage check: a table no one claims and the system does not list fails the backup, as today.
 3. **File keys.** Each app lists the storage prefixes it owns (a manifest field or a register); the backup records referenced keys per app.
 4. **Restore preview.** A dry run returns, per app, "restore" or "skip, because …" and every conflict with its options ([table](#backup-and-restore)). Restore takes the admin's choices and refuses if the installation changed since the preview. Plugin on/off states are kept unless the admin picks the backup's, item by item.
 5. **Restore one app.** Restore only one app's section, after the same preview.
@@ -533,7 +533,7 @@ Existing-install test (see the top of this file):
 3. **Import rule.** The resolver refuses an app that imports `@/…` or another app (extend the plugin import guard). Turn it on per app as each one is moved.
 4. **Soft links only through services or registers**, checked for null, with a test that removes each app and runs the others.
 5. **Own repositories and releases.** One repository per plugin (owner, 2026-12-11), with a tag and release notes per version. The list file names each plugin with its repository and exact version; the build fetches it.
-6. **Keep the list file across a self-update.** Change `.github/workflows/deploy-update.yml` so `mailflare.config.json` survives the update (approved by the owner, 2026-12-11; **Override past decision**: PLUGINS-IMPL.md "Owner approvals" said the workflow must not change). Test: run the update on a copy; the file and its pinned versions are still there and no extra build happens.
+6. **Keep the list file across a self-update.** Change `.github/workflows/deploy-update.yml` so `lbkmail.config.json` survives the update (approved by the owner, 2026-12-11; **Override past decision**: PLUGINS-IMPL.md "Owner approvals" said the workflow must not change). Test: run the update on a copy; the file and its pinned versions are still there and no extra build happens.
 7. **Release check and upgrade.** Admin → System reads each plugin's releases daily and on refresh, shows new versions, notes and fit, and offers upgrade or downgrade with the options in [Plugin releases](#plugin-releases). The rollback warning when the build is older than a plugin's install.
 8. **Email's data removable.** Once core no longer reads Email's tables, lift `cleanupBlocked` for Email.
 

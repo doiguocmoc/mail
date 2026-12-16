@@ -56,10 +56,10 @@ function isLoopback(ip: string | null): boolean {
  * trust (`TRUST_PROXY`, last `x-forwarded-proto` hop) or local development: a
  * loopback client talking to a loopback Host. The Host check matters because a
  * reverse proxy on the same machine (without `TRUST_PROXY`) also connects from
- * loopback but carries the public Host. `x-mailflare-client-ip` is stamped by the Node server
+ * loopback but carries the public Host. `x-lbkmail-client-ip` is stamped by the Node server
  * and is not trustworthy on Workers, which is why it is only read there.
  */
-export function isSecureAppPasswordTransport(env: Pick<CloudflareEnv, "MAILFLARE_RUNTIME">, request: Request): boolean {
+export function isSecureAppPasswordTransport(env: Pick<CloudflareEnv, "LBKMAIL_RUNTIME">, request: Request): boolean {
 	// Vercel terminates TLS and overwrites x-forwarded-proto.
 	if (isVercelRuntime(env)) return request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim().toLowerCase() === "https";
 	if (!isNodeRuntime(env)) return new URL(request.url).protocol === "https:";

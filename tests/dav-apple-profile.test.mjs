@@ -32,8 +32,8 @@ test("every payload has its own identifier and UUID", () => {
 	assert.equal(new Set(uuids).size, 3);
 	const ids = [...xml.matchAll(/<key>PayloadIdentifier<\/key>\n\s*<string>([^<]+)<\/string>/g)].map((match) => match[1]);
 	assert.equal(new Set(ids).size, 3);
-	assert.ok(ids.every((id) => id.startsWith("com.mailflare.dav.mail.example.com.") || id.startsWith("com.mailflare.dav.caldav.mail.example.com.") || id.startsWith("com.mailflare.dav.carddav.mail.example.com.")));
-	assert.ok(ids.includes("com.mailflare.dav.mail.example.com.u1"));
+	assert.ok(ids.every((id) => id.startsWith("com.lbkmail.dav.mail.example.com.") || id.startsWith("com.lbkmail.dav.caldav.mail.example.com.") || id.startsWith("com.lbkmail.dav.carddav.mail.example.com.")));
+	assert.ok(ids.includes("com.lbkmail.dav.mail.example.com.u1"));
 	// Two servers for one user id never replace each other's profile.
 	assert.ok(!buildAppleProfile({ ...input, origin: "https://other.example.org" }).includes("mail.example.com"));
 });
@@ -55,5 +55,5 @@ test("text is escaped so a password or address cannot add keys to the profile", 
 test("a server on another port is named, and a plain-HTTP origin is refused", () => {
 	assert.ok(buildAppleProfile({ ...input, origin: "https://mail.example.com:8443" }).includes("<integer>8443</integer>"));
 	assert.throws(() => buildAppleProfile({ ...input, origin: "http://mail.example.com" }), /https/i);
-	assert.equal(APPLE_PROFILE_FILE_NAME, "mailflare-calendar-contacts.mobileconfig");
+	assert.equal(APPLE_PROFILE_FILE_NAME, "lbkmail-calendar-contacts.mobileconfig");
 });

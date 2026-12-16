@@ -1,10 +1,10 @@
 # Apps and plugins
 
-Mailflare is made of **apps** (Email, Calendar, Booking, Drive, Contacts, Calls) and **plugins** (mail providers, database and storage drivers, read receipts). An administrator can switch an app off without breaking the others. Each lives in its own repository (`coworkinc/plugin-<id>`) and is downloaded when Mailflare is built; see [Releasing a plugin](releasing-a-plugin.md).
+LBK Mail is made of **apps** (Email, Calendar, Booking, Drive, Contacts, Calls) and **plugins** (mail providers, database and storage drivers, read receipts). An administrator can switch an app off without breaking the others. Each lives in its own repository (`coworkinc/plugin-<id>`) and is downloaded when LBK Mail is built; see [Releasing a plugin](releasing-a-plugin.md).
 
 ## Your own app
 
-Any app works by being listed in `mailflare.config.json` and built again. It brings its own name, icon and address in its `package.json`; the menu, the page and its API are made from that, with nothing added inside Mailflare. How to write one: [Releasing a plugin](releasing-a-plugin.md#an-app-with-its-own-page-and-menu-entry).
+Any app works by being listed in `lbkmail.config.json` and built again. It brings its own name, icon and address in its `package.json`; the menu, the page and its API are made from that, with nothing added inside LBK Mail. How to write one: [Releasing a plugin](releasing-a-plugin.md#an-app-with-its-own-page-and-menu-entry).
 
 ## Admin → Plugins
 
@@ -21,7 +21,7 @@ Refused with a reason: switching off or removing the last app that is on, an app
 
 ## Admin → System
 
-Lists every app and plugin with its version, whether it fits this Mailflare, whether an update exists, and the checks it runs (what is missing and how to fix it). A release of an app that wants an address another app or Mailflare already uses shows as "does not fit", with the address named.
+Lists every app and plugin with its version, whether it fits this LBK Mail, whether an update exists, and the checks it runs (what is missing and how to fix it). A release of an app that wants an address another app or LBK Mail already uses shows as "does not fit", with the address named.
 
 ## Email app and mail providers are different
 
@@ -39,7 +39,7 @@ With the Email app **off**:
 
 ## Where people land after sign-in
 
-`"entry"` in `mailflare.config.json` names the app to open first (default `"app-email"`; a change needs a redeploy). When that app is off for the account: the inbox when Email is on; otherwise the first app that is on for it, in menu order; otherwise a small page that says no app is available and offers sign out. The installed web app opens `/` and follows the same rule.
+`"entry"` in `lbkmail.config.json` names the app to open first (default `"app-email"`; a change needs a redeploy). When that app is off for the account: the inbox when Email is on; otherwise the first app that is on for it, in menu order; otherwise a small page that says no app is available and offers sign out. The installed web app opens `/` and follows the same rule.
 
 ## Booking without Calendar
 

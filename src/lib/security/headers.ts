@@ -2,12 +2,12 @@
 const scriptEval = process.env.NODE_ENV === "production" ? "" : " 'unsafe-eval'";
 
 /**
- * Set MAILFLARE_ALLOW_HTTP when the app is served over plain HTTP, such as http://<ip>:3000 with no
+ * Set LBKMAIL_ALLOW_HTTP when the app is served over plain HTTP, such as http://<ip>:3000 with no
  * TLS terminator in front. Browsers honour `upgrade-insecure-requests` by rewriting every CSS and JS
  * subrequest to https://, which fails against a plain-HTTP listener and leaves the page unstyled.
  * Everything else in the policy stays identical. Read at build time, like the rest of next.config.ts.
  */
-const allowHttp = Boolean(process.env.MAILFLARE_ALLOW_HTTP);
+const allowHttp = Boolean(process.env.LBKMAIL_ALLOW_HTTP);
 const upgradeInsecure = allowHttp ? [] : ["upgrade-insecure-requests"];
 
 const policy = (uploadSources: string[]) => [

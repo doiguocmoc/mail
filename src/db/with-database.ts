@@ -5,14 +5,14 @@ const wrapped = new WeakMap<object, CloudflareEnv>();
 const proxies = new WeakSet<object>();
 const opened = new Map<string, ExternalDatabase>();
 
-type DatabaseEnv = Partial<Pick<CloudflareEnv, "DATABASE_URL" | "DATABASE_DRIVER" | "DATABASE_AUTH_TOKEN" | "HYPERDRIVE" | "MAILFLARE_RUNTIME">>;
+type DatabaseEnv = Partial<Pick<CloudflareEnv, "DATABASE_URL" | "DATABASE_DRIVER" | "DATABASE_AUTH_TOKEN" | "HYPERDRIVE" | "LBKMAIL_RUNTIME">>;
 
 /** Resolve the configured database: env vars first, then process.env (self-hosted), then a Hyperdrive binding. */
 export function getDatabaseConfig(env: DatabaseEnv): DatabaseConfig {
 	const processEnv = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env ?? {};
-	const pick = (key: "DATABASE_URL" | "DATABASE_DRIVER" | "DATABASE_AUTH_TOKEN" | "MAILFLARE_DB_DIALECT") => (typeof (env as Record<string, unknown>)[key] === "string" && ((env as Record<string, string>)[key]).trim() ? (env as Record<string, string>)[key] : processEnv[key]);
+	const pick = (key: "DATABASE_URL" | "DATABASE_DRIVER" | "DATABASE_AUTH_TOKEN" | "LBKMAIL_DB_DIALECT") => (typeof (env as Record<string, unknown>)[key] === "string" && ((env as Record<string, string>)[key]).trim() ? (env as Record<string, string>)[key] : processEnv[key]);
 	return resolveDatabaseConfig(
-		{ DATABASE_URL: pick("DATABASE_URL"), DATABASE_DRIVER: pick("DATABASE_DRIVER"), DATABASE_AUTH_TOKEN: pick("DATABASE_AUTH_TOKEN"), MAILFLARE_DB_DIALECT: pick("MAILFLARE_DB_DIALECT") },
+		{ DATABASE_URL: pick("DATABASE_URL"), DATABASE_DRIVER: pick("DATABASE_DRIVER"), DATABASE_AUTH_TOKEN: pick("DATABASE_AUTH_TOKEN"), LBKMAIL_DB_DIALECT: pick("LBKMAIL_DB_DIALECT") },
 		env.HYPERDRIVE?.connectionString,
 	);
 }
@@ -31,7 +31,7 @@ export function withDatabase(env: CloudflareEnv): CloudflareEnv {
 	const key = `${config.driver}|${config.url}`;
 	let database = opened.get(key);
 	if (!database) {
-		database = openExternalDatabase(config, env.MAILFLARE_RUNTIME === "node");
+		database = openExternalDatabase(config, env.LBKMAIL_RUNTIME === "node");
 		opened.set(key, database);
 	}
 	const proxy = new Proxy(env, { get: (target, property) => (property === "DB" ? database : Reflect.get(target, property)) });

@@ -263,7 +263,7 @@ export async function startSendAsVerification(env: CloudflareEnv, userId: string
 	const cleared = { codeHash: null, codeExpiresAt: null, codeAttempts: 0, smtpHost: null, smtpPort: null, smtpSecurity: null, smtpUsername: null, smtpPassword: null, domainId: null };
 
 	if (input.method === "smtp") {
-		if (!options.encryptionReady) throw new SendAsError("Saving SMTP logins needs MAILFLARE_ENCRYPTION_KEY on the server. Ask your admin.");
+		if (!options.encryptionReady) throw new SendAsError("Saving SMTP logins needs LBKMAIL_ENCRYPTION_KEY on the server. Ask your admin.");
 		if (!findMailConnector("smtp")) throw new SendAsError("This build has no SMTP connector. Ask your admin.", 501);
 		const smtp = input.smtp;
 		if (!smtp?.host.trim() || !smtp.username.trim() || !smtp.password) throw new SendAsError("Enter the SMTP server, username and password");

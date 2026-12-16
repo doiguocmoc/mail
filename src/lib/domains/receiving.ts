@@ -135,7 +135,7 @@ export async function receivingPresence(env: CloudflareEnv, domain: DomainRow): 
 		readProviderState(env, domain, "ses-receiving-presence", () => connectorReceivingPresence(env, "ses", domain)),
 		connectorReceivingPresence(env, "imap", domain),
 	]);
-	// Connector plugins beyond the five that ship with Mailflare answer for themselves.
+	// Connector plugins beyond the five that ship with LBK Mail answer for themselves.
 	const others = await Promise.all(listMailProviders()
 		.filter((provider) => !provider.builtin && provider.receives)
 		.map(async (provider) => [provider.id, await connectorReceivingPresence(env, provider.id, domain).catch(() => null)] as const));

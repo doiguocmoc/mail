@@ -9,7 +9,7 @@ export const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 /** Bundles the given entry source against the real app code; only the session lookup is replaced. */
 /** `mocks` maps a module specifier to replacement source, for network and provider calls a test must not make. */
 export async function loadRoutes(name, contents, mocks = {}) {
-	const directory = mkdtempSync(join(root, "node_modules", `mailflare-${name}-`));
+	const directory = mkdtempSync(join(root, "node_modules", `lbkmail-${name}-`));
 	after(() => rmSync(directory, { recursive: true, force: true }));
 	await build({
 		stdin: {
@@ -56,9 +56,9 @@ export async function seed(t, m, { delegatePermission = "read_only", migrations 
 		INSERT INTO license_settings (id, instance_id, plan, state, updated_at) VALUES ('default', 'i', 'team', 'active', 1);
 		INSERT INTO mailbox_access (id, mailbox_id, user_id, permission, created_at) VALUES ('x', 's', 'r', '${delegatePermission}', 1);
 	`);
-	globalThis.__mailflareNodeEnv = { DB: database, MAILFLARE_RUNTIME: "node" };
+	globalThis.__lbkmailNodeEnv = { DB: database, LBKMAIL_RUNTIME: "node" };
 	globalThis.__testUser = user;
-	t.after(() => { delete globalThis.__mailflareNodeEnv; delete globalThis.__testUser; });
+	t.after(() => { delete globalThis.__lbkmailNodeEnv; delete globalThis.__testUser; });
 	return database;
 }
 

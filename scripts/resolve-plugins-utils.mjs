@@ -47,7 +47,7 @@ const stringList = (value, what) => {
 	return value;
 };
 
-/** The GitHub account that holds the plugins `mailflare.config.json` names without an owner. */
+/** The GitHub account that holds the plugins `lbkmail.config.json` names without an owner. */
 export const PLUGIN_ORGANIZATION = "coworkinc";
 
 /** Official plugins live in `plugin-<id>` of the main organization; others name theirs `coworkinc-<id>` by convention. */
@@ -57,7 +57,7 @@ export const COMMUNITY_REPOSITORY_PREFIX = "coworkinc-";
 /**
  * The plugins every build downloads (the list picks which are built), and the version used for a name listed without one (the first shape
  * of the file).  Change a version here with each plugin release
- * this Mailflare should ship.
+ * this LBK Mail should ship.
  */
 export const DEFAULT_PLUGINS = Object.fromEntries([
 	"app-booking", "app-calendar", "app-calls", "app-contacts", "app-drive", "app-email", "app-launcher", "calls-jitsi",
@@ -88,7 +88,7 @@ export function listEntry(key, version, organization = PLUGIN_ORGANIZATION) {
 export const officialRepository = (id, organization = PLUGIN_ORGANIZATION) => `${organization}/${OFFICIAL_REPOSITORY_PREFIX}${id}`;
 
 /**
- * `mailflare.config.json`: `{ "plugins": { "<name>": "1.2.3" } }`, each plugin at one exact version (empty or
+ * `lbkmail.config.json`: `{ "plugins": { "<name>": "1.2.3" } }`, each plugin at one exact version (empty or
  * missing: the plugins of `DEFAULT_PLUGINS`). Returns the plugin ids (`plugins`) and the entries.
  * The first shape, a list of ids without versions, is still read: each plugin at its default version.
  */
@@ -128,8 +128,8 @@ export function pluginDownloads(entries, local, defaults = DEFAULT_PLUGINS, orga
 	for (const entry of listed) {
 		const checkout = local.get(entry.id);
 		if (checkout !== undefined) {
-			if (entry.owner) throw new Error(`mailflare.config.json takes ${entry.id} from ${entry.repo}, but packages/plugin-${entry.id} is your own checkout; list it as "${entry.id}"`);
-			if (entry.version && checkout !== entry.version) throw new Error(`mailflare.config.json asks for ${entry.id} ${entry.version}, but your checkout in packages/plugin-${entry.id} is ${checkout}; set it to "${checkout}", or check out ${entry.version} there`);
+			if (entry.owner) throw new Error(`lbkmail.config.json takes ${entry.id} from ${entry.repo}, but packages/plugin-${entry.id} is your own checkout; list it as "${entry.id}"`);
+			if (entry.version && checkout !== entry.version) throw new Error(`lbkmail.config.json asks for ${entry.id} ${entry.version}, but your checkout in packages/plugin-${entry.id} is ${checkout}; set it to "${checkout}", or check out ${entry.version} there`);
 			continue;
 		}
 		const version = entry.version ?? defaults[entry.id];
@@ -217,7 +217,7 @@ export function validateApps(catalog) {
 		const { app, id } = plugin;
 		if (typeof app.href !== "string" || !app.href.startsWith("/")) throw new Error(`App ${id}: href must be an address starting with "/"`);
 		if (app.labelKey !== undefined && typeof app.labelKey !== "string") throw new Error(`App ${id}: labelKey must be a translation key`);
-		if (app.labelKey === undefined && (typeof plugin.name !== "string" || !plugin.name.trim())) throw new Error(`App ${id}: it needs a name (the "name" of its mailflare block) or a labelKey`);
+		if (app.labelKey === undefined && (typeof plugin.name !== "string" || !plugin.name.trim())) throw new Error(`App ${id}: it needs a name (the "name" of its lbkmail block) or a labelKey`);
 		if (app.order !== undefined && typeof app.order !== "number") throw new Error(`App ${id}: order must be a number`);
 		if (app.icon !== undefined && typeof app.icon !== "string") throw new Error(`App ${id}: icon must be a file in its package or an https address`);
 		for (const page of app.pages ?? []) if (!page.startsWith("/")) throw new Error(`App ${id}: page "${page}" must start with "/"`);
@@ -236,7 +236,7 @@ const APP_ENTRY = /<AppPage\s+app="|appRoute\("|<AppCatchAll|dispatchAppRoute\(/
 const METADATA_FILES = new Map([["manifest", "manifest.webmanifest"], ["robots", "robots.txt"], ["sitemap", "sitemap.xml"]]);
 
 /**
- * What Mailflare itself serves: the pages and API routes in `src/app` that are not a thin entry of an app, and the
+ * What LBK Mail itself serves: the pages and API routes in `src/app` that are not a thin entry of an app, and the
  * files in `public`. Each is `{ segments, catchAll, file }`; `catchAll` means it answers everything below its address.
  * `pages` is by browser address (API routes included, under "api"), `api` is by address below /api.
  */
@@ -257,7 +257,7 @@ export function scanCorePaths(root) {
 			if (!(stem === "page" || stem === "route" || metadata) || !/\.[cm]?[jt]sx?$/.test(name)) continue;
 			const source = readFileSync(path, "utf8");
 			if (APP_ENTRY.test(source)) continue;
-			// Code of Mailflare that belongs to one app (its handler names it when it checks the app) may lie inside that app's own folders.
+			// Code of LBK Mail that belongs to one app (its handler names it when it checks the app) may lie inside that app's own folders.
 			const owner = /(?:appGate|isAppBuilt|isAppAvailable)\((?:[a-z]\w*, )?"([a-z0-9-]+)"/.exec(source)?.[1];
 			const own = metadata ? [metadata] : segments;
 			const cut = own.findIndex((segment) => /^\[\[?\.\.\./.test(segment));
@@ -274,29 +274,29 @@ export function scanCorePaths(root) {
 
 /**
  * A claimed address clashes with a core entry that lies inside it, or with a core catch-all that already answers it.
- * For pages (`topLevel`) the first part of the address is Mailflare's too once it serves anything there (/settings/x, /admin/x).
+ * For pages (`topLevel`) the first part of the address is LBK Mail's too once it serves anything there (/settings/x, /admin/x).
  */
 function clashesWith(claim, entries, id, topLevel = false) {
 	return entries.filter((entry) => entry.owner !== id).find((entry) => isInside(claim, entry.segments) || (entry.catchAll && isInside(entry.segments, claim)) || (topLevel && entry.segments.length > 0 && claim.length > 0 && sameSegment(entry.segments[0], claim[0])));
 }
 
-/** What an app's addresses run into in what Mailflare serves itself (`core` comes from `scanCorePaths`). Empty when nothing. */
+/** What an app's addresses run into in what LBK Mail serves itself (`core` comes from `scanCorePaths`). Empty when nothing. */
 export function coreAddressProblems(plugin, core) {
 	const { app, id } = plugin;
 	const problems = [];
 	for (const page of pagesOf(plugin)) {
 		const clash = clashesWith(pathSegments(page), core.pages, id, true);
-		if (clash) problems.push(`App ${id} claims the page "${page}", which Mailflare already serves (${clash.file}); pick another address`);
+		if (clash) problems.push(`App ${id} claims the page "${page}", which LBK Mail already serves (${clash.file}); pick another address`);
 	}
 	for (const route of app.routes ?? []) {
 		const clash = clashesWith(pathSegments(route), core.api, id);
-		if (clash) problems.push(`App ${id} claims the route "${route}", which Mailflare already serves (${clash.file}); pick another path`);
+		if (clash) problems.push(`App ${id} claims the route "${route}", which LBK Mail already serves (${clash.file}); pick another path`);
 	}
 	return problems;
 }
 
 /**
- * Whether an app's addresses are free next to the apps already there and what Mailflare serves itself. First in, first
+ * Whether an app's addresses are free next to the apps already there and what LBK Mail serves itself. First in, first
  * served: `others` are the apps in the build, and the one being added is told what is taken. Empty when it fits.
  */
 export function appAddressProblems(candidate, others, core) {
@@ -305,7 +305,7 @@ export function appAddressProblems(candidate, others, core) {
 }
 
 /**
- * The pages and routes of the apps in a build against what Mailflare serves itself, so an app cannot take over
+ * The pages and routes of the apps in a build against what LBK Mail serves itself, so an app cannot take over
  * the login, the settings or an API of the system. `core` comes from `scanCorePaths`.
  */
 export function validateAppPaths(catalog, core) {
@@ -321,7 +321,7 @@ export function schemaTableNames(source) {
 }
 
 /**
- * Tables an app owns (`mailflare.tables`): only apps own tables, a table has one owner, and each one is in the
+ * Tables an app owns (`lbkmail.tables`): only apps own tables, a table has one owner, and each one is in the
  * schema. Whatever no app claims stays core's.
  */
 export function validateOwnedTables(catalog, schemaTables) {
@@ -387,7 +387,7 @@ function hasSendingProvider(catalog, selected) {
 }
 
 /**
- * The ids to build, in catalog order, plus warnings. `catalog` is `[{ id, kind, legacy, required, requires, uses, mailflare, version }]`.
+ * The ids to build, in catalog order, plus warnings. `catalog` is `[{ id, kind, legacy, required, requires, uses, lbkmail, version }]`.
  *
  * - No readable list, or an empty `plugins` list, means every plugin (`full`): the build cannot tell what the
  *   admin chose, and the runtime check shows only what is on, so nothing the admin installed disappears and
@@ -408,12 +408,12 @@ export function selectPlugins({ catalog, list, preset, coreVersion, required = [
 		for (const id of list.plugins) {
 			// A list written by another release may name a plugin this one does not have: that must not break the build.
 			if (byId.has(id)) selected.add(id);
-			else warnings.push(`Ignoring unknown plugin "${id}" from mailflare.config.json`);
+			else warnings.push(`Ignoring unknown plugin "${id}" from lbkmail.config.json`);
 		}
 	}
 	for (const id of selected) {
 		const plugin = byId.get(id);
-		if (plugin.mailflare && !satisfies(coreVersion, plugin.mailflare)) throw new Error(`Plugin ${id} supports Mailflare ${plugin.mailflare}, not ${coreVersion}`);
+		if (plugin.lbkmail && !satisfies(coreVersion, plugin.lbkmail)) throw new Error(`Plugin ${id} supports LBK Mail ${plugin.lbkmail}, not ${coreVersion}`);
 		for (const [needed, range] of Object.entries(dependencyMap(plugin.requires, `${id} requires`))) {
 			if (!selected.has(needed)) throw new Error(`Plugin ${id} requires ${needed}, which is not in this build`);
 			const have = byId.get(needed).version;
@@ -441,9 +441,9 @@ const PATCHED_GLOBALS = /\b(?:globalThis|self|window|global)\s*(?:\.\s*(?:fetch|
 /** Why a plugin may not make this import, or null when it may. `inside` says the target stays in the package. */
 export function importViolation(specifier, { dependencies, inside, app = false, coreDependencies = [], isolated = false, own = null }) {
 	if (specifier.startsWith(".") || specifier.startsWith("/")) return inside ? null : "reaches outside the plugin package";
-	if (specifier === "@mailflare/plugin-sdk" || specifier === "@mailflare/plugin-sdk/ui" || specifier === "@mailflare/plugin-sdk/mail" || specifier === "@mailflare/plugin-sdk/platform" || specifier === "@mailflare/plugin-sdk/video" || specifier === "@mailflare/plugin-sdk/aws") return null;
+	if (specifier === "@lbkmail/plugin-sdk" || specifier === "@lbkmail/plugin-sdk/ui" || specifier === "@lbkmail/plugin-sdk/mail" || specifier === "@lbkmail/plugin-sdk/platform" || specifier === "@lbkmail/plugin-sdk/video" || specifier === "@lbkmail/plugin-sdk/aws") return null;
 	// Apps never import each other: a link between apps is a service or a register entry. The package's own name is fine.
-	if (app && /^@mailflare\/plugin-app-/.test(specifier) && specifier.split("/").slice(0, 2).join("/") !== own) return "imports another app; use a service or a register entry";
+	if (app && /^@lbkmail\/plugin-app-/.test(specifier) && specifier.split("/").slice(0, 2).join("/") !== own) return "imports another app; use a service or a register entry";
 	// An app that is moved out of core (`isolated`) uses the plugin SDK only; the others still run on the system layer.
 	if (specifier.startsWith("@/")) return app && !isolated ? null : isolated ? "imports core code; an isolated app uses the plugin SDK only" : "imports core code; use the plugin SDK";
 	if (specifier.startsWith("cloudflare:")) return "reaches platform bindings directly";
@@ -457,11 +457,11 @@ export function patchesGlobals(source) {
 }
 
 /**
- * The database driver the build environment names, if any: MAILFLARE_DB_DRIVER, else what the runtime
+ * The database driver the build environment names, if any: LBKMAIL_DB_DRIVER, else what the runtime
  * variables say. `resolve` is `resolveDatabaseConfig` of src/db/dialect.ts.
  */
 export function buildDatabaseDriver(env, resolve) {
-	const named = env.MAILFLARE_DB_DRIVER?.trim();
+	const named = env.LBKMAIL_DB_DRIVER?.trim();
 	const url = env.DATABASE_URL?.trim() || env.TURSO_DATABASE_URL?.trim();
 	try {
 		if (named) return resolve({ DATABASE_DRIVER: named, DATABASE_URL: url || "unset:" }).driver;
@@ -478,12 +478,12 @@ export function buildDatabaseDriver(env, resolve) {
 
 /**
  * The storage connector the build cannot do without: `storage-r2` for a Worker build, unless another storage is
- * named at build time (secrets are usually only set at runtime, so MAILFLARE_STORAGE says so; `r2` itself needs it). The self-hosted
+ * named at build time (secrets are usually only set at runtime, so LBKMAIL_STORAGE says so; `r2` itself needs it). The self-hosted
  * and Vercel builds bring their own bucket and need no connector.
  */
 export function storageRequired(env) {
-	if (env.MAILFLARE_RUNTIME === "node" || env.MAILFLARE_RUNTIME === "vercel" || env.VERCEL) return null;
-	const named = env.MAILFLARE_STORAGE?.trim().toLowerCase();
+	if (env.LBKMAIL_RUNTIME === "node" || env.LBKMAIL_RUNTIME === "vercel" || env.VERCEL) return null;
+	const named = env.LBKMAIL_STORAGE?.trim().toLowerCase();
 	// A named storage is the only one used. R2 needs its connector; every other name is served by something else
 	// (B2, S3, or a storage plugin in the build, which fails at start-up when it is missing).
 	if (named) return named === "r2" ? "storage-r2" : null;
@@ -496,12 +496,12 @@ export function validateListVersions(catalog, entries) {
 	for (const entry of entries ?? []) {
 		if (!entry.version) continue;
 		const found = catalog.find((plugin) => plugin.id === entry.id);
-		if (!found) throw new Error(`mailflare.config.json asks for ${entry.id} ${entry.version} (${entry.repo}), but it was not downloaded; run "node scripts/fetch-plugins.mjs"`);
-		if (found.version !== entry.version) throw new Error(`mailflare.config.json asks for ${entry.id} ${entry.version}, but this build has ${entry.id} ${found.version}`);
+		if (!found) throw new Error(`lbkmail.config.json asks for ${entry.id} ${entry.version} (${entry.repo}), but it was not downloaded; run "node scripts/fetch-plugins.mjs"`);
+		if (found.version !== entry.version) throw new Error(`lbkmail.config.json asks for ${entry.id} ${entry.version}, but this build has ${entry.id} ${found.version}`);
 	}
 }
 
-/** Every plugin that states an SDK range (`mailflare.sdk`) must fit the SDK of this build. */
+/** Every plugin that states an SDK range (`lbkmail.sdk`) must fit the SDK of this build. */
 export function validateSdkRanges(catalog, sdkVersion) {
 	for (const plugin of catalog) if (plugin.sdk && !satisfies(sdkVersion, plugin.sdk)) throw new Error(`Plugin ${plugin.id} needs plugin SDK ${plugin.sdk}; this build has ${sdkVersion}`);
 }

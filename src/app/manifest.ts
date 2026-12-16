@@ -2,8 +2,8 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
 	return {
-		name: "Mailflare",
-		short_name: "Mailflare",
+		name: "LBK Mail",
+		short_name: "LBK Mail",
 		description: "Email, anywhere.",
 		id: "/",
 		scope: "/",

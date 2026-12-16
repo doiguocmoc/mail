@@ -26,7 +26,7 @@ The list is **per sending domain**: a complaint about `a.example` does not block
 | Source | How it works |
 | --- | --- |
 | Resend | A second webhook (`email.bounced`, `email.complained`) to `/api/provider-events/resend`, with its own secret. Soft bounces (`Temporary`, `Transient`) are ignored; untyped ones count as permanent. |
-| Amazon SES | SNS topic `mailflare-feedback` to `/api/provider-events/ses?token=…`. Only permanent bounces and complaints. Token, topic and signature are checked. |
+| Amazon SES | SNS topic `lbkmail-feedback` to `/api/provider-events/ses?token=…`. Only permanent bounces and complaints. Token, topic and signature are checked. |
 | Returned bounce emails (Cloudflare and self-hosted sending) | Read only if they name a message sent from that mailbox in the last 30 days, and only for its To, Cc and Bcc addresses (up to 50). The email stays in the mailbox. |
 
 ## Confirmed and unconfirmed entries

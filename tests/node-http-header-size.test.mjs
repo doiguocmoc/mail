@@ -11,7 +11,7 @@ async function statusFor(serverOptions, headerBytes) {
 		const { port } = server.address();
 		const response = await fetch(`http://127.0.0.1:${port}/api/inbound`, {
 			method: "POST",
-			headers: { "X-Mailflare-Headers": "a".repeat(headerBytes) },
+			headers: { "X-LBKMAIL-Headers": "a".repeat(headerBytes) },
 			body: "x",
 		});
 		return response.status;

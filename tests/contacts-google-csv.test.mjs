@@ -7,7 +7,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { build } from "esbuild";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const dir = mkdtempSync(join(tmpdir(), "mailflare-google-csv-"));
+const dir = mkdtempSync(join(tmpdir(), "lbkmail-google-csv-"));
 after(() => rmSync(dir, { recursive: true, force: true }));
 await build({
 	entryPoints: { c: join(root, "src/lib/contacts/google-csv.ts") },

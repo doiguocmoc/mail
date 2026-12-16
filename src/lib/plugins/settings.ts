@@ -1,4 +1,4 @@
-import type { PluginDefinition, PluginSettings } from "@mailflare/plugin-sdk";
+import type { PluginDefinition, PluginSettings } from "@lbkmail/plugin-sdk";
 import { openSecret, sealSecret } from "./secrets";
 import { createPluginStorage } from "./storage";
 

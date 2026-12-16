@@ -1,4 +1,4 @@
-import type { SetupCheckResult } from "@mailflare/plugin-sdk";
+import type { SetupCheckResult } from "@lbkmail/plugin-sdk";
 
 export const CHECK_TIMEOUT_MS = 5000;
 

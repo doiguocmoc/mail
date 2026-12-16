@@ -69,7 +69,7 @@ export async function syncPluginList(env: CloudflareEnv, now: Date = new Date(),
 				current = parseListText(existing.text);
 			} catch {
 				// Overwriting would lose the admin's own list.
-				throw new Error("mailflare.config.json in the repository is not valid; fix or delete it");
+				throw new Error("lbkmail.config.json in the repository is not valid; fix or delete it");
 			}
 		}
 		const next = serializeListFile(nextListFile(current, wanted, catalog.available, catalog.organization ?? PLUGIN_ORGANIZATION), existing?.text);

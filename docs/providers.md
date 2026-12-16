@@ -7,7 +7,7 @@ Choose which service carries mail, **per domain**, separately for receiving and 
 | **Receiving** | Email Routing (default) | `email.received` webhook | S3 + SNS notification |
 | **Sending** | Cloudflare Email Sending | Resend API | SESv2 API |
 
-Your mail data stays in your own database and file storage. DNS stays on Cloudflare in every combination when Mailflare manages it. A domain can be receive-only or send-only (**Not selected**).
+Your mail data stays in your own database and file storage. DNS stays on Cloudflare in every combination when LBK Mail manages it. A domain can be receive-only or send-only (**Not selected**).
 
 ## Providers
 
@@ -17,7 +17,7 @@ Your mail data stays in your own database and file storage. DNS stays on Cloudfl
 
 ### Other providers (plugins)
 
-A mail service that is not listed here is a plugin. List it in `mailflare.config.json` and it appears by name in the **Receive mail with** and **Send mail with** lists, on the domain page and in the API (`receivingProvider`, `sendingProvider`). Its **Setup** button, check line, inbound address (`/api/inbound/<provider>`) and events address (`/api/provider-events/<provider>`) come with it. It is set up by environment variables only. Naming a provider that is not in the build is refused with a 400. `GET /api/mail-providers` lists what the build has. To write one, see [Releasing a plugin](releasing-a-plugin.md#a-mail-service-a-database-or-file-storage).
+A mail service that is not listed here is a plugin. List it in `lbkmail.config.json` and it appears by name in the **Receive mail with** and **Send mail with** lists, on the domain page and in the API (`receivingProvider`, `sendingProvider`). Its **Setup** button, check line, inbound address (`/api/inbound/<provider>`) and events address (`/api/provider-events/<provider>`) come with it. It is set up by environment variables only. Naming a provider that is not in the build is refused with a 400. `GET /api/mail-providers` lists what the build has. To write one, see [Releasing a plugin](releasing-a-plugin.md#a-mail-service-a-database-or-file-storage).
 
 ## Set up a provider
 

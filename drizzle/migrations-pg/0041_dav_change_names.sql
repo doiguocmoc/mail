@@ -2,7 +2,7 @@ ALTER TABLE "dav_changes" ADD COLUMN "resource_name" text;
 --> statement-breakpoint
 -- A destroyed resource keeps the name it was served under (spec F6-5), so sync-collection can report it gone by that name.
 -- The master's row is logged BEFORE its delete: the cascade removes dav_calendar_objects with the event, so after it the name is gone.
-CREATE OR REPLACE FUNCTION mailflare_dav_calendar_changed() RETURNS trigger AS $$
+CREATE OR REPLACE FUNCTION lbkmail_dav_calendar_changed() RETURNS trigger AS $$
 BEGIN
 	IF TG_OP = 'INSERT' THEN
 		INSERT INTO dav_changes (collection_id, object_key, change_type)
@@ -25,7 +25,7 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 --> statement-breakpoint
-CREATE FUNCTION mailflare_dav_calendar_deleting() RETURNS trigger AS $$
+CREATE FUNCTION lbkmail_dav_calendar_deleting() RETURNS trigger AS $$
 BEGIN
 	IF OLD.dav_object_id IS NULL OR OLD.dav_object_id = OLD.id THEN
 		INSERT INTO dav_changes (collection_id, object_key, change_type, resource_name)
@@ -36,9 +36,9 @@ END;
 $$ LANGUAGE plpgsql;
 --> statement-breakpoint
 CREATE TRIGGER dav_changes_calendar_events_bd BEFORE DELETE ON calendar_events
-FOR EACH ROW EXECUTE FUNCTION mailflare_dav_calendar_deleting();
+FOR EACH ROW EXECUTE FUNCTION lbkmail_dav_calendar_deleting();
 --> statement-breakpoint
-CREATE OR REPLACE FUNCTION mailflare_dav_card_changed() RETURNS trigger AS $$
+CREATE OR REPLACE FUNCTION lbkmail_dav_card_changed() RETURNS trigger AS $$
 BEGIN
 	IF TG_OP = 'INSERT' THEN
 		INSERT INTO dav_changes (collection_id, object_key, change_type) VALUES (NEW.collection_id, NEW.id, 'created');

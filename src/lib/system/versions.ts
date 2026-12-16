@@ -3,7 +3,7 @@ import { dependencyMap, satisfies } from "../../../scripts/resolve-plugins-utils
 
 export type Compatibility = { ok: boolean; problems: string[] };
 
-type Versioned = Pick<CatalogPlugin, "id" | "name" | "version" | "mailflare" | "requires" | "requiresRanges" | "uses" | "usesRanges">;
+type Versioned = Pick<CatalogPlugin, "id" | "name" | "version" | "lbkmail" | "requires" | "requiresRanges" | "uses" | "usesRanges">;
 
 /**
  * Whether the installed versions of the system and of everything this item depends on fall in the ranges it
@@ -12,7 +12,7 @@ type Versioned = Pick<CatalogPlugin, "id" | "name" | "version" | "mailflare" | "
  */
 export function checkCompatibility(item: Versioned, all: Versioned[], systemVersion: string, inBuild: (id: string) => boolean): Compatibility {
 	const problems: string[] = [];
-	if (item.mailflare && !satisfies(systemVersion, item.mailflare)) problems.push(`Needs Mailflare ${item.mailflare}; this is ${systemVersion}`);
+	if (item.lbkmail && !satisfies(systemVersion, item.lbkmail)) problems.push(`Needs LBK Mail ${item.lbkmail}; this is ${systemVersion}`);
 	const check = (ranges: Record<string, string> | undefined, ids: string[] | undefined, soft: boolean) => {
 		for (const id of ids ?? []) {
 			const other = all.find((candidate) => candidate.id === id);
@@ -29,7 +29,7 @@ export function checkCompatibility(item: Versioned, all: Versioned[], systemVers
 	return { ok: problems.length === 0, problems };
 }
 
-export type UpstreamItem = { id: string; version: string; mailflare: string | null; requires: Record<string, string> };
+export type UpstreamItem = { id: string; version: string; lbkmail: string | null; requires: Record<string, string> };
 
 export type UpdateStatus = {
 	/** A newer version exists upstream. */
@@ -49,7 +49,7 @@ export function isNewer(candidate: string, current: string): boolean {
 export function updateStatus(item: Pick<CatalogPlugin, "id" | "version">, upstream: UpstreamItem | undefined, installed: Pick<CatalogPlugin, "id" | "name" | "version">[], systemVersion: string, upstreamSystemVersion: string | null): UpdateStatus {
 	if (!upstream || !isNewer(upstream.version, item.version)) return { available: null, after: [] };
 	const after: string[] = [];
-	if (upstream.mailflare && !satisfies(systemVersion, upstream.mailflare)) after.push(`Mailflare${upstreamSystemVersion ? ` ${upstreamSystemVersion}` : ""}`);
+	if (upstream.lbkmail && !satisfies(systemVersion, upstream.lbkmail)) after.push(`LBK Mail${upstreamSystemVersion ? ` ${upstreamSystemVersion}` : ""}`);
 	for (const [id, range] of Object.entries(upstream.requires)) {
 		const have = installed.find((candidate) => candidate.id === id);
 		if (have && !satisfies(have.version, range)) after.push(`${have.name} ${range}`);

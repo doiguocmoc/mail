@@ -7,7 +7,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { build } from "esbuild";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const dir = mkdtempSync(join(tmpdir(), "mailflare-drive-upload-"));
+const dir = mkdtempSync(join(tmpdir(), "lbkmail-drive-upload-"));
 after(() => rmSync(dir, { recursive: true, force: true }));
 
 // The upload code talks to the server through authFetch and XMLHttpRequest; both are replaced by fakes.

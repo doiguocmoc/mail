@@ -7,7 +7,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { build } from "esbuild";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const dir = mkdtempSync(join(tmpdir(), "mailflare-ics-import-"));
+const dir = mkdtempSync(join(tmpdir(), "lbkmail-ics-import-"));
 after(() => rmSync(dir, { recursive: true, force: true }));
 await build({
 	entryPoints: { i: join(root, "src/lib/calendar/ics-import.ts") },
@@ -71,7 +71,7 @@ test("all-day events become midnight to midnight in the user's zone", () => {
 	assert.equal(parse(vevent("DTSTART;VALUE=DATE:20261104", "SUMMARY:d")).master.endsAt.toISOString(), "2026-11-05T05:00:00.000Z");
 });
 
-test("recurrence: weekly BYDAY, COUNT, and rules Mailflare cannot store become one event", () => {
+test("recurrence: weekly BYDAY, COUNT, and rules LBK Mail cannot store become one event", () => {
 	const weekdays = parse(vevent("DTSTART;TZID=America/New_York:20261102T090000", "RRULE:FREQ=WEEKLY;BYDAY=MO,WE,FR", "SUMMARY:r"));
 	assert.equal(weekdays.master.repeat, "weekdays");
 	assert.deepEqual(weekdays.master.repeatDays, [1, 3, 5]);
@@ -176,7 +176,7 @@ test("oversized fields are capped and control characters removed", () => {
 	assert.ok(many.master.excluded.length <= 1000);
 });
 
-test("monthly series anchored after the 28th become one event, because Mailflare clamps to month end and Google skips", () => {
+test("monthly series anchored after the 28th become one event, because LBK Mail clamps to month end and Google skips", () => {
 	for (const [start, rule] of [["20270131", "FREQ=MONTHLY;COUNT=4"], ["20270131", "FREQ=MONTHLY;BYMONTHDAY=31"], ["20270129", "FREQ=MONTHLY;BYMONTHDAY=29;COUNT=3"], ["20270130", "FREQ=MONTHLY"]]) {
 		const g = parse(vevent(`DTSTART:${start}T090000Z`, `RRULE:${rule}`, "SUMMARY:m"));
 		assert.equal(g.master.repeat, "none", rule);

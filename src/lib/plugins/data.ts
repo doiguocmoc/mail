@@ -12,7 +12,7 @@ import { getPluginStates, isEnabledIn } from "./state";
 import { catalog } from "./sync";
 
 /*
- * What an app keeps in the database, and removing it. An app lists the tables it owns (`mailflare.tables`); this is the
+ * What an app keeps in the database, and removing it. An app lists the tables it owns (`lbkmail.tables`); this is the
  * admin's "Remove data". The data stays when an app is switched off or removed unless the admin asks for this, so a
  * reinstall finds it again; after this the app's baseline migration creates empty tables on the next switch-on.
  */

@@ -7,22 +7,22 @@ import test, { after } from "node:test";
 import { importViolation, parseListFile, parsePinnedPlugins, pluginDownloads, validateListVersions, validateSdkRanges } from "../scripts/resolve-plugins-utils.mjs";
 import { fetchPinnedPlugins, linkPlugins } from "../scripts/fetch-plugins-utils.mjs";
 
-const scratch = mkdtempSync(join(tmpdir(), "mailflare-pins-"));
+const scratch = mkdtempSync(join(tmpdir(), "lbkmail-pins-"));
 after(() => rmSync(scratch, { recursive: true, force: true }));
 
-const app = { dependencies: [], inside: false, app: true, coreDependencies: ["zod"], own: "@mailflare/plugin-app-x" };
+const app = { dependencies: [], inside: false, app: true, coreDependencies: ["zod"], own: "@lbkmail/plugin-app-x" };
 
 test("an isolated app may use the SDK only: no core code, no other app", () => {
 	assert.equal(importViolation("@/lib/ids", { ...app, isolated: false }), null, "apps not yet moved still use the system layer");
 	assert.match(importViolation("@/lib/ids", { ...app, isolated: true }), /isolated app uses the plugin SDK only/);
-	assert.equal(importViolation("@mailflare/plugin-sdk", { ...app, isolated: true }), null);
+	assert.equal(importViolation("@lbkmail/plugin-sdk", { ...app, isolated: true }), null);
 	assert.equal(importViolation("./local", { ...app, isolated: true, inside: true }), null);
 });
 
 test("no app imports another app, isolated or not; its own package name is fine", () => {
-	assert.match(importViolation("@mailflare/plugin-app-calendar", app), /another app/);
-	assert.match(importViolation("@mailflare/plugin-app-calendar/routes", { ...app, isolated: true }), /another app/);
-	assert.equal(importViolation("@mailflare/plugin-app-x/routes", { ...app, dependencies: ["@mailflare/plugin-app-x"] }), null);
+	assert.match(importViolation("@lbkmail/plugin-app-calendar", app), /another app/);
+	assert.match(importViolation("@lbkmail/plugin-app-calendar/routes", { ...app, isolated: true }), /another app/);
+	assert.equal(importViolation("@lbkmail/plugin-app-x/routes", { ...app, dependencies: ["@lbkmail/plugin-app-x"] }), null);
 	assert.match(importViolation("@/lib/ids", { ...app, app: false }), /imports core code/);
 });
 
@@ -67,7 +67,7 @@ function makeRepository(base, name, versions, id = "app-demo") {
 	const git = (...args) => execFileSync("git", args, { cwd: directory, stdio: "ignore", env: { ...process.env, GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@example.test", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@example.test" } });
 	git("init", "-q", "-b", "main");
 	for (const version of versions) {
-		writeFileSync(join(directory, "package.json"), JSON.stringify({ name: `@mailflare/plugin-${id}`, version, mailflare: { id, kind: "app" } }));
+		writeFileSync(join(directory, "package.json"), JSON.stringify({ name: `@lbkmail/plugin-${id}`, version, lbkmail: { id, kind: "app" } }));
 		writeFileSync(join(directory, "index.txt"), `release ${version}`);
 		git("add", "-A");
 		git("commit", "-q", "-m", `release ${version}`);
@@ -93,7 +93,7 @@ test("the build fetches each pinned release into packages/, keeps what matches, 
 	assert.deepEqual(fetchPinnedPlugins({ root, pins: {}, base }), { added: [], updated: [] });
 	assert.equal(existsSync(folder), true, "no longer pinned: left in place");
 	const manifest = JSON.parse(readFileSync(join(folder, "package.json"), "utf8"));
-	writeFileSync(join(folder, "package.json"), JSON.stringify({ ...manifest, mailflare: { ...manifest.mailflare, repository: "other/app-demo" } }));
+	writeFileSync(join(folder, "package.json"), JSON.stringify({ ...manifest, lbkmail: { ...manifest.lbkmail, repository: "other/app-demo" } }));
 	assert.deepEqual(fetchPinnedPlugins({ root, pins, base }), { added: [], updated: ["app-demo"] }, "same version from another repository");
 	mkdirSync(join(folder, ".git"));
 	assert.deepEqual(fetchPinnedPlugins({ root, pins: { "app-demo": { repo: "acme/app-demo", version: "1.1.0" } }, base }), { added: [], updated: [] }, "your own checkout is never touched");
@@ -113,8 +113,8 @@ test("a tag that holds another plugin or another version is refused and leaves n
 test("downloaded plugins are linked into node_modules, as npm ci ran before they arrived", () => {
 	const root = join(scratch, "linked");
 	mkdirSync(join(root, "packages", "plugin-app-demo"), { recursive: true });
-	writeFileSync(join(root, "packages", "plugin-app-demo", "package.json"), '{"name":"@mailflare/plugin-app-demo"}');
+	writeFileSync(join(root, "packages", "plugin-app-demo", "package.json"), '{"name":"@lbkmail/plugin-app-demo"}');
 	linkPlugins(root);
 	linkPlugins(root);
-	assert.equal(existsSync(join(root, "node_modules", "@mailflare", "plugin-app-demo", "package.json")), true);
+	assert.equal(existsSync(join(root, "node_modules", "@lbkmail", "plugin-app-demo", "package.json")), true);
 });

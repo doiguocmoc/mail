@@ -1,4 +1,4 @@
-import type { MailAccountsEntry } from "@mailflare/plugin-sdk";
+import type { MailAccountsEntry } from "@lbkmail/plugin-sdk";
 import { activePlugins } from "@/lib/apps/registers";
 
 /** The app that handles outside mail accounts, when the build has one and it is on. */

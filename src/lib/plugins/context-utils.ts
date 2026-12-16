@@ -1,4 +1,4 @@
-import type { Capability, PluginContext, PluginDefinition } from "@mailflare/plugin-sdk";
+import type { Capability, PluginContext, PluginDefinition } from "@lbkmail/plugin-sdk";
 
 type Services = Required<Omit<PluginContext, "pluginId" | "log">>;
 

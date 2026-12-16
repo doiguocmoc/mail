@@ -76,7 +76,7 @@ export function startSmtpListener(
 		disabledCommands: options.tls ? ["AUTH"] : ["AUTH", "STARTTLS"],
 		...(options.tls ? { key: readFileSync(options.tls.keyPath), cert: readFileSync(options.tls.certPath) } : {}),
 		size: options.maxSize,
-		banner: "Mailflare",
+		banner: "LBK Mail",
 		onData(stream, session: SMTPServerSession, callback) {
 			const chunks: Buffer[] = [];
 			let received = 0;
@@ -197,7 +197,7 @@ export function parseHeaders(raw: Buffer): Record<string, string> {
 
 /**
  * Put extra headers on top of the raw message, the way the Worker's `message.forward(to, headers)`
- * does. The X-Mailflare-Forwarded marker rides here; without it two mailboxes forwarding to each
+ * does. The X-LBKMAIL-Forwarded marker rides here; without it two mailboxes forwarding to each
  * other bounce the message back and forth forever.
  */
 export function prependHeaders(raw: Buffer, headers: Record<string, string>): Buffer {

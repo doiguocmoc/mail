@@ -1,4 +1,4 @@
-# Using Mailflare
+# Using LBK Mail
 
 How-to guides for everyday tasks. For setup and technical references, see the [documentation index](../README.md).
 

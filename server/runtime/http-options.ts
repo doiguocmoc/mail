@@ -1,6 +1,6 @@
 /**
  * Request header budget for the self-hosted HTTP server. The Cloudflare email relay sends
- * the whole header map of a message in one X-Mailflare-Headers request header, and a Gmail
+ * the whole header map of a message in one X-LBKMAIL-Headers request header, and a Gmail
  * message with Cloudflare's ARC and Authentication-Results headers on top passes Node's
  * default 16 KiB, which Node answers with 431 before any route runs. 64 KiB leaves room for
  * long header chains; MAX_HTTP_HEADER_SIZE (bytes) overrides it.

@@ -19,7 +19,7 @@ export async function GET(request: Request) {
 	if (!entry || !tables.length) return Response.json({ error: "This plugin keeps no data of its own" }, { status: 404 });
 	try {
 		const body = await exportAppRecords(env.DB_PRIMARY ?? env.DB, id, tables);
-		return new Response(body as unknown as BodyInit, { headers: { "Content-Type": "application/json", "Content-Disposition": `attachment; filename="mailflare-${id}-data.json"`, "Cache-Control": "no-store" } });
+		return new Response(body as unknown as BodyInit, { headers: { "Content-Type": "application/json", "Content-Disposition": `attachment; filename="lbkmail-${id}-data.json"`, "Cache-Control": "no-store" } });
 	} catch (error) {
 		return Response.json({ error: error instanceof Error ? error.message : "Could not export the data" }, { status: 500 });
 	}

@@ -2,7 +2,7 @@ import type { DomainDnsView } from "@/lib/domains/service";
 import { isNodeRuntime } from "@/lib/runtime";
 
 /**
- * The DNS a self-hosted install needs when Mailflare is not managing the
+ * The DNS a self-hosted install needs when LBK Mail is not managing the
  * zone. Rendered as "missing" until the operator confirms, since the app
  * cannot read their DNS; the records are what the SMTP listener and an
  * SMTP relay expect. Only the self-hosted server has a mail listener, so

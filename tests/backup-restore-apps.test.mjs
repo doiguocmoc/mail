@@ -59,7 +59,7 @@ test("a backup records versions, every plugin's state and the files each app ref
 	const sqlite = database();
 	sqlite.prepare("INSERT INTO plugin_states (plugin_id, enabled, updated_at) VALUES ('app-drive', 0, 1)").run();
 	const document = await backupOf(sqlite);
-	assert.equal(typeof document.header.mailflare, "string");
+	assert.equal(typeof document.header.lbkmail, "string");
 	const drive = document.header.plugins.find((plugin) => plugin.id === "app-drive");
 	assert.equal(drive.enabled, false);
 	assert.equal(typeof drive.version, "string");
@@ -77,9 +77,9 @@ const apps = [
 	{ id: "app-calendar", name: "Calendar", version: "1.0.0", enabled: true, inBuild: true, tables: ["calendar_events"], present: ["calendar_events"], migration: null },
 	{ id: "app-booking", name: "Booking", version: "1.0.0", enabled: true, inBuild: true, tables: ["booking_events", "bookings"], present: ["booking_events", "bookings"], migration: "0001_bookings" },
 ];
-const current = (overrides = []) => ({ mailflare: "1.0.0", apps: apps.map((app) => ({ ...app, ...(overrides.find((item) => item.id === app.id) ?? {}) })), plugins: apps.map((app) => ({ id: app.id, version: app.version, enabled: true })), fingerprint: "f" });
-const documentWith = (tables, header) => ({ format: "mailflare-database-backup", version: 2, createdAt: "2026-01-01T00:00:00.000Z", ...(header ? { header } : {}), tables });
-const header = (plugins = [], mailflare = "1.0.0") => ({ mailflare, plugins });
+const current = (overrides = []) => ({ lbkmail: "1.0.0", apps: apps.map((app) => ({ ...app, ...(overrides.find((item) => item.id === app.id) ?? {}) })), plugins: apps.map((app) => ({ id: app.id, version: app.version, enabled: true })), fingerprint: "f" });
+const documentWith = (tables, header) => ({ format: "lbkmail-database-backup", version: 2, createdAt: "2026-01-01T00:00:00.000Z", ...(header ? { header } : {}), tables });
+const header = (plugins = [], lbkmail = "1.0.0") => ({ lbkmail, plugins });
 const preview = (document, installation = current(), files = []) => lib.buildRestorePreview({ document, current: installation, files, digest: "d" });
 const optionIds = (conflict) => conflict.options.map((option) => option.id);
 

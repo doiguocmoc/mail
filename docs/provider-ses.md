@@ -13,7 +13,7 @@ Send and receive a domain's mail through Amazon SES (Simple Email Service).
 2. Enter its **access key ID**, **secret access key** and **region** in the SES card.
 3. Follow the [setup steps](providers.md#set-up-a-provider).
 
-Mailflare tests the key before saving and lists missing permissions. For sending only, you need just the sending permissions.
+LBK Mail tests the key before saving and lists missing permissions. For sending only, you need just the sending permissions.
 
 ```json
 {
@@ -31,9 +31,9 @@ Mailflare tests the key before saving and lists missing permissions. For sending
 
 **Receiving setup** works only in some regions (for example `us-east-1`, `us-west-2`, `eu-west-1`). It creates, and is safe to run again:
 
-1. An S3 bucket `mailflare-inbound-<account>-<region>` that only SES can write to; leftovers expire after one day (best effort).
+1. An S3 bucket `lbkmail-inbound-<account>-<region>` that only SES can write to; leftovers expire after one day (best effort).
 2. An SNS topic that only SES can publish to, subscribed to `/api/inbound/ses` with a secret token.
-3. A receipt rule in your active rule set. `mailflare-inbound` is created and activated only if you have none.
+3. A receipt rule in your active rule set. `lbkmail-inbound` is created and activated only if you have none.
 4. The MX record `inbound-smtp.<region>.amazonaws.com`.
 
 Each message is read from your bucket, processed and deleted. Infected messages are dropped.

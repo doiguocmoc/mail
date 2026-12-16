@@ -8,7 +8,7 @@ import { build } from "esbuild";
 import nodemailer from "nodemailer";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const directory = mkdtempSync(join(root, "node_modules", "mailflare-smtp-reject-"));
+const directory = mkdtempSync(join(root, "node_modules", "lbkmail-smtp-reject-"));
 after(() => rmSync(directory, { recursive: true, force: true }));
 await build({
 	stdin: {

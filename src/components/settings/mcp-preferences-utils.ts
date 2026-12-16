@@ -1,4 +1,4 @@
-const ALWAYS_SAVE_KEY = "mailflare-mcp-always-save";
+const ALWAYS_SAVE_KEY = "lbkmail-mcp-always-save";
 
 /** Save servers pasted into the chat without asking. A choice of this browser, off until the user turns it on. */
 export function readAlwaysSaveMcp(): boolean {

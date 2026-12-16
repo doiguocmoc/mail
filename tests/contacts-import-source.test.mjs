@@ -6,7 +6,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { build } from "esbuild";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const directory = mkdtempSync(join(root, "node_modules", "mailflare-contact-source-"));
+const directory = mkdtempSync(join(root, "node_modules", "lbkmail-contact-source-"));
 after(() => rmSync(directory, { recursive: true, force: true }));
 await build({
 	stdin: {
@@ -39,7 +39,7 @@ async function fixture(t, source) {
 		INSERT INTO contacts (id, user_id, email, display_name, source, blocked, remote_content_allowed, created_at)
 			VALUES ('u1:pal@x.test', 'u1', 'pal@x.test', 'Pal', '${source}', 0, 0, 1);
 	`);
-	const env = { DB: database, MAILFLARE_RUNTIME: "node" };
+	const env = { DB: database, LBKMAIL_RUNTIME: "node" };
 	return { env, db: getDb(env), sql: database.db };
 }
 

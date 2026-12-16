@@ -73,7 +73,7 @@ export const INTERNAL_TABLES = [
 	// Scheduled domain removals: restoring one could delete a domain nobody expects to lose.
 	"domain_deletions",
 	// The migration ledger of PostgreSQL and MySQL databases.
-	"mailflare_migrations",
+	"lbkmail_migrations",
 	// JMAP state counters, also derived: the jmap_messages_* triggers on
 	// `messages` insert and bump a row per mailbox as messages are restored.
 	// Exporting it would make restore fail, since the triggers recreate these
@@ -213,7 +213,7 @@ async function* backupDocumentPieces(db: D1Database, excludedGroups: BackupTable
 	const selected = getSelectedBackupTables(excludedGroups);
 	const includedTables = BACKUP_TABLES.filter((table) => (only ? only.tables.includes(table) : selected.has(table)));
 	if (!includedTables.length) throw new Error("Select at least one backup table group");
-	yield `{"format":"mailflare-database-backup","version":2,"createdAt":${JSON.stringify(new Date().toISOString())},"header":${JSON.stringify(await buildBackupHeader(db))},${only ? `"scope":${JSON.stringify({ app: only.app })},` : ""}"includedTables":${JSON.stringify(includedTables)},"tables":{`;
+	yield `{"format":"lbkmail-database-backup","version":2,"createdAt":${JSON.stringify(new Date().toISOString())},"header":${JSON.stringify(await buildBackupHeader(db))},${only ? `"scope":${JSON.stringify({ app: only.app })},` : ""}"includedTables":${JSON.stringify(includedTables)},"tables":{`;
 	const textColumns = dialect === "sqlite" ? (await textColumnsByTable(db, includedTables)).columns : new Map<string, string[]>();
 	let firstTable = true;
 	for (const table of includedTables) {
@@ -504,15 +504,15 @@ async function applyDatabaseBackup(db: D1Database, content: ArrayBuffer, options
 
 export function parseDatabaseBackup(content: ArrayBuffer): DatabaseBackupDocument {
 	let value: unknown;
-	try { value = JSON.parse(new TextDecoder().decode(content)); } catch { throw new Error("The selected file is not a valid Mailflare backup"); }
-	if (!isDatabaseBackupDocument(value)) throw new Error("The selected file is not a valid Mailflare backup");
+	try { value = JSON.parse(new TextDecoder().decode(content)); } catch { throw new Error("The selected file is not a valid LBK Mail backup"); }
+	if (!isDatabaseBackupDocument(value)) throw new Error("The selected file is not a valid LBK Mail backup");
 	return value;
 }
 
 function isDatabaseBackupDocument(value: unknown): value is DatabaseBackupDocument {
 	if (!value || typeof value !== "object") return false;
 	const document = value as Partial<DatabaseBackupDocument>;
-	if (document.format !== "mailflare-database-backup" || typeof document.version !== "number" || ![1, 2].includes(document.version) || !document.tables) return false;
+	if (document.format !== "lbkmail-database-backup" || typeof document.version !== "number" || ![1, 2].includes(document.version) || !document.tables) return false;
 	if (document.includedTables) {
 		if (!Array.isArray(document.includedTables) || !document.includedTables.length || new Set(document.includedTables).size !== document.includedTables.length) return false;
 		if (!document.includedTables.every((table) => BACKUP_TABLES.includes(table) && Array.isArray(document.tables?.[table]))) return false;

@@ -8,7 +8,7 @@ export const REALTIME_FALLBACK_INTERVAL_MS = 60_000;
 export const REALTIME_POLL_INTERVAL_MS = 30_000;
 export const REALTIME_HEARTBEAT_INTERVAL_MS = 25_000;
 export const REALTIME_RECONNECT_MAX_MS = 30_000;
-const BROWSER_NOTIFICATIONS_ENABLED_KEY = "mailflare:browser-notifications-enabled";
+const BROWSER_NOTIFICATIONS_ENABLED_KEY = "lbkmail:browser-notifications-enabled";
 
 export function areBrowserNotificationsEnabled(): boolean {
 	try {
@@ -24,7 +24,7 @@ export function setBrowserNotificationsEnabled(enabled: boolean): void {
 
 /** False in builds whose server cannot hold a WebSocket (set by next.config.ts). */
 export function isRealtimeSocketAvailable(): boolean {
-	return process.env.NEXT_PUBLIC_MAILFLARE_REALTIME !== "poll";
+	return process.env.NEXT_PUBLIC_LBKMAIL_REALTIME !== "poll";
 }
 
 export function getRealtimeWebSocketUrl(): string {

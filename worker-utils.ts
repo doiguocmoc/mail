@@ -64,7 +64,7 @@ export function withD1BookmarkCookie(_request: Request, response: Response, _ses
 /** Retries inbound mail waits this long when the schema is behind the code; see docs/deployment.md. */
 export const INBOUND_SCHEMA_RETRY_DELAY_SECONDS = 300;
 
-/** Must match `max_retries` on the mailflare-inbound consumer in wrangler.jsonc. */
+/** Must match `max_retries` on the lbkmail-inbound consumer in wrangler.jsonc. */
 export const INBOUND_MAX_RETRIES = 12;
 
 /** Backoff for other failures: 10 s doubling to a 1 h cap, so 12 retries span about 4 hours. */

@@ -1,13 +1,13 @@
 # Calendar and contacts sync (CalDAV and CardDAV)
 
-Mailflare can sync its calendar and contacts in both directions with the Calendar and Contacts apps on your phone or computer, over plain HTTPS. It works on Cloudflare Workers and in the Docker image. Events and contacts you add on a device show up in Mailflare, and the other way round.
+LBK Mail can sync its calendar and contacts in both directions with the Calendar and Contacts apps on your phone or computer, over plain HTTPS. It works on Cloudflare Workers and in the Docker image. Events and contacts you add on a device show up in LBK Mail, and the other way round.
 
 It is off until an administrator turns it on.
 
 ## Turn it on (administrator)
 
 1. Open **Admin > General** and switch on **Calendar and contacts sync**, then save.
-2. Self-hosting on Docker: put a TLS-terminating reverse proxy in front and set `TRUST_PROXY` (see [Self-hosting](self-hosting.md)). Mailflare refuses app passwords over plain HTTP, so a direct, proxy-less install cannot use sync (local development on `localhost` is the exception).
+2. Self-hosting on Docker: put a TLS-terminating reverse proxy in front and set `TRUST_PROXY` (see [Self-hosting](self-hosting.md)). LBK Mail refuses app passwords over plain HTTP, so a direct, proxy-less install cannot use sync (local development on `localhost` is the exception).
 3. Make sure the proxy or firewall passes the WebDAV methods `PROPFIND`, `PROPPATCH`, `REPORT` and `OPTIONS`, plus the `Depth`, `If-Match`, `If-None-Match` and `Authorization` headers.
 
 While the switch is off, every sync address answers 404 and the "Calendar and contacts" choice is hidden when creating an app password. App passwords made earlier stop working while it is off and work again when it is turned back on.
@@ -34,7 +34,7 @@ The settings page shows all of these with a copy button next to each:
 | Username | your account email (it is ignored; the password identifies you) |
 | Password | the app password |
 
-Most apps only need the server address; the longer ones are for apps that cannot discover the rest. The addresses use `APP_URL` when it is set, otherwise the address you opened the page on. The page warns when that is plain `http:` on anything but `localhost`: iOS, macOS and Mailflare itself need HTTPS, so set `APP_URL` to your HTTPS address.
+Most apps only need the server address; the longer ones are for apps that cannot discover the rest. The addresses use `APP_URL` when it is set, otherwise the address you opened the page on. The page warns when that is plain `http:` on anything but `localhost`: iOS, macOS and LBK Mail itself need HTTPS, so set `APP_URL` to your HTTPS address.
 
 ## Set up your app
 
@@ -64,29 +64,29 @@ Add a CalDAV and a CardDAV account with the server address, your email and the a
 
 ## What syncs
 
-- **One calendar** named "Mailflare" on the device (renamable there) and **one address book**. Events appear in the Mailflare calendar, reminders, booking availability and the assistant tools.
-- **Repeats:** every repeat rule a phone creates shows correctly in Mailflare and on every device. A rule Mailflare's editor cannot express (every 2 weeks, 2nd Tuesday, yearly) shows as "Custom repeat (set in another app)": title, time, place and guests stay editable, the rule is kept. Changing one occurrence on a phone shows that occurrence moved in Mailflare.
+- **One calendar** named "LBK Mail" on the device (renamable there) and **one address book**. Events appear in the LBK Mail calendar, reminders, booking availability and the assistant tools.
+- **Repeats:** every repeat rule a phone creates shows correctly in LBK Mail and on every device. A rule LBK Mail's editor cannot express (every 2 weeks, 2nd Tuesday, yearly) shows as "Custom repeat (set in another app)": title, time, place and guests stay editable, the rule is kept. Changing one occurrence on a phone shows that occurrence moved in LBK Mail.
 - **Invitations** still waiting for an answer, and declined or cancelled events, are not on the device calendar.
-- **Contacts** added on the phone with an email address appear on the Contacts page and in composer suggestions; contacts you add in Mailflare appear on the phone. Contacts collected automatically from mail are not pushed to phones.
-- Deleting an event on the phone deletes it in Mailflare, without sending cancellation mail.
+- **Contacts** added on the phone with an email address appear on the Contacts page and in composer suggestions; contacts you add in LBK Mail appear on the phone. Contacts collected automatically from mail are not pushed to phones.
+- Deleting an event on the phone deletes it in LBK Mail, without sending cancellation mail.
 
 ### Reminders and alarms
 
-Alarms on the phone stay on the phone. An alarm set in an app is kept with the event and shown by that app, but it does **not** make Mailflare send its own push reminder, so you do not get two notifications. Mailflare's own reminders keep working for events that have a Mailflare reminder.
+Alarms on the phone stay on the phone. An alarm set in an app is kept with the event and shown by that app, but it does **not** make LBK Mail send its own push reminder, so you do not get two notifications. LBK Mail's own reminders keep working for events that have a LBK Mail reminder.
 
-### What Mailflare does not see
+### What LBK Mail does not see
 
-The event or contact is stored exactly as the app sent it, and the app always gets it back unchanged, but Mailflare's own screens only show part of it:
+The event or contact is stored exactly as the app sent it, and the app always gets it back unchanged, but LBK Mail's own screens only show part of it:
 
-| Kept for your apps, not shown or used by Mailflare |
+| Kept for your apps, not shown or used by LBK Mail |
 |---|
 | Extra alarms, absolute-time alarms, alarms other than display or sound |
-| Repeat rules outside the supported set (the event shows once in Mailflare) |
-| "Free" (transparent) status: Mailflare treats every event as busy for booking |
+| Repeat rules outside the supported set (the event shows once in LBK Mail) |
+| "Free" (transparent) status: LBK Mail treats every event as busy for booking |
 | Categories, links, attachments, video-call details, formatted descriptions, guest roles |
-| Contact phone numbers, postal addresses, organisation, notes, birthdays, photos and groups (Mailflare shows name and email only; contacts without an email never appear) |
+| Contact phone numbers, postal addresses, organisation, notes, birthdays, photos and groups (LBK Mail shows name and email only; contacts without an email never appear) |
 
-Tasks and journals (VTODO, VJOURNAL, Apple Reminders) are not supported and are refused. Editing an event in Mailflare rewrites the properties Mailflare understands (title, time, place, repeat); everything else is kept.
+Tasks and journals (VTODO, VJOURNAL, Apple Reminders) are not supported and are refused. Editing an event in LBK Mail rewrites the properties LBK Mail understands (title, time, place, repeat); everything else is kept.
 
 Limits: 5000 contacts and 20 MB of contacts per user, 50 MB of calendar data, 1 MB per event or card. A write past a limit is refused (507).
 
@@ -98,7 +98,7 @@ The Workers Free plan allows 10 ms of CPU per request. Discovery, listing and la
 
 - **404 on every address:** the administrator has not turned sync on (Admin > General).
 - **401 or "wrong password":** use an app password with Calendar and contacts ticked, not your account password; remove spaces if the app complains (spaces and dashes are ignored). A revoked password stops on the next sync.
-- **403 "HTTPS is required":** reach Mailflare over https. Behind a reverse proxy on Docker, set `TRUST_PROXY` so its `X-Forwarded-Proto: https` is believed.
+- **403 "HTTPS is required":** reach LBK Mail over https. Behind a reverse proxy on Docker, set `TRUST_PROXY` so its `X-Forwarded-Proto: https` is believed.
 - **403 "Calendar is turned off for this account":** your account has the calendar switched off; contacts still sync.
 - **429 "Too many attempts" with `Retry-After: 60`:** too many sign-in attempts from one place, usually a wrong or revoked app password. Wait a minute, then try again with the right one.
 - **503 with a wait:** the app is syncing too fast (600 requests a minute per password, 120 writes a minute per user). It backs off by itself.

@@ -23,13 +23,13 @@ const seed = `
 
 async function setUp(t) {
 	const { env, sqlite } = await newDatabase(t, seed);
-	env.MAILFLARE_RUNTIME = "node";
-	globalThis.__mailflareNodeEnv = env;
-	t.after(() => { delete globalThis.__mailflareNodeEnv; });
+	env.LBKMAIL_RUNTIME = "node";
+	globalThis.__lbkmailNodeEnv = env;
+	t.after(() => { delete globalThis.__lbkmailNodeEnv; });
 	const token = await app.createSession(env, "owner");
-	const request = (path, method = "GET", body) => new Request(`https://mailflare.test${path}`, {
+	const request = (path, method = "GET", body) => new Request(`https://lbkmail.test${path}`, {
 		method,
-		headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", Origin: "https://mailflare.test" },
+		headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", Origin: "https://lbkmail.test" },
 		body: body === undefined ? undefined : JSON.stringify(body),
 	});
 	const patch = async (id, canApproveOwnSends, stepUpToken) => {

@@ -7,7 +7,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { build } from "esbuild";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const outDir = mkdtempSync(join(tmpdir(), "mailflare-cron-isolation-"));
+const outDir = mkdtempSync(join(tmpdir(), "lbkmail-cron-isolation-"));
 after(() => rmSync(outDir, { recursive: true, force: true }));
 
 // jobs.ts imports every job implementation through "@/..."; only runScheduledJob is under test, so each of those

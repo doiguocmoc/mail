@@ -3,7 +3,7 @@ import test from "node:test";
 import { loadApp, sharedMailboxSeed } from "./helpers/real-db.mjs";
 
 // The real tool handlers run against a recording MCP server and stubs for everything outside the tool under test.
-const { app, newDatabase } = await loadApp("mcp-cancel-scheduled", `export { createMailflareMcpHandler } from "./src/lib/mcp/server.ts";`, { mocks: {
+const { app, newDatabase } = await loadApp("mcp-cancel-scheduled", `export { createLbkmailMcpHandler } from "./src/lib/mcp/server.ts";`, { mocks: {
 	"@modelcontextprotocol/server": `
 		export class McpServer { constructor() { this.tools = new Map(); } registerTool(name, config, handler) { this.tools.set(name, handler); } }
 		export const createMcpHandler = (factory) => factory();
@@ -24,7 +24,7 @@ const scheduled = (permission) => `${sharedMailboxSeed(permission)}
 async function cancelAs(t, permission, who = "delegate") {
 	const { env, sqlite } = await newDatabase(t, scheduled(permission));
 	const delegate = { id: who, email: `${who}@example.com`, role: "user" };
-	const server = await app.createMailflareMcpHandler(env, { keyId: "key", user: delegate, scopes: ["mcp:read", "mcp:draft"], mailboxIds: ["mb-team"] }, "http://localhost", "");
+	const server = await app.createLbkmailMcpHandler(env, { keyId: "key", user: delegate, scopes: ["mcp:read", "mcp:draft"], mailboxIds: ["mb-team"] }, "http://localhost", "");
 	const result = await server.tools.get("cancel_scheduled_send")({ mailboxId: "mb-team", messageId: "m-sched" });
 	return { data: JSON.parse(result.content[0].text), isError: !!result.isError, sqlite };
 }

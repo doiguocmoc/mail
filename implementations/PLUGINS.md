@@ -43,7 +43,7 @@ Goal: move optional features and connectors out of the core build. A plugin is i
 | Database connectors become connector plugins | **Decided**, done |
 | Sending and receiving providers become connector plugins (same type as database connectors) | **Decided** |
 | Plugin list: a file in the installation repo, written and committed by the running app ([section 10.2](#102-automatic-upgrade-for-existing-installations)). Replaces the build-time call to the live app | **Decided** |
-| One file, `mailflare.config.json`, with one key: `plugins` (the ids to build; empty means every plugin), plus `pinned` for releases from other repositories. Replaced the earlier `mailflare.plugins.json` with `app` and `include` (owner, 2026-12-11) | **Decided** |
+| One file, `lbkmail.config.json`, with one key: `plugins` (the ids to build; empty means every plugin), plus `pinned` for releases from other repositories. Replaced the earlier `lbkmail.plugins.json` with `app` and `include` (owner, 2026-12-11) | **Decided** |
 | The self-update workflow stays unchanged and does not keep the file (see [section 10.2](#102-automatic-upgrade-for-existing-installations)) | **Decided** |
 | Existing installs keep an extracted feature's plugin **only if the feature is used** (see [section 10](#10-migrating-existing-features-to-plugins)) | **Decided** |
 | Single package manager for workspaces: **npm** workspaces (`packages/*`), `yarn.lock` removed | **Decided** |
@@ -56,7 +56,7 @@ Goal: move optional features and connectors out of the core build. A plugin is i
 
 Lives in core plus one SDK package in `packages/`.
 
-### `@mailflare/plugin-sdk`
+### `@lbkmail/plugin-sdk`
 
 - `definePlugin`, `defineConnector`, hook types, capability names, `ctx` types.
 - Re-exports the design system so plugin UI follows the same rules (no raw `<button>`, tokens only).
@@ -68,7 +68,7 @@ Lives in core plus one SDK package in `packages/`.
 export default definePlugin({
 	id: "tracking",
 	version: "1.0.0",
-	mailflare: ">=0.6.0 <1.0.0",
+	lbkmail: ">=0.6.0 <1.0.0",
 	requires: [],
 	capabilities: ["messages:read", "email:transformHtml", "settings", "storage"],
 	allowedHosts: [],
@@ -147,7 +147,7 @@ No raw `getDb(env)` and no raw `env`. Only what capabilities grant:
 
 1. Read the plugin list file (and preset).
 2. Plugins from `packages/` are linked as workspaces; external plugins are installed with pinned versions and integrity hashes (`--no-save`, lockfile untouched).
-3. Check `requires` and the `mailflare` compatibility range; fail the build when one is not met.
+3. Check `requires` and the `lbkmail` compatibility range; fail the build when one is not met.
 4. **Import guard**: scan each plugin's imports (esbuild metafile). Fail the build if a plugin imports anything other than the SDK and its own dependencies. Blocked: `@/*`, `@/lib/licenses`, `@/db`, `cloudflare:workers`, and patching globals (`globalThis.fetch`, `crypto`, `Response`).
 5. Generate `src/plugins/generated.ts` with **static imports** only. Workers cannot load code from disk at runtime, so a plugin missing from the config never enters the bundle.
 6. Bundle plugin migrations into the migration bundles.
@@ -214,7 +214,7 @@ Connectors are a plugin type (`defineConnector`) with a fixed interface per kind
 - **As built:** a connector is the lazy loader of one library; the executors stay in `src/db/drivers/*`.
 - **D1 moved to a platform connector** (`packages/plugin-db-d1`, see PLUGINS-IMPL.md, Platform connectors). better-sqlite3 and bun:sqlite stay in core and run through the same D1-shaped adapter.
 - Dialect logic stays in core: schema kit, `compat.ts`, `sql.ts`, `introspect.ts`, migrations. Only executors move.
-- `DATABASE_URL` is usually a runtime secret, invisible at build time on Cloudflare. A build var (`MAILFLARE_DB_DRIVER`) or the plugin list file must name the connector.
+- `DATABASE_URL` is usually a runtime secret, invisible at build time on Cloudflare. A build var (`LBKMAIL_DB_DRIVER`) or the plugin list file must name the connector.
 - At runtime, a clear error when the URL needs a connector that is not in the build.
 - Measure the bundle first (`dist` is about 25 MB) to confirm the saving is worth it.
 
@@ -316,7 +316,7 @@ Plugins may **check** the license, never change or bypass it.
 
 - Plugins ship their own locale strings, merged with `src/lib/i18n/en.json`.
 - Plugin docs go into the docs bundle (`scripts/generate-docs-bundle.mjs`) so the agent can answer questions about them.
-- SDK follows semver; each plugin declares a `mailflare` compatibility range.
+- SDK follows semver; each plugin declares a `lbkmail` compatibility range.
 - Plugin dependencies declared with `requires` (for example deliverability needs provider events; tracking hosts need Domains); the resolver fails the build when one is missing.
 
 ### Testing
@@ -391,7 +391,7 @@ Safety rules:
 - **Open tracking**: keep the `/api/i/*` GIF stub in core forever, so pixels in mail already sent never 404, used or not. The composer toggle and Domains card disappear when the plugin is absent.
 - **Resend / SES**: keep `/api/inbound/*` and `/api/provider-events/*` as aliases so the webhook and SNS subscriptions already registered keep working. If the plugin is absent while a domain still references it, the Domains page shows "connector missing, redeploy" and those endpoints answer 404 (the provider retries).
 - **Cloudflare**: extracted last. Receiving stays wired through the `worker.ts` `email` export until the registry can contribute that handler.
-- **Database connectors**: the transition release keeps every driver. Trimming uses the active driver from detection, or `MAILFLARE_DB_DRIVER` when set at build time.
+- **Database connectors**: the transition release keeps every driver. Trimming uses the active driver from detection, or `LBKMAIL_DB_DRIVER` when set at build time.
 
 ### 10.6 Rollback
 
@@ -422,7 +422,7 @@ so every surface goes through the same commit and rebuild, and nothing writes th
 
 - **MCP**: one tool, `manage_plugins`, registered in `src/lib/mcp/admin-tools.ts` only when the key has the `plugins` scope (like `manage_storage`). Actions: `list` (in build, available, used, explicit choices), `install`, `remove`, `enable`, `disable`, `status` (rebuild progress).
 - **REST**: `GET/POST /api/v1/plugins` with the same actions and the same scope check.
-- **AI assistant**: tools `list_plugins` and `propose_plugin_change`, offered only to admins with the plugin permission. Following the assistant's existing rule for sends and calendar changes, it never applies a change itself: it returns `pending_approval` with a `reviewUrl`, and the admin confirms in Mailflare.
+- **AI assistant**: tools `list_plugins` and `propose_plugin_change`, offered only to admins with the plugin permission. Following the assistant's existing rule for sends and calendar changes, it never applies a change itself: it returns `pending_approval` with a `reviewUrl`, and the admin confirms in LBK Mail.
 
 ### 11.4 Safety rules (all surfaces)
 

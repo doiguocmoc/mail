@@ -99,7 +99,7 @@ test("the real catalog is valid", () => {
 test("core reaches an app's code only through the generated registry, and a thin entry that exists hands over to its app", () => {
 	const walk = (dir) => readdirSync(dir).flatMap((name) => { const path = join(dir, name); return statSync(path).isDirectory() ? walk(path) : [path]; });
 	for (const file of walk(join(root, "src")).filter((path) => /\.(ts|tsx)$/.test(path) && !path.includes(`${join("src", "plugins")}${"/"}generated`))) {
-		assert.doesNotMatch(readFileSync(file, "utf8"), /["']@mailflare\/plugin-app-[a-z-]+(\/[a-z]+)?["']/, `${file} imports an app package`);
+		assert.doesNotMatch(readFileSync(file, "utf8"), /["']@lbkmail\/plugin-app-[a-z-]+(\/[a-z]+)?["']/, `${file} imports an app package`);
 	}
 	for (const directory of readdirSync(join(root, "packages")).filter((name) => name.startsWith("plugin-app-"))) {
 		const routes = join(root, "packages", directory, "src", "routes.ts");

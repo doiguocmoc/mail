@@ -4,7 +4,7 @@ import { domainDeliverability, domains } from "@/db/schema";
 import { isMissingTableError } from "@/lib/database-errors";
 
 /** The one address DMARC reports go to on every domain that turned reporting on. It is not a mailbox. */
-export const REPORT_ADDRESS_LOCAL_PART = "mailflare-reports";
+export const REPORT_ADDRESS_LOCAL_PART = "lbkmail-reports";
 
 export const reportAddress = (hostname: string) => `${REPORT_ADDRESS_LOCAL_PART}@${hostname.toLowerCase()}`;
 

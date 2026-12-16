@@ -8,7 +8,7 @@ export function pluginDirectories(root) {
 	for (const name of existsSync(parent) ? readdirSync(parent).sort() : []) {
 		const manifest = join(parent, name, "package.json");
 		if (!existsSync(manifest)) continue;
-		const id = JSON.parse(readFileSync(manifest, "utf8")).mailflare?.id;
+		const id = JSON.parse(readFileSync(manifest, "utf8")).lbkmail?.id;
 		if (id) found.set(id, join(parent, name));
 	}
 	return found;

@@ -15,7 +15,7 @@ export function parsePluginIndex(data: unknown): Map<string, PluginIndexEntry> |
 		const version = versionOfTag(text(item?.version) ?? "");
 		if (!id || !repository || !version) continue;
 		try {
-			entries.set(id, { id, repository, version, publishedAt: text(item.publishedAt), notes: text(item.notes) ?? "", mailflare: text(item.mailflare), sdk: text(item.sdk), requires: dependencyMap(item.requires) });
+			entries.set(id, { id, repository, version, publishedAt: text(item.publishedAt), notes: text(item.notes) ?? "", lbkmail: text(item.lbkmail), sdk: text(item.sdk), requires: dependencyMap(item.requires) });
 		} catch {
 			continue;
 		}

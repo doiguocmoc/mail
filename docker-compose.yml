@@ -1,19 +1,19 @@
 services:
-  mailflare:
+  lbkmail:
     build:
       context: .
       # Plain HTTP on port 3000 (no TLS terminator). Remove this arg as soon as a
       # reverse proxy such as Caddy serves the app over https://.
       args:
-        MAILFLARE_ALLOW_HTTP: "1"
-    image: mailflare:local
+        LBKMAIL_ALLOW_HTTP: "1"
+    image: lbkmail:local
     restart: unless-stopped
     ports:
       - "3000:3000"   # web app and JMAP
       - "25:25"       # inbound SMTP (point your domain's MX here)
     env_file: .env.docker
     volumes:
-      - mailflare-data:/data
+      - lbkmail-data:/data
 
 volumes:
-  mailflare-data:
+  lbkmail-data:

@@ -20,14 +20,14 @@ const MIGRATION_TABLES: Record<DatabaseDialect, { table: string; create: string;
 		exists: "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'd1_migrations'",
 	},
 	postgres: {
-		table: "mailflare_migrations",
-		create: "CREATE TABLE IF NOT EXISTS mailflare_migrations (id BIGSERIAL PRIMARY KEY, name VARCHAR(255) NOT NULL UNIQUE, applied_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP)",
-		exists: "SELECT table_name AS name FROM information_schema.tables WHERE table_schema = current_schema() AND table_name = 'mailflare_migrations'",
+		table: "lbkmail_migrations",
+		create: "CREATE TABLE IF NOT EXISTS lbkmail_migrations (id BIGSERIAL PRIMARY KEY, name VARCHAR(255) NOT NULL UNIQUE, applied_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP)",
+		exists: "SELECT table_name AS name FROM information_schema.tables WHERE table_schema = current_schema() AND table_name = 'lbkmail_migrations'",
 	},
 	mysql: {
-		table: "mailflare_migrations",
-		create: "CREATE TABLE IF NOT EXISTS mailflare_migrations (id BIGINT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(191) NOT NULL UNIQUE, applied_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP)",
-		exists: "SELECT table_name AS name FROM information_schema.tables WHERE table_schema = database() AND table_name = 'mailflare_migrations'",
+		table: "lbkmail_migrations",
+		create: "CREATE TABLE IF NOT EXISTS lbkmail_migrations (id BIGINT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(191) NOT NULL UNIQUE, applied_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP)",
+		exists: "SELECT table_name AS name FROM information_schema.tables WHERE table_schema = database() AND table_name = 'lbkmail_migrations'",
 	},
 };
 
@@ -63,7 +63,7 @@ export async function applyPendingMigrations(db: D1Database): Promise<MigrationR
 	const { table, create } = MIGRATION_TABLES[dialect];
 	const initial = await getMigrationStatus(db);
 	if (initial.unknown.length > 0) {
-		throw new Error("The database contains migrations that are not part of this Mailflare release.");
+		throw new Error("The database contains migrations that are not part of this LBK Mail release.");
 	}
 
 	await db.prepare(create).run();

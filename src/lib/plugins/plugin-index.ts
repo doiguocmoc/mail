@@ -11,7 +11,7 @@ export const PLUGIN_INDEX_URL = `https://raw.githubusercontent.com/${PLUGIN_ORGA
 /** Null when the list cannot be read; the caller then asks each plugin's repository. */
 export async function fetchPluginIndex(fetcher: typeof fetch = fetch): Promise<Map<string, PluginIndexEntry> | null> {
 	try {
-		const response = await fetcher(PLUGIN_INDEX_URL, { signal: AbortSignal.timeout(8000), headers: { Accept: "application/json", "User-Agent": "mailflare" } });
+		const response = await fetcher(PLUGIN_INDEX_URL, { signal: AbortSignal.timeout(8000), headers: { Accept: "application/json", "User-Agent": "lbkmail" } });
 		return response.ok ? parsePluginIndex(await response.json()) : null;
 	} catch {
 		return null;

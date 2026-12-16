@@ -33,7 +33,7 @@ const store = (env: CloudflareEnv) => createPluginStorage(env, "$core");
 
 async function getJson<T>(url: string, fetcher: typeof fetch): Promise<T | null> {
 	try {
-		const response = await fetcher(url, { signal: AbortSignal.timeout(TIMEOUT_MS), headers: { Accept: "application/vnd.github+json", "User-Agent": "mailflare" } });
+		const response = await fetcher(url, { signal: AbortSignal.timeout(TIMEOUT_MS), headers: { Accept: "application/vnd.github+json", "User-Agent": "lbkmail" } });
 		return response.ok ? ((await response.json()) as T) : null;
 	} catch {
 		return null;
@@ -53,18 +53,18 @@ export async function fetchPluginReleases(repository: string, fetcher: typeof fe
 	if (!list) return { repository, releases: [], error: "The releases could not be read" };
 	const published = list.filter((release) => !release.draft && !release.prerelease && versionOfTag(release.tag_name)).slice(0, MAX_RELEASES);
 	const releases = await Promise.all(published.map(async (release): Promise<PluginRelease | null> => {
-		const manifest = await getJson<{ version?: string; mailflare?: { mailflare?: string; sdk?: string; requires?: unknown; app?: { href?: unknown; pages?: unknown; routes?: unknown } } }>(`${RAW}/${repository}/${release.tag_name}/package.json`, fetcher);
+		const manifest = await getJson<{ version?: string; lbkmail?: { lbkmail?: string; sdk?: string; requires?: unknown; app?: { href?: unknown; pages?: unknown; routes?: unknown } } }>(`${RAW}/${repository}/${release.tag_name}/package.json`, fetcher);
 		const version = versionOfTag(release.tag_name) as string;
 		if (!manifest || (manifest.version && manifest.version !== version)) return null;
 		let requires: Record<string, string> = {};
 		try {
-			requires = dependencyMap(manifest.mailflare?.requires);
+			requires = dependencyMap(manifest.lbkmail?.requires);
 		} catch {
 			return null;
 		}
 		const tree = await getJson<{ tree?: { path: string }[] }>(`${API}/repos/${repository}/git/trees/${encodeURIComponent(release.tag_name)}?recursive=1`, fetcher);
 		const migrations = (tree?.tree ?? []).flatMap((entry) => (/^migrations\/sqlite\/([^/]+)\.sql$/.exec(entry.path)?.[1] ? [/^migrations\/sqlite\/([^/]+)\.sql$/.exec(entry.path)?.[1] as string] : [])).sort();
-		return { version, tag: release.tag_name, notes: release.body ?? "", publishedAt: release.published_at, mailflare: manifest.mailflare?.mailflare ?? null, sdk: manifest.mailflare?.sdk ?? null, requires, ...appClaims(manifest.mailflare?.app), migrations };
+		return { version, tag: release.tag_name, notes: release.body ?? "", publishedAt: release.published_at, lbkmail: manifest.lbkmail?.lbkmail ?? null, sdk: manifest.lbkmail?.sdk ?? null, requires, ...appClaims(manifest.lbkmail?.app), migrations };
 	}));
 	return { repository, releases: releases.filter((release): release is PluginRelease => !!release), error: null };
 }
@@ -81,8 +81,8 @@ export async function readReleases(env: CloudflareEnv): Promise<ReleaseSnapshot 
  * the release's migration files, which only the repository has.
  */
 function listedReleases(entry: PluginIndexEntry, installedVersion: string): PluginReleases {
-	const { repository, version, publishedAt, notes, mailflare, sdk, requires } = entry;
-	const release = { version, tag: `v${version}`, notes, publishedAt, mailflare, sdk, requires, migrations: [] };
+	const { repository, version, publishedAt, notes, lbkmail, sdk, requires } = entry;
+	const release = { version, tag: `v${version}`, notes, publishedAt, lbkmail, sdk, requires, migrations: [] };
 	return { repository, releases: compareVersionStrings(version, installedVersion) >= 0 ? [release] : [], error: null, fromList: true };
 }
 
@@ -170,14 +170,14 @@ export async function changeReleasePin(env: CloudflareEnv, id: string, version: 
 	const target = repositoryTarget(env);
 	const organization = catalog.organization ?? PLUGIN_ORGANIZATION;
 	const edit = (current: Record<string, string | null> | null) => withPluginVersion(current, plugin, version, catalog.available, organization);
-	if ("reason" in target) return { pinned: { repo, version }, state: "manual", listFile: serializeListFile(edit(null)), detail: `${target.reason}. Add this plugin entry to mailflare.config.json by hand and redeploy.` };
+	if ("reason" in target) return { pinned: { repo, version }, state: "manual", listFile: serializeListFile(edit(null)), detail: `${target.reason}. Add this plugin entry to lbkmail.config.json by hand and redeploy.` };
 	const existing = await readListFile(target, fetcher);
 	let current: Record<string, string | null> | null = null;
 	if (existing) {
 		try {
 			current = parseListText(existing.text);
 		} catch {
-			throw new ReleaseError("mailflare.config.json in the repository is not valid; fix or delete it", 409);
+			throw new ReleaseError("lbkmail.config.json in the repository is not valid; fix or delete it", 409);
 		}
 	}
 	const text = serializeListFile(edit(current), existing?.text);

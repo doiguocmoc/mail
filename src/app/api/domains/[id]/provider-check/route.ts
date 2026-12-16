@@ -5,7 +5,7 @@ import { getDomainForUser } from "@/lib/domains/service";
 import { readProviderState } from "@/lib/domains/provider-state";
 import { findMailConnector, mailConnector } from "@/lib/mail-connectors/registry";
 import { isMailProvider } from "@/lib/mail-connectors/providers";
-import type { ConnectorCheck } from "@mailflare/plugin-sdk/mail";
+import type { ConnectorCheck } from "@lbkmail/plugin-sdk/mail";
 
 type Params = { params: Promise<{ id: string }> };
 

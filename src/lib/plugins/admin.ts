@@ -74,7 +74,7 @@ export async function setPluginEnabled(env: CloudflareEnv, actor: { userId: stri
 	const built = buildPlugins().map((candidate) => catalog.available.find((other) => other.id === candidate.id)).filter((other): other is NonNullable<typeof other> => !!other);
 	if (entry.kind !== "app" && entry.kind !== "feature") throw new PluginChangeError("Connectors cannot be turned off; they work once selected, and one that is not in use can be removed", 409);
 	if (!enabled) {
-		if (entry.required) throw new PluginChangeError(`${entry.name} is required by Mailflare`, 409);
+		if (entry.required) throw new PluginChangeError(`${entry.name} is required by LBK Mail`, 409);
 		// Providers and drivers have no switch: they just go unused while what they serve is off.
 		const dependent = built.find((other) => (other.kind === "app" || other.kind === "feature") && other.requires.includes(id) && isOn(other.id));
 		if (dependent) throw new PluginChangeError(`${dependent.name} needs this plugin; turn it off first`, 409);
@@ -113,7 +113,7 @@ const CHOICES_PER_MINUTE = 4;
  */
 export async function setPluginChoice(env: CloudflareEnv, actor: { userId: string; surface: string; keyId?: string }, id: string, choice: "install" | "remove", options: { keepData?: boolean } = {}): Promise<void> {
 	const plugin = catalog.available.find((candidate) => candidate.id === id);
-	if (!plugin) throw new PluginChangeError("Only plugins from the Mailflare catalog can be installed", 404);
+	if (!plugin) throw new PluginChangeError("Only plugins from the LBK Mail catalog can be installed", 404);
 	if (choice === "remove") {
 		// An app with data is removed only after "Remove data", or when the admin says to keep the data for a reinstall.
 		const usage = options.keepData && plugin.kind === "app" ? withoutUsage(await detectUsage(env, catalog.available), id) : await detectUsage(env, catalog.available);

@@ -55,14 +55,14 @@ export function openExecutor(config: DatabaseConfig, shared: boolean): SqlExecut
 function openPluginExecutor(config: DatabaseConfig, options: OpenOptions): SqlExecutor {
 	const connector = databaseDrivers.find((candidate) => candidate.driver === config.driver);
 	if (!connector) {
-		throw new Error(`The database connector for "${config.driver}" is not in this build. Add its plugin to "plugins" in mailflare.config.json and redeploy.`);
+		throw new Error(`The database connector for "${config.driver}" is not in this build. Add its plugin to "plugins" in lbkmail.config.json and redeploy.`);
 	}
 	if (!connector.open) throw new Error(`The database connector "${config.driver}" has no \`open\`, so it cannot run queries. Update the plugin.`);
 	const open = connector.open;
 	return lazyExecutor(config.dialect, async () => {
 		const executor = await open(options, await connector.load());
 		if (executor.dialect !== config.dialect) {
-			throw new Error(`The database driver "${config.driver}" speaks ${executor.dialect}, but the DATABASE_URL says ${config.dialect}. Fix the address, or set MAILFLARE_DB_DIALECT.`);
+			throw new Error(`The database driver "${config.driver}" speaks ${executor.dialect}, but the DATABASE_URL says ${config.dialect}. Fix the address, or set LBKMAIL_DB_DIALECT.`);
 		}
 		return executor;
 	});

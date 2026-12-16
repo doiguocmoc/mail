@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import type { MailConnector, MailHost } from "@mailflare/plugin-sdk/mail";
+import type { MailConnector, MailHost } from "@lbkmail/plugin-sdk/mail";
 import { getDb } from "@/db";
 import { appSettings, domains } from "@/db/schema";
 import { createDnsRecord, deleteDnsRecord, listDnsRecords } from "@/lib/cloudflare-dns";

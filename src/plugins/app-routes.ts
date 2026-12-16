@@ -20,7 +20,7 @@ export function appRoute(app: string, key: string, method: Method): Handler {
 	};
 }
 
-/** The folders under /api each app owns (`mailflare.app.routes` in its package.json). A handler outside them is never served. */
+/** The folders under /api each app owns (`lbkmail.app.routes` in its package.json). A handler outside them is never served. */
 const claims = Object.fromEntries(catalog.available.filter((plugin) => plugin.app).map((plugin) => [plugin.id, plugin.app?.routes ?? []]));
 const keysOf = Object.fromEntries(Object.entries(appRoutes).map(([app, handlers]) => [app, Object.keys(handlers)]));
 

@@ -1,6 +1,6 @@
 # Backup and restore
 
-Save your Mailflare records and bring them back. For administrators.
+Save your LBK Mail records and bring them back. For administrators.
 
 A backup holds database records. Mail files and attachments stay in [file storage](../deployment.md#object-storage-r2-backblaze-b2-or-aws-s3).
 

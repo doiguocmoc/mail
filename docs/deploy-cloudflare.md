@@ -1,6 +1,6 @@
-# Deploying Mailflare to Cloudflare
+# Deploying LBK Mail to Cloudflare
 
-Deploy Mailflare to Cloudflare Workers, then connect your domain. For other platforms, see [Docker](deploy-docker.md) or [Vercel](deploy-vercel.md).
+Deploy LBK Mail to Cloudflare Workers, then connect your domain. For other platforms, see [Docker](deploy-docker.md) or [Vercel](deploy-vercel.md).
 
 ## Prerequisites
 
@@ -11,7 +11,7 @@ Deploy Mailflare to Cloudflare Workers, then connect your domain. For other plat
 
 ### 1. Create `CF_TOKEN`
 
-`CF_TOKEN` is a scoped Cloudflare API token that Mailflare uses while it runs.
+`CF_TOKEN` is a scoped Cloudflare API token that LBK Mail uses while it runs.
 
 1. In Cloudflare, open **Manage Account → Account API Tokens** and create a token.
 2. In the policy, select **Specified Domains** and pick every domain you plan to connect.
@@ -38,7 +38,7 @@ Copy the token secret only. Do not add `Bearer` and do not use the token ID. The
    [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/coworkinc/mailflare)
 
 2. Choose the account that owns your domain.
-3. Set the app name to exactly `mailflare`. **Do not rename it.**
+3. Set the app name to exactly `lbkmail`. **Do not rename it.**
 4. Add `CF_TOKEN` when asked for runtime variables or secrets. It differs from the token Cloudflare uses to deploy.
 5. Start the deployment and wait for it to finish.
 
@@ -47,13 +47,13 @@ Copy the token secret only. Do not add `Bearer` and do not use the token ID. The
 To use another database than D1, first set `DATABASE_URL` (and `DATABASE_DRIVER` if it cannot be guessed) as a Worker variable or secret (see [databases](databases.md)).
 
 1. Open your Worker URL. Go to `/setup` if you are not redirected.
-2. Let Mailflare check the configuration and initialize the empty database.
+2. Let LBK Mail check the configuration and initialize the empty database.
 3. Create the first admin account.
 
 ### 4. Connect your domain
 
 1. Enter your domain.
-2. Wait while Mailflare enables Email Routing and writes the routing and sending DNS records.
+2. Wait while LBK Mail enables Email Routing and writes the routing and sending DNS records.
 3. Choose the address of your first mailbox and finish.
 4. Send a test message to the new address and check the inbox.
 
@@ -65,7 +65,7 @@ Open **Admin → Domains → New domain**, enter the hostname and choose the rec
 
 | Service | What happens |
 | --- | --- |
-| Cloudflare | Mailflare configures Email Routing and Email Sending |
+| Cloudflare | LBK Mail configures Email Routing and Email Sending |
 | Resend or Amazon SES | Add the credentials, then run setup on the domain page ([providers](providers.md)) |
 
 Every domain still needs `CF_TOKEN`, because Cloudflare manages its DNS. For Resend or SES **receiving**, first set `APP_URL` to the app's public HTTPS address.
@@ -82,16 +82,16 @@ Paste the prompt below into an agent with terminal access. Give it your account 
 See Cloudflare's [token permissions](https://developers.cloudflare.com/fundamentals/api/reference/permissions/) and [Workers roles](https://developers.cloudflare.com/workers/authorization/workers/).
 
 ```text
-Install Mailflare from https://github.com/coworkinc/mailflare in my Cloudflare account.
+Install LBK Mail from https://github.com/coworkinc/mailflare in my Cloudflare account.
 Ask me for my Cloudflare account ID, a scoped deployment API token, and a separate
 runtime CF_TOKEN through a secret input. Never print, commit, or place either token
 in a command argument or a tracked file. Use the deployment token only for Wrangler
 authentication (CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID).
 
 Read README.md, docs/deploy-cloudflare.md, and wrangler.jsonc first. Keep the Worker name
-exactly mailflare. In the selected account, create or reuse the D1 database
-mailflare, R2 bucket mailflare-raw, and Queues mailflare-inbound,
-mailflare-outbound, and mailflare-agent. Set the D1 database_id in the local
+exactly lbkmail. In the selected account, create or reuse the D1 database
+lbkmail, R2 bucket lbkmail-raw, and Queues lbkmail-inbound,
+lbkmail-outbound, and lbkmail-agent. Set the D1 database_id in the local
 Wrangler config without committing that account-specific ID. Install dependencies,
 run npm run deploy, and set the runtime CF_TOKEN as a Worker secret. Do not run
 remote D1 migrations manually; the /setup flow initializes the database.
@@ -131,18 +131,18 @@ Keep the same keys across deployments, or existing browser subscriptions stop wo
 
 ## Database backups
 
-Mailflare exports database records as JSON into the storage bucket. Choose the schedule under **Admin → Backups**. A cron trigger runs daily at 02:00 UTC. You can also start a backup there by hand.
+LBK Mail exports database records as JSON into the storage bucket. Choose the schedule under **Admin → Backups**. A cron trigger runs daily at 02:00 UTC. You can also start a backup there by hand.
 
 - Redeploy with `npm run deploy` when the cron trigger is added or changed.
 - Upgrading an old installation? After the cron trigger works, you can remove the old Workflow. This deletes its run history, not your backup files or backup list.
 
   ```bash
-  npx wrangler workflows delete mailflare-database-backup
+  npx wrangler workflows delete lbkmail-database-backup
   ```
 
 ## Email assistant and MCP
 
-The assistant uses the Workers AI `AI` binding and the `mailflare-agent` queue.
+The assistant uses the Workers AI `AI` binding and the `lbkmail-agent` queue.
 
 1. Create the queue in your account before deploying a configuration that declares it.
 2. On an existing database, apply pending migrations (needs `0032_add_agentic_mail.sql`).
@@ -150,7 +150,7 @@ The assistant uses the Workers AI `AI` binding and the `mailflare-agent` queue.
 
 Auto-drafting is a separate opt-in. It skips spam, automated mail and mailboxes with out-of-office replies on. The reviewer must open each draft and confirm it before it is sent. The five-minute cron recovers pending drafts.
 
-External AI tools connect to `https://<your-mailflare-origin>/mcp`, and outside MCP servers need `MCP_ENCRYPTION_KEY`. See [Email assistant and MCP](email-assistant-and-mcp.md).
+External AI tools connect to `https://<your-lbk-mail-origin>/mcp`, and outside MCP servers need `MCP_ENCRYPTION_KEY`. See [Email assistant and MCP](email-assistant-and-mcp.md).
 
 ## Related
 

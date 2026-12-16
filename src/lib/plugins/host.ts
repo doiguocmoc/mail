@@ -1,7 +1,7 @@
 import { isNewerVersion } from "./releases-utils";
 import { getDb } from "@/db";
 import { listAccessibleMailboxes } from "@/lib/mailboxes/access";
-import type { DecorateListEvent, HookName, PluginDefinition } from "@mailflare/plugin-sdk";
+import type { DecorateListEvent, HookName, PluginDefinition } from "@lbkmail/plugin-sdk";
 import { plugins } from "@/plugins/generated";
 import { pluginsForHook, runHook, type HookRunOptions } from "./bus-utils";
 import { pluginContext } from "./context";

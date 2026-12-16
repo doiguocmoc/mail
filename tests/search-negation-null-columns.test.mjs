@@ -6,9 +6,9 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { build } from "esbuild";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const directory = mkdtempSync(join(root, "node_modules", "mailflare-search-negation-"));
+const directory = mkdtempSync(join(root, "node_modules", "lbkmail-search-negation-"));
 after(() => rmSync(directory, { recursive: true, force: true }));
-process.env.MAILFLARE_DB_DIALECT = "postgres";
+process.env.LBKMAIL_DB_DIALECT = "postgres";
 await build({
 	stdin: {
 		contents: `

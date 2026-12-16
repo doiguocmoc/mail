@@ -5,7 +5,7 @@ import { getEmailAddress } from "@/lib/email/address";
 import { resolveInboundAddress } from "@/lib/email/routing";
 import { getLicenseEntitlements } from "@/lib/licenses/service";
 
-export const MAILFLARE_FORWARDED_HEADER = "X-Mailflare-Forwarded";
+export const LBKMAIL_FORWARDED_HEADER = "X-LBKMAIL-Forwarded";
 
 /** Server-only secrets the loop-guard marker can be keyed with, in order of preference. */
 function markerSecret(env: CloudflareEnv): string | null {
@@ -13,7 +13,7 @@ function markerSecret(env: CloudflareEnv): string | null {
 }
 
 async function markerMac(secret: string, message: string): Promise<string> {
-	const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(`mailflare-forwarded\n${secret}`), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+	const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(`lbkmail-forwarded\n${secret}`), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
 	const mac = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(message));
 	return Array.from(new Uint8Array(mac), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }

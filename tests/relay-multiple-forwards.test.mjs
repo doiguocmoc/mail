@@ -7,14 +7,14 @@ import { build } from "esbuild";
 import relay from "../deploy/cloudflare-email-relay/src/index.ts";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const directory = mkdtempSync(join(root, "node_modules", "mailflare-relay-forwards-"));
+const directory = mkdtempSync(join(root, "node_modules", "lbkmail-relay-forwards-"));
 after(() => rmSync(directory, { recursive: true, force: true }));
 
 // Intake asks for two forwards, like a keep-copy forward rule followed by account forwarding.
 const mocks = {
 	"@/lib/cloudflare": `export function getEnv() { return { INBOUND_WEBHOOK_SECRET: "secret" }; }`,
 	"@/lib/email/intake": `export async function intakeIncomingMail(env, input, actions) {
-		const marker = { "X-Mailflare-Forwarded": "v1.marker" };
+		const marker = { "X-LBKMAIL-Forwarded": "v1.marker" };
 		await actions.forward("team@elsewhere.test", marker);
 		await actions.forward("archive@elsewhere.test", marker);
 		return { action: "store", rawR2Key: "k", forwardedTo: "team@elsewhere.test" };
@@ -43,7 +43,7 @@ await build({
 });
 const { POST } = await import(pathToFileURL(join(directory, "route.mjs")).href);
 
-const env = { MAILFLARE_URL: "https://mail.example.com", INBOUND_WEBHOOK_SECRET: "secret" };
+const env = { LBKMAIL_URL: "https://mail.example.com", INBOUND_WEBHOOK_SECRET: "secret" };
 
 function message() {
 	const forwarded = [];
@@ -55,21 +55,21 @@ function message() {
 		raw: new Response("Subject: hi\r\n\r\nbody\r\n").body,
 		headers: new Headers({ subject: "hi" }),
 		setReject: () => assert.fail("relay rejected the message"),
-		forward: async (to, headers) => { forwarded.push([to, headers.get("x-mailflare-forwarded")]); },
+		forward: async (to, headers) => { forwarded.push([to, headers.get("x-lbkmail-forwarded")]); },
 	};
 }
 
 test("/api/inbound lists every forward intake asked for", async () => {
 	const response = await POST(new Request("https://mail.example.com/api/inbound", {
 		method: "POST",
-		headers: { "X-Mailflare-From": "sender@example.org", "X-Mailflare-To": "me@one.test", "X-Mailflare-Signature": "s" },
+		headers: { "X-LBKMAIL-From": "sender@example.org", "X-LBKMAIL-To": "me@one.test", "X-LBKMAIL-Signature": "s" },
 		body: "Subject: hi\r\n\r\nbody\r\n",
 	}));
 	const decision = await response.json();
 	assert.deepEqual(decision.forwardToAll, ["team@elsewhere.test", "archive@elsewhere.test"]);
 	// Relays deployed before forwardToAll keep getting the same forwardTo as before.
 	assert.equal(decision.forwardTo, "archive@elsewhere.test");
-	assert.deepEqual(decision.forwardHeaders, { "X-Mailflare-Forwarded": "v1.marker" });
+	assert.deepEqual(decision.forwardHeaders, { "X-LBKMAIL-Forwarded": "v1.marker" });
 });
 
 test("the relay forwards to every destination, and one failure does not stop the next", async (t) => {
@@ -78,7 +78,7 @@ test("the relay forwards to every destination, and one failure does not stop the
 		action: "store",
 		forwardTo: "archive@elsewhere.test",
 		forwardToAll: ["team@elsewhere.test", "archive@elsewhere.test"],
-		forwardHeaders: { "X-Mailflare-Forwarded": "v1.marker" },
+		forwardHeaders: { "X-LBKMAIL-Forwarded": "v1.marker" },
 	}));
 	const msg = message();
 	const forward = msg.forward;

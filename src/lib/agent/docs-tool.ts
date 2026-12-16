@@ -8,7 +8,7 @@ const sections = docsSections(bundle.pages);
 export function docsTools() {
 	return {
 		search_docs: {
-			description: "Search the Mailflare documentation. Call it for any question about how to use the app, where a setting is, what a feature does, or how to set up or fix Mailflare. Returns the best matching sections, or one whole page when page is set.",
+			description: "Search the LBK Mail documentation. Call it for any question about how to use the app, where a setting is, what a feature does, or how to set up or fix LBK Mail. Returns the best matching sections, or one whole page when page is set.",
 			inputSchema: z.object({
 				query: z.string().min(1).max(200).describe("English keywords, whatever language the user writes in, such as \"add passkey\" or \"share inbox\"."),
 				page: z.string().max(80).optional().describe("A page name returned by an earlier search, to read that whole page."),

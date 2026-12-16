@@ -104,7 +104,7 @@ export async function pickSystemSender(
 	const canSend = (row: DomainSendingState) => canDomainSend(env, row);
 	const usable = rows.filter(canSend);
 	const chosen = usable.find((row) => row.role === "admin") ?? usable[0];
-	if (chosen) return { address: `${chosen.localPart}@${chosen.hostname}`, name: chosen.displayName ?? "Mailflare" };
+	if (chosen) return { address: `${chosen.localPart}@${chosen.hostname}`, name: chosen.displayName ?? "LBK Mail" };
 
 	// No enabled mailbox on a sending domain: system mail does not need one, so
 	// send from no-reply@ on any domain whose provider can send.
@@ -117,5 +117,5 @@ export async function pickSystemSender(
 		))
 		.limit(50);
 	const domain = sendingDomains.find(canSend);
-	return domain ? { address: `no-reply@${domain.hostname}`, name: "Mailflare" } : null;
+	return domain ? { address: `no-reply@${domain.hostname}`, name: "LBK Mail" } : null;
 }

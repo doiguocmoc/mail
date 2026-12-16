@@ -3,7 +3,7 @@ import type { PluginCatalog } from "./list-types";
 
 const catalog = catalogJson as unknown as PluginCatalog;
 
-/** Tables that belong to an app (its `mailflare.tables`), whether or not the app is in this build or its tables still exist. Pure: safe in the browser. */
+/** Tables that belong to an app (its `lbkmail.tables`), whether or not the app is in this build or its tables still exist. Pure: safe in the browser. */
 export function appOwnedTables(): Set<string> {
 	return new Set(catalog.available.flatMap((plugin) => plugin.tables ?? []));
 }

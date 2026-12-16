@@ -33,7 +33,7 @@ try {
 	const result = spawnSync(process.execPath, [next, "build"], {
 		cwd: root,
 		stdio: "inherit",
-		env: { ...process.env, MAILFLARE_RUNTIME: "vercel" },
+		env: { ...process.env, LBKMAIL_RUNTIME: "vercel" },
 	});
 	status = result.status ?? 1;
 } finally {

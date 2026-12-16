@@ -9,7 +9,7 @@ them privately on GitHub instead: open the **Security** tab and choose
 
 Include as much of this as you can:
 
-* the Mailflare version (from `package.json`) or the commit you tested
+* the LBK Mail version (from `package.json`) or the commit you tested
 * how it is deployed: Cloudflare Workers, Node.js or Docker
 * steps to reproduce, or a proof of concept
 * what an attacker can do with it, and what they need first (a mailbox account, an API
@@ -20,10 +20,10 @@ be published with credit to you, unless you'd rather stay anonymous.
 
 ## Supported versions
 
-Mailflare is self-hosted and released from `main`. Security fixes only go into the latest
-version, so keep your installation up to date with **Update Mailflare** in the admin
+LBK Mail is self-hosted and released from `main`. Security fixes only go into the latest
+version, so keep your installation up to date with **Update LBK Mail** in the admin
 dashboard or by redeploying. See
-[Updating Mailflare](https://github.com/coworkinc/mailflare/blob/main/docs/deployment.md#updating-mailflare).
+[Updating LBK Mail](https://github.com/coworkinc/mailflare/blob/main/docs/deployment.md#updating-lbkmail).
 
 ## Scope
 

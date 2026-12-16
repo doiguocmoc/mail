@@ -4,7 +4,7 @@
 INSERT IGNORE INTO backup_settings (id, enabled, schedule_type, retention_enabled, retention_days, updated_at)
 VALUES ('default', false, 'daily', false, 30, unix_timestamp());--> statement-breakpoint
 INSERT IGNORE INTO app_settings (id, app_name, updated_at)
-VALUES ('default', 'Mailflare', unix_timestamp());--> statement-breakpoint
+VALUES ('default', 'LBK Mail', unix_timestamp());--> statement-breakpoint
 INSERT IGNORE INTO jmap_change_floor (id, seq) VALUES (1, 0);--> statement-breakpoint
 CREATE TRIGGER messages_trashed_at_bi BEFORE INSERT ON messages FOR EACH ROW
 BEGIN

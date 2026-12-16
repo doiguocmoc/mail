@@ -37,7 +37,7 @@ async function main() {
 	installPublicFetch();
 	const runtime = createNodeRuntime();
 	const { env } = runtime;
-	globalThis.__mailflareNodeEnv = env;
+	globalThis.__lbkmailNodeEnv = env;
 
 	const migrated = runtime.database
 		? [
@@ -91,8 +91,8 @@ async function main() {
 		const clientIp = (trustProxy ? hops.at(-1) : undefined) ?? request.socket.remoteAddress;
 		delete request.headers["cf-connecting-ip"];
 		delete request.headers["x-forwarded-for"];
-		delete request.headers["x-mailflare-client-ip"];
-		if (clientIp) request.headers["x-mailflare-client-ip"] = clientIp;
+		delete request.headers["x-lbkmail-client-ip"];
+		if (clientIp) request.headers["x-lbkmail-client-ip"] = clientIp;
 		const parsedUrl = parse(request.url ?? "/", true);
 		// CalDAV/CardDAV: PROPFIND and REPORT cannot be Next route handlers, so they are served before Next.
 		if (isDavPath(parsedUrl.pathname ?? "")) return void serveFetch(handleDavRequest, request, response, env);
@@ -135,7 +135,7 @@ async function main() {
 	});
 
 	server.listen(port, host, () => {
-		console.log(`Mailflare listening on http://${host}:${port} (data in ${runtime.dataDir})`);
+		console.log(`LBK Mail listening on http://${host}:${port} (data in ${runtime.dataDir})`);
 	});
 
 	const smtpPort = Number(process.env.SMTP_INBOUND_PORT ?? 25);
@@ -163,6 +163,6 @@ async function main() {
 }
 
 main().catch((error) => {
-	console.error("Mailflare failed to start", error);
+	console.error("LBK Mail failed to start", error);
 	process.exit(1);
 });

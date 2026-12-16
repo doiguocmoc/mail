@@ -5,7 +5,7 @@
  */
 export type DatabaseDialect = "sqlite" | "postgres" | "mysql";
 
-/** The drivers that ship with Mailflare, each with an executor in `src/db/drivers`. */
+/** The drivers that ship with LBK Mail, each with an executor in `src/db/drivers`. */
 export type BuiltinDatabaseDriver =
 	| "d1"
 	| "libsql"
@@ -21,7 +21,7 @@ export type BuiltinDatabaseDriver =
 /**
  * A driver name: one of the built-in ones, or the `driver` of a database connector plugin in the build (it brings its
  * own executor). A plugin driver speaks the dialect of its `DATABASE_URL` (a `postgres://` address is PostgreSQL,
- * `mysql://` MySQL, `libsql://` or `file:` SQLite), or `MAILFLARE_DB_DIALECT` when there is no address (Hyperdrive).
+ * `mysql://` MySQL, `libsql://` or `file:` SQLite), or `LBKMAIL_DB_DIALECT` when there is no address (Hyperdrive).
  */
 export type DatabaseDriver = BuiltinDatabaseDriver | (string & {});
 
@@ -29,7 +29,7 @@ export type DatabaseDriver = BuiltinDatabaseDriver | (string & {});
 export class DatabaseDialectError extends Error {
 	readonly driver: string;
 	constructor(driver: string) {
-		super(`Cannot tell which kind of database the driver "${driver}" uses. Use a DATABASE_URL that starts with postgres://, mysql:// or libsql://, or set MAILFLARE_DB_DIALECT to sqlite, postgres or mysql.`);
+		super(`Cannot tell which kind of database the driver "${driver}" uses. Use a DATABASE_URL that starts with postgres://, mysql:// or libsql://, or set LBKMAIL_DB_DIALECT to sqlite, postgres or mysql.`);
 		this.driver = driver;
 	}
 }
@@ -135,7 +135,7 @@ export function resolveDatabaseConfig(env: EnvLike, hyperdriveUrl?: string): Dat
 		if (!driver) {
 			// Not one of ours: a database connector plugin. Whether it is in this build is checked when it is first used.
 			if (!/^[a-z][a-z0-9-]{1,40}$/.test(driverName)) throw new Error(`Unsupported DATABASE_DRIVER "${driverName}". Supported: ${Object.keys(DRIVER_ALIASES).join(", ")}, or the driver of a database plugin.`);
-			return { dialect: pluginDialect(driverName, url, text(env, "MAILFLARE_DB_DIALECT")), driver: driverName, url, authToken: text(env, "DATABASE_AUTH_TOKEN") };
+			return { dialect: pluginDialect(driverName, url, text(env, "LBKMAIL_DB_DIALECT")), driver: driverName, url, authToken: text(env, "DATABASE_AUTH_TOKEN") };
 		}
 	} else {
 		driver = inferDriver(url);
@@ -143,7 +143,7 @@ export function resolveDatabaseConfig(env: EnvLike, hyperdriveUrl?: string): Dat
 	return { dialect: DRIVER_DIALECT[driver as BuiltinDatabaseDriver], driver, url, authToken: text(env, "DATABASE_AUTH_TOKEN") };
 }
 
-/** The dialect of a plugin driver: the one forced by `MAILFLARE_DB_DIALECT`, else the one the address says. */
+/** The dialect of a plugin driver: the one forced by `LBKMAIL_DB_DIALECT`, else the one the address says. */
 function pluginDialect(driver: string, url: string, forced: string | undefined): DatabaseDialect {
 	if (forced === "sqlite" || forced === "postgres" || forced === "mysql") return forced;
 	try {
@@ -155,13 +155,13 @@ function pluginDialect(driver: string, url: string, forced: string | undefined):
 
 /**
  * The dialect the schema module builds its tables for. Read from `process.env` at import time
- * (Workers populate it from vars and secrets), with `MAILFLARE_DB_DIALECT` to force one for tooling.
+ * (Workers populate it from vars and secrets), with `LBKMAIL_DB_DIALECT` to force one for tooling.
  */
 export function schemaDialect(): DatabaseDialect {
 	const env = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env;
-	const forced = text(env, "MAILFLARE_DB_DIALECT");
+	const forced = text(env, "LBKMAIL_DB_DIALECT");
 	if (forced === "sqlite" || forced === "postgres" || forced === "mysql") return forced;
-	if (forced) throw new Error(`MAILFLARE_DB_DIALECT must be sqlite, postgres or mysql, got "${forced}".`);
+	if (forced) throw new Error(`LBKMAIL_DB_DIALECT must be sqlite, postgres or mysql, got "${forced}".`);
 	const named = text(env, "DATABASE_DRIVER")?.toLowerCase();
 	// A driver without a URL is the Hyperdrive case: the connection string only exists at request time.
 	if (named && !text(env, "DATABASE_URL") && DRIVER_ALIASES[named]) return DRIVER_DIALECT[DRIVER_ALIASES[named]];

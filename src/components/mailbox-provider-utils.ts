@@ -5,7 +5,7 @@ import type { MailboxOptionsCache } from "./mailbox-provider-types";
 
 const mailboxOptions = new Map<string, MailboxOptionsCache>();
 export const SELECTED_MAILBOX_STORAGE_KEY = "selected-mailbox-id";
-export const MAILBOX_OPTIONS_CHANGED_EVENT = "mailflare:mailbox-options-changed";
+export const MAILBOX_OPTIONS_CHANGED_EVENT = "lbkmail:mailbox-options-changed";
 
 /**
  * The primary mailbox is the one at the account address; it is the only mailbox

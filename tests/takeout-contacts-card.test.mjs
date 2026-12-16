@@ -7,7 +7,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { build } from "esbuild";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const dir = mkdtempSync(join(tmpdir(), "mailflare-contacts-card-"));
+const dir = mkdtempSync(join(tmpdir(), "lbkmail-contacts-card-"));
 after(() => rmSync(dir, { recursive: true, force: true }));
 await build({
 	entryPoints: { c: join(root, "src/components/settings/takeout-contacts-card-utils.ts") },

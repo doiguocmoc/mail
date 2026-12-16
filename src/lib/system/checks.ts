@@ -1,6 +1,6 @@
 import { isEmailAppOn } from "@/lib/apps/mail-app";
 import { listCleanupFailures } from "@/lib/apps/registers";
-import type { SetupCheckResult } from "@mailflare/plugin-sdk";
+import type { SetupCheckResult } from "@lbkmail/plugin-sdk";
 import { ne } from "drizzle-orm";
 import { getDb } from "@/db";
 import { createMailHost } from "@/lib/mail-connectors/host";
@@ -36,7 +36,7 @@ async function systemChecks(env: CloudflareEnv): Promise<CheckRow[]> {
 	add("system-mail", "System mail sender", "system", async () => {
 		if (await pickConfiguredSystemSender(env)) return ok("Reset mail is sent from SYSTEM_EMAIL_FROM (or a per-provider variable)");
 		if (await pickSystemSender(env)) {
-			return { status: "warning", message: "No sender is configured, so Mailflare guesses one (the first administrator's mailbox, else no-reply@)", fix: "Set SYSTEM_EMAIL_FROM to an address on a domain that sends, for example no-reply@example.com." };
+			return { status: "warning", message: "No sender is configured, so LBK Mail guesses one (the first administrator's mailbox, else no-reply@)", fix: "Set SYSTEM_EMAIL_FROM to an address on a domain that sends, for example no-reply@example.com." };
 		}
 		const emailOff = !(await isEmailAppOn(env));
 		return { status: "missing", message: emailOff ? "The Email app is off and SYSTEM_EMAIL_FROM is not set (or its domain cannot send), so password reset emails are not delivered" : "Nothing can send system mail, so password reset emails are not delivered", fix: emailOff ? "Set SYSTEM_EMAIL_FROM to an address on a domain that sends. With the Email app off there are no mailboxes to send from. Until then an administrator resets passwords by hand." : "Turn on sending for a domain, then set SYSTEM_EMAIL_FROM. Until then an administrator resets passwords by hand." };
@@ -53,7 +53,7 @@ async function systemChecks(env: CloudflareEnv): Promise<CheckRow[]> {
 		const built = new Set(catalog.included);
 		const clashes = catalog.available.filter((plugin) => plugin.app && !built.has(plugin.id)).flatMap((plugin) => addressProblems(plugin, taken).map((problem) => `${plugin.name}: ${problem}`));
 		if (!clashes.length) return ok("Every app has its own address");
-		return { status: "warning", message: `${clashes.length === 1 ? "An app" : "Some apps"} cannot be installed: ${clashes.join("; ")}`, fix: "The app that is already installed keeps the address. Change the address in the new app's package.json (mailflare.app) and release it again, or remove the app that uses it." };
+		return { status: "warning", message: `${clashes.length === 1 ? "An app" : "Some apps"} cannot be installed: ${clashes.join("; ")}`, fix: "The app that is already installed keeps the address. Change the address in the new app's package.json (lbkmail.app) and release it again, or remove the app that uses it." };
 	});
 	add("email-domain-sends", "A domain can send", "app-email", async () => {
 		const sending = await getDb(env).select({ id: domains.id }).from(domains).where(ne(domains.sendingProvider, "none")).limit(1);

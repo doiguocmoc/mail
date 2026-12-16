@@ -1,4 +1,4 @@
-export const APPLE_PROFILE_FILE_NAME = "mailflare-calendar-contacts.mobileconfig";
+export const APPLE_PROFILE_FILE_NAME = "lbkmail-calendar-contacts.mobileconfig";
 
 export type AppleProfileInput = {
 	/** `https://host` or `https://host:port`; iOS and macOS only take these accounts over TLS. */
@@ -35,7 +35,7 @@ export function buildAppleProfile({ origin, userId, username, password, calendar
 		...[
 			["PayloadType", `<string>${type}</string>`],
 			["PayloadVersion", "<integer>1</integer>"],
-			["PayloadIdentifier", `<string>com.mailflare.dav.${prefix.toLowerCase()}.${host}.${escapeXml(userId)}</string>`],
+			["PayloadIdentifier", `<string>com.lbkmail.dav.${prefix.toLowerCase()}.${host}.${escapeXml(userId)}</string>`],
 			["PayloadUUID", `<string>${uuid()}</string>`],
 			["PayloadDisplayName", `<string>${title}</string>`],
 			[`${prefix}AccountDescription`, `<string>${title}</string>`],
@@ -55,11 +55,11 @@ export function buildAppleProfile({ origin, userId, username, password, calendar
 		"<dict>",
 		"\t<key>PayloadContent</key>",
 		"\t<array>",
-		...(calendar ? [account("CalDAV", "com.apple.caldav.account", "Mailflare Calendar")] : []),
-		...(contacts ? [account("CardDAV", "com.apple.carddav.account", "Mailflare Contacts")] : []),
+		...(calendar ? [account("CalDAV", "com.apple.caldav.account", "LBK Mail Calendar")] : []),
+		...(contacts ? [account("CardDAV", "com.apple.carddav.account", "LBK Mail Contacts")] : []),
 		"\t</array>",
-		"\t<key>PayloadDisplayName</key>\n\t<string>Mailflare calendar and contacts</string>",
-		`\t<key>PayloadIdentifier</key>\n\t<string>com.mailflare.dav.${host}.${escapeXml(userId)}</string>`,
+		"\t<key>PayloadDisplayName</key>\n\t<string>LBK Mail calendar and contacts</string>",
+		`\t<key>PayloadIdentifier</key>\n\t<string>com.lbkmail.dav.${host}.${escapeXml(userId)}</string>`,
 		"\t<key>PayloadType</key>\n\t<string>Configuration</string>",
 		`\t<key>PayloadUUID</key>\n\t<string>${uuid()}</string>`,
 		"\t<key>PayloadVersion</key>\n\t<integer>1</integer>",

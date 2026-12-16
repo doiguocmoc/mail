@@ -53,7 +53,7 @@ test("every route group layout that renders a NavItem sidebar mounts MailSearchP
 	assert.ok(checked >= 2, `expected the admin and dashboard layouts, checked ${checked}`);
 });
 
-const tempDirectory = mkdtempSync(join(root, "node_modules", "mailflare-mail-search-test-"));
+const tempDirectory = mkdtempSync(join(root, "node_modules", "lbkmail-mail-search-test-"));
 
 await build({
 	stdin: {

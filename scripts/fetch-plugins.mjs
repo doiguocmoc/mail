@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Downloads the default plugins and those `mailflare.config.json` lists, each at its exact version, into
+ * Downloads the default plugins and those `lbkmail.config.json` lists, each at its exact version, into
  * `packages/plugin-<id>` (gitignored). `<id>` comes from the main organization's `plugin-<id>`, `owner/name` from that
  * GitHub account. Run before the resolver. A folder there with `.git` (your own checkout) is used as it is.
  */
@@ -12,13 +12,13 @@ import { fetchPinnedPlugins, linkPlugins } from "./fetch-plugins-utils.mjs";
 import { parseListFile, pluginDownloads } from "./resolve-plugins-utils.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const listPath = join(root, "mailflare.config.json");
+const listPath = join(root, "lbkmail.config.json");
 let entries = [];
 if (existsSync(listPath)) {
 	try {
 		entries = parseListFile(readFileSync(listPath, "utf8")).entries;
 	} catch (error) {
-		console.warn(`mailflare.config.json is unreadable, downloading no plugins: ${error.message}`);
+		console.warn(`lbkmail.config.json is unreadable, downloading no plugins: ${error.message}`);
 	}
 }
 const packagesDir = join(root, "packages");
@@ -28,7 +28,7 @@ for (const directory of existsSync(packagesDir) ? readdirSync(packagesDir) : [])
 	const manifest = join(packagesDir, directory, "package.json");
 	if (!existsSync(manifest) || !existsSync(join(packagesDir, directory, ".git"))) continue;
 	const pkg = JSON.parse(readFileSync(manifest, "utf8"));
-	if (pkg.mailflare?.id) local.set(pkg.mailflare.id, pkg.version);
+	if (pkg.lbkmail?.id) local.set(pkg.lbkmail.id, pkg.version);
 }
 let pins;
 try {
@@ -43,16 +43,16 @@ try {
 } catch (error) {
 	// The source is down, or the release is not there: the build stops rather than going on without the plugin.
 	const wanted = Object.entries(pins).map(([id, pin]) => `${id} ${pin.version} (${pin.repo})`).join(", ");
-	console.error(`Could not download the plugins mailflare.config.json lists: ${wanted}. ${error.message.split("\n")[0]}`);
+	console.error(`Could not download the plugins lbkmail.config.json lists: ${wanted}. ${error.message.split("\n")[0]}`);
 	process.exit(1);
 }
 for (const [what, ids] of Object.entries(changed)) if (ids.length) console.log(`Plugins ${what}: ${ids.join(", ")}`);
-// Plugins' npm dependencies: the default ones are in Mailflare's own package.json, so `npm ci` installed them; anything
+// Plugins' npm dependencies: the default ones are in LBK Mail's own package.json, so `npm ci` installed them; anything
 // else is installed here. `--no-save` keeps package.json and the lock file.
 const missing = Object.keys(pins).flatMap((id) => {
 	const manifest = join(packagesDir, `plugin-${id}`, "package.json");
 	if (!existsSync(manifest)) return [];
-	return Object.entries(JSON.parse(readFileSync(manifest, "utf8")).dependencies ?? {}).filter(([name]) => !name.startsWith("@mailflare/") && !existsSync(join(root, "node_modules", name))).map(([name, range]) => `${name}@${range}`);
+	return Object.entries(JSON.parse(readFileSync(manifest, "utf8")).dependencies ?? {}).filter(([name]) => !name.startsWith("@lbkmail/") && !existsSync(join(root, "node_modules", name))).map(([name, range]) => `${name}@${range}`);
 });
 if (missing.length) {
 	console.log(`Installing what the downloaded plugins need: ${missing.join(", ")}`);

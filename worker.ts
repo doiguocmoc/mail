@@ -62,9 +62,9 @@ export default {
 
 			const { user, sessionId } = auth;
 			const hub = env.REALTIME.getByName(user.id);
-			const hubRequest = new Request("https://mailflare-realtime/connect", request);
-			hubRequest.headers.set("X-Mailflare-Realtime-User", user.id);
-			hubRequest.headers.set("X-Mailflare-Realtime-Session", sessionId);
+			const hubRequest = new Request("https://lbkmail-realtime/connect", request);
+			hubRequest.headers.set("X-LBKMAIL-Realtime-User", user.id);
+			hubRequest.headers.set("X-LBKMAIL-Realtime-Session", sessionId);
 			return hub.fetch(hubRequest);
 		}
 

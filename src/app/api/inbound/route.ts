@@ -25,7 +25,7 @@ export async function POST(request: Request) {
 	if (!secret) return NextResponse.json({ error: "INBOUND_WEBHOOK_SECRET is not configured" }, { status: 503 });
 
 	// Unsigned requests are refused before the body is read; the body is then read with a hard cap.
-	if (!request.headers.get("x-mailflare-signature")) return NextResponse.json({ error: "Invalid signature" }, { status: 401 });
+	if (!request.headers.get("x-lbkmail-signature")) return NextResponse.json({ error: "Invalid signature" }, { status: 401 });
 	// A Vercel function cannot receive a large body, so the relay puts such a message in storage first.
 	const uploadKey = directUploadsEnabled(env) ? request.headers.get(UPLOAD_KEY_HEADER) : null;
 	let raw: ArrayBuffer;
@@ -37,11 +37,11 @@ export async function POST(request: Request) {
 		if (error instanceof RequestBodyTooLargeError) return NextResponse.json({ error: "Message exceeds the 25 MiB receiving limit" }, { status: 413 });
 		throw error;
 	}
-	const from = request.headers.get("x-mailflare-from") ?? "";
-	const to = request.headers.get("x-mailflare-to") ?? "";
-	const signature = request.headers.get("x-mailflare-signature") ?? "";
-	const headerMap = request.headers.get("x-mailflare-headers") ?? "{}";
-	const timestamp = request.headers.get("x-mailflare-timestamp");
+	const from = request.headers.get("x-lbkmail-from") ?? "";
+	const to = request.headers.get("x-lbkmail-to") ?? "";
+	const signature = request.headers.get("x-lbkmail-signature") ?? "";
+	const headerMap = request.headers.get("x-lbkmail-headers") ?? "{}";
+	const timestamp = request.headers.get("x-lbkmail-timestamp");
 	// Relays that send a timestamp sign the header map too and cannot be replayed; older relays only
 	// sign the body, which stays accepted unless INBOUND_REQUIRE_SIGNED_HEADERS is set.
 	const valid = !from || !to

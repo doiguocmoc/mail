@@ -1,4 +1,4 @@
-import type { ConnectorDomain, ConnectorProvider, ConnectorRouteInput, MailConnector, MailHost } from "@mailflare/plugin-sdk/mail";
+import type { ConnectorDomain, ConnectorProvider, ConnectorRouteInput, MailConnector, MailHost } from "@lbkmail/plugin-sdk/mail";
 import { mailConnectors } from "@/plugins/generated-mail";
 import { createMailHost } from "./host";
 

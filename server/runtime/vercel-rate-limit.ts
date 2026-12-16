@@ -25,7 +25,7 @@ export function openUpstashRateLimiter(config: UpstashConfig, name: string, limi
 	return {
 		async limit({ key }: { key: string }) {
 			const window = Math.floor(Date.now() / (periodSeconds * 1000));
-			const redisKey = `mailflare:rate:${name}:${window}:${key}`;
+			const redisKey = `lbkmail:rate:${name}:${window}:${key}`;
 			try {
 				const response = await fetch(`${config.url}/pipeline`, {
 					method: "POST",

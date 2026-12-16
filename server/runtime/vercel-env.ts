@@ -54,10 +54,10 @@ export function vercelConfigProblems(input: Vars): string[] {
 	const named = requestedStorage(vars);
 	if (named) {
 		// A named storage is the only one used; it must be one Vercel can serve.
-		if (named === "vercel-blob" && !readBlobCredentials(vars)) problems.push("MAILFLARE_STORAGE=vercel-blob, but no Vercel Blob store is connected (BLOB_STORE_ID or BLOB_READ_WRITE_TOKEN)");
-		else if (named === "backblaze" && !getB2Config(storageVars)) problems.push(`MAILFLARE_STORAGE=backblaze, but Backblaze B2 is not set up. ${describeB2Problem({ ...storageVars, S3_BUCKET: undefined }) ?? "Set B2_KEY_ID, B2_APPLICATION_KEY, B2_BUCKET and B2_ENDPOINT."}`);
-		else if (named === "s3" && !getS3Config(storageVars)) problems.push("MAILFLARE_STORAGE=s3, but AWS S3 is not set up. Set S3_BUCKET, S3_REGION and credentials");
-		else if (named === "r2" || named === "files") problems.push(`MAILFLARE_STORAGE=${named} is not available on Vercel`);
+		if (named === "vercel-blob" && !readBlobCredentials(vars)) problems.push("LBKMAIL_STORAGE=vercel-blob, but no Vercel Blob store is connected (BLOB_STORE_ID or BLOB_READ_WRITE_TOKEN)");
+		else if (named === "backblaze" && !getB2Config(storageVars)) problems.push(`LBKMAIL_STORAGE=backblaze, but Backblaze B2 is not set up. ${describeB2Problem({ ...storageVars, S3_BUCKET: undefined }) ?? "Set B2_KEY_ID, B2_APPLICATION_KEY, B2_BUCKET and B2_ENDPOINT."}`);
+		else if (named === "s3" && !getS3Config(storageVars)) problems.push("LBKMAIL_STORAGE=s3, but AWS S3 is not set up. Set S3_BUCKET, S3_REGION and credentials");
+		else if (named === "r2" || named === "files") problems.push(`LBKMAIL_STORAGE=${named} is not available on Vercel`);
 	} else if (!getB2Config(storageVars) && !getS3Config(storageVars)) {
 		// A half-set S3 or Backblaze bucket must not silently fall through to Blob.
 		const partial = describeB2Problem(storageVars);
@@ -82,17 +82,17 @@ export function vercelConfigProblems(input: Vars): string[] {
 export function createVercelEnv(input: Vars = process.env): CloudflareEnv {
 	const vars = withTursoVars(input);
 	const problems = vercelConfigProblems(vars);
-	if (problems.length) throw new Error(`Mailflare cannot run on Vercel yet (docs/deploy-vercel.md):\n- ${problems.join("\n- ")}`);
+	if (problems.length) throw new Error(`LBK Mail cannot run on Vercel yet (docs/deploy-vercel.md):\n- ${problems.join("\n- ")}`);
 	const appUrl = vercelAppUrl(vars)!;
 	// Vercel Queues and database counters by default; QStash and Upstash when their variables are set.
 	const qstash = readQStashConfig(vars);
 	const upstash = readUpstashConfig(vars);
-	const databaseVars = { DATABASE_URL: vars.DATABASE_URL, DATABASE_DRIVER: vars.DATABASE_DRIVER, DATABASE_AUTH_TOKEN: vars.DATABASE_AUTH_TOKEN, MAILFLARE_RUNTIME: "vercel" };
+	const databaseVars = { DATABASE_URL: vars.DATABASE_URL, DATABASE_DRIVER: vars.DATABASE_DRIVER, DATABASE_AUTH_TOKEN: vars.DATABASE_AUTH_TOKEN, LBKMAIL_RUNTIME: "vercel" };
 	const databaseEnv = databaseVars as unknown as CloudflareEnv;
 	const store: RateLimitStore = { db: () => withDatabase(databaseEnv).DB, dialect: resolveDatabaseConfig(databaseVars).dialect };
 	const rateLimit = (name: string, limit: number, period: number) =>
 		upstash ? openUpstashRateLimiter(upstash, name, limit, period) : openDatabaseRateLimiter(store, name, limit, period);
-	// The Blob store serves `BUCKET` when `MAILFLARE_STORAGE=vercel-blob`, or when nothing is named and no S3 or
+	// The Blob store serves `BUCKET` when `LBKMAIL_STORAGE=vercel-blob`, or when nothing is named and no S3 or
 	// Backblaze bucket is set (`withStorage` serves those). Another named storage (or a plugin) leaves `BUCKET` to it.
 	const named = requestedStorage(vars);
 	const storageVars = vars as Parameters<typeof getB2Config>[0];
@@ -102,7 +102,7 @@ export function createVercelEnv(input: Vars = process.env): CloudflareEnv {
 	const queue = (name: QueueName) => (qstash ? openQStashQueue(name, qstash, appUrl) : openVercelQueue(name));
 	return {
 		...vars,
-		MAILFLARE_RUNTIME: "vercel",
+		LBKMAIL_RUNTIME: "vercel",
 		APP_URL: appUrl,
 		DB: undefined,
 		BUCKET: blob,

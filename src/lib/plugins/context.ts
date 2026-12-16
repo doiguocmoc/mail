@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import type { PluginContext, PluginDefinition, PluginMessage, PluginStatement } from "@mailflare/plugin-sdk";
+import type { PluginContext, PluginDefinition, PluginMessage, PluginStatement } from "@lbkmail/plugin-sdk";
 import { getDb } from "@/db";
 import { domains, messages, users } from "@/db/schema";
 import { recordSuppression } from "@/lib/deliverability/suppression";
@@ -96,7 +96,7 @@ function factories(env: CloudflareEnv): ServiceFactories {
 		realtime: (plugin) => ({
 			notify: async (userId, event) => {
 				if (!env.REALTIME) return;
-				await env.REALTIME.getByName(userId).fetch("https://mailflare-realtime/notify", {
+				await env.REALTIME.getByName(userId).fetch("https://lbkmail-realtime/notify", {
 					method: "POST",
 					headers: { "Content-Type": "application/json" },
 					body: JSON.stringify({ type: "plugin", pluginId: plugin.id, event }),

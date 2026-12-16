@@ -38,7 +38,7 @@ export async function downloadPluginData(id: string): Promise<void> {
 	const url = URL.createObjectURL(await response.blob());
 	const link = document.createElement("a");
 	link.href = url;
-	link.download = `mailflare-${id}-data.json`;
+	link.download = `lbkmail-${id}-data.json`;
 	document.body.appendChild(link);
 	link.click();
 	link.remove();

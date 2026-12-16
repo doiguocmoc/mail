@@ -11,7 +11,7 @@ export function clearMailboxSenderOptions() {
 
 if (typeof window !== "undefined") {
 	window.addEventListener(AUTH_SESSION_CHANGED_EVENT, clearMailboxSenderOptions);
-	window.addEventListener("mailflare:mailbox-options-changed", clearMailboxSenderOptions);
+	window.addEventListener("lbkmail:mailbox-options-changed", clearMailboxSenderOptions);
 }
 
 export function fetchMailboxSenderOptions(): Promise<MailboxSenderOption[]> {

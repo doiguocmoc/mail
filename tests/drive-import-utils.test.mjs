@@ -7,7 +7,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { build } from "esbuild";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const dir = mkdtempSync(join(tmpdir(), "mailflare-drive-import-"));
+const dir = mkdtempSync(join(tmpdir(), "lbkmail-drive-import-"));
 after(() => rmSync(dir, { recursive: true, force: true }));
 await build({
 	entryPoints: { u: join(root, "src/lib/drive/import-utils.ts") },

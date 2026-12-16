@@ -983,7 +983,7 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true,
-          "default": "'Mailflare'"
+          "default": "'LBK Mail'"
         },
         "outbound_attachment_max_mb": {
           "name": "outbound_attachment_max_mb",

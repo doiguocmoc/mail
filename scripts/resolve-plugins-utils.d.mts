@@ -3,5 +3,5 @@ export function dependencyMap(value: unknown, what?: string): Record<string, str
 
 type AddressApp = { id: string; name?: string; app?: { href?: string; pages?: string[]; routes?: string[] } | null };
 type CoreAddresses = { pages: { segments: string[]; catchAll: boolean; file: string; owner?: string }[]; api: { segments: string[]; catchAll: boolean; file: string; owner?: string }[] };
-/** Why an app's addresses do not fit next to the given apps and what Mailflare serves itself; empty when they fit. */
+/** Why an app's addresses do not fit next to the given apps and what LBK Mail serves itself; empty when they fit. */
 export function appAddressProblems(candidate: AddressApp, others: AddressApp[], core: CoreAddresses): string[];

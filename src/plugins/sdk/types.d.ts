@@ -1,5 +1,5 @@
 /*
- * The whole contract between Mailflare and a plugin. Plugins import types from here, never from core,
+ * The whole contract between LBK Mail and a plugin. Plugins import types from here, never from core,
  * so a core refactor does not break them.
  */
 
@@ -160,7 +160,7 @@ export type PluginDefinition = {
 	id: string;
 	version: string;
 	/** Compatible core versions, for example ">=0.5.0 <1.0.0". */
-	mailflare: string;
+	lbkmail: string;
 	name: string;
 	description?: string;
 	requires?: string[];
@@ -215,7 +215,7 @@ export type AccountEventInput = {
 	/** `user.transferred`: the display name of the account the data came from, and who receives it. */
 	fromName?: string;
 	toUserId?: string;
-	/** The system environment. Only apps shipped with Mailflare receive it; the type is left open on purpose. */
+	/** The system environment. Only apps shipped with LBK Mail receive it; the type is left open on purpose. */
 	env: unknown;
 };
 
@@ -311,7 +311,7 @@ export type CalendarServiceV1 = {
 
 /** Quick and read only: every app's count runs when the launcher opens. Zero shows no badge. */
 export type AppBadge = (ctx: {
-	/** The system environment. Only apps shipped with Mailflare receive it; the type is left open on purpose. */
+	/** The system environment. Only apps shipped with LBK Mail receive it; the type is left open on purpose. */
 	env: unknown;
 	user: { id: string; email: string; role: string };
 }) => Promise<number>;
@@ -353,10 +353,10 @@ export type PluginRegisters = {
 export type RegisterName = keyof PluginRegisters;
 
 /**
- * A database library. The five libraries and their executors that ship with Mailflare need only `load`. A connector
+ * A database library. The five libraries and their executors that ship with LBK Mail need only `load`. A connector
  * plugin for another library also gives `open`, which turns what `load` returned into a `SqlExecutor`: the one thing a
  * driver provides (run a statement with parameters, return rows). The executor's `dialect` must be the dialect the
- * address says (`postgres://` PostgreSQL, `mysql://` MySQL, `libsql://` or `file:` SQLite) or `MAILFLARE_DB_DIALECT`.
+ * address says (`postgres://` PostgreSQL, `mysql://` MySQL, `libsql://` or `file:` SQLite) or `LBKMAIL_DB_DIALECT`.
  */
 export type DatabaseDriverConnector = {
 	driver: string;

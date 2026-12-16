@@ -1,8 +1,8 @@
-import type { IncomingMailAdapter } from "@mailflare/plugin-sdk/mail";
+import type { IncomingMailAdapter } from "@lbkmail/plugin-sdk/mail";
 import { getDb } from "@/db";
 import { recordRuleMatch, resolveInboundAddress, type RoutingDecision } from "@/lib/email/routing";
 import { matchReportAddress } from "@/lib/deliverability/report-address";
-import { forwardedMarker, MAILFLARE_FORWARDED_HEADER } from "@/lib/email/account-forwarding";
+import { forwardedMarker, LBKMAIL_FORWARDED_HEADER } from "@/lib/email/account-forwarding";
 
 /** A routing decision, or `report`: DMARC report mail, which only the report queue consumer may touch. */
 export type IncomingDecision = RoutingDecision | { action: "report" };
@@ -53,7 +53,7 @@ export async function forwardMessage(
 	destination: string,
 ): Promise<boolean> {
 	try {
-		await message.forward(destination, { [MAILFLARE_FORWARDED_HEADER]: await forwardedMarker(env, message.headers) });
+		await message.forward(destination, { [LBKMAIL_FORWARDED_HEADER]: await forwardedMarker(env, message.headers) });
 		return true;
 	} catch (error) {
 		console.error(`Forwarding failed for ${message.to} -> ${destination}`, error);

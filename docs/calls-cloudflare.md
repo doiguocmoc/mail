@@ -1,16 +1,16 @@
 # Cloudflare calls
 
-Voice and video calls for the **Calls** app, run on **Cloudflare RealtimeKit**. Guests open a page on your own Mailflare address, type a name and join. They need no account.
+Voice and video calls for the **Calls** app, run on **Cloudflare RealtimeKit**. Guests open a page on your own LBK Mail address, type a name and join. They need no account.
 
 ## Prerequisites
 
 - The **Calls** app switched on (Admin → Plugins) and the Cloudflare video plugin in your build.
-- Mailflare reachable at a secure address: set `APP_URL` to `https://…`. Browsers only allow camera and microphone on https.
+- LBK Mail reachable at a secure address: set `APP_URL` to `https://…`. Browsers only allow camera and microphone on https.
 
 ## Set up
 
 1. In the Cloudflare dashboard, create an API token with the **Realtime** (or **Realtime Admin**) permission. You can reuse `CF_TOKEN` if you add that permission to it.
-2. Set these variables on Mailflare:
+2. Set these variables on LBK Mail:
 
 | Variable | What it is |
 | --- | --- |
@@ -22,7 +22,7 @@ Voice and video calls for the **Calls** app, run on **Cloudflare RealtimeKit**. 
 | `CF_VIDEO_SECRET` | Optional. Signs join links. Set it so old links keep working if you change the API token. Falls back to the token |
 | `APP_URL` | Your public https address |
 
-3. Open **Admin → System → Calls → Settings** and choose **Cloudflare Realtime**. Under **Cloudflare app**, pick one of your RealtimeKit apps, or type a name and press **Create app** (Mailflare makes it on your Cloudflare account and uses it). Switch the app on at the top of that page. Only the primary administrator can do this, and the token needs the **Realtime Admin** (or **Realtime**) permission to list and create apps.
+3. Open **Admin → System → Calls → Settings** and choose **Cloudflare Realtime**. Under **Cloudflare app**, pick one of your RealtimeKit apps, or type a name and press **Create app** (LBK Mail makes it on your Cloudflare account and uses it). Switch the app on at the top of that page. Only the primary administrator can do this, and the token needs the **Realtime Admin** (or **Realtime**) permission to list and create apps.
 4. Back on **Admin → System**, the line "Cloudflare video (RealtimeKit)" turns green when the token, app and preset all work.
 
 ## Voice or video
@@ -48,7 +48,7 @@ Tiles fill the window, at most four in a row, and move to the next row as the wi
 ## How it works
 
 - Adding a video call to an event makes one meeting at Cloudflare and puts `https://<your address>/calls/<id>` in the invitation.
-- A guest opens it, types a name, and Mailflare asks Cloudflare for a pass for that guest. The API token never leaves your server.
+- A guest opens it, types a name, and LBK Mail asks Cloudflare for a pass for that guest. The API token never leaves your server.
 - Anyone with the link can join. The meeting id is a random value that only the invitation carries.
 
 ## Good to know

@@ -5,7 +5,7 @@
 	"buildCommand": "npm run build:vercel",
 	"functions": {
 		"src/app/api/queues/route.ts": {
-			"experimentalTriggers": [{ "type": "queue/v2beta", "topic": "mailflare", "retryAfterSeconds": 60 }]
+			"experimentalTriggers": [{ "type": "queue/v2beta", "topic": "lbkmail", "retryAfterSeconds": 60 }]
 		}
 	},
 	"crons": [

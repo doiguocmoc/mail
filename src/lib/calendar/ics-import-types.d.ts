@@ -34,7 +34,7 @@ export type ImportGroup = {
 	uid: string;
 	master: ImportEvent | null;
 	overrides: ImportEvent[];
-	/** The series had a rule Mailflare cannot store, so it is a single event on its first date. */
+	/** The series had a rule LBK Mail cannot store, so it is a single event on its first date. */
 	simplified: boolean;
 	/** A floating time or unknown TZID was read in the user's zone. */
 	guessedZone: boolean;

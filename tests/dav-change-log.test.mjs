@@ -139,7 +139,7 @@ test("a calendar object body goes away with its event, and does not write to the
 	addUser(db, "u1");
 	db.prepare("INSERT INTO dav_collections (id, user_id, kind, created_at, updated_at) VALUES ('cal:u1', 'u1', 'calendar', 1, 1)").run();
 	addEvent(db, "e1");
-	db.prepare("INSERT INTO dav_calendar_objects (id, user_id, collection_id, name, uid, body, size, created_at, updated_at) VALUES ('e1', 'u1', 'cal:u1', 'e1.ics', 'e1@mailflare', 'BEGIN:VCALENDAR', 15, 1, 1)").run();
+	db.prepare("INSERT INTO dav_calendar_objects (id, user_id, collection_id, name, uid, body, size, created_at, updated_at) VALUES ('e1', 'u1', 'cal:u1', 'e1.ics', 'e1@lbkmail', 'BEGIN:VCALENDAR', 15, 1, 1)").run();
 	db.prepare("UPDATE dav_calendar_objects SET body = 'x', rows_hash = 'h' WHERE id = 'e1'").run();
 	assert.equal(log(db).length, 1);
 	db.prepare("DELETE FROM calendar_events WHERE id = 'e1'").run();

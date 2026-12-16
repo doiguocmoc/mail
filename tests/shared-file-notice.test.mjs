@@ -7,7 +7,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { build } from "esbuild";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const outDir = mkdtempSync(join(tmpdir(), "mailflare-shared-notice-"));
+const outDir = mkdtempSync(join(tmpdir(), "lbkmail-shared-notice-"));
 after(() => rmSync(outDir, { recursive: true, force: true }));
 
 async function bundle(entry, outfile) {
@@ -28,10 +28,10 @@ const { sharedFileNotice } = await bundle("src/lib/email/shared-file-notice.ts",
 const { createTranslator } = await bundle("src/lib/i18n/utils.ts", "i18n.mjs");
 const files = [{ filename: "Q3 <report>.pdf", size: 31_400_000, url: "https://mail.example.com/api/shared-files/share_1?a=1&b=2" }];
 
-test("the shared-files notice is a download card, not a Mailflare-branded list", () => {
+test("the shared-files notice is a download card, not a LBK Mail-branded list", () => {
 	const notice = sharedFileNotice(files, 30);
 	assert.equal(notice.text, "Q3 <report>.pdf (31.4 MB): https://mail.example.com/api/shared-files/share_1?a=1&b=2");
-	assert.doesNotMatch(notice.text, /Mailflare|Files shared through|expire/);
+	assert.doesNotMatch(notice.text, /LBK Mail|Files shared through|expire/);
 	assert.match(notice.html, /^<a href="https:\/\/mail\.example\.com\/api\/shared-files\/share_1\?a=1&amp;b=2"/);
 	assert.match(notice.html, /role="presentation"/);
 	assert.match(notice.html, />PDF</);
@@ -39,10 +39,10 @@ test("the shared-files notice is a download card, not a Mailflare-branded list",
 	assert.match(notice.html, /31\.4 MB/);
 	assert.match(notice.html, />Download file</);
 	assert.equal((notice.html.match(/<a /g) ?? []).length, files.length, "one anchor per file");
-	assert.doesNotMatch(notice.html, /Mailflare|<ul|<li|<script|<style/i);
+	assert.doesNotMatch(notice.html, /LBK Mail|<ul|<li|<script|<style/i);
 });
 
-test("the card uses the Mailflare design tokens as inline hex, not per-type colours or a near-black button", () => {
+test("the card uses the LBK Mail design tokens as inline hex, not per-type colours or a near-black button", () => {
 	const { html } = sharedFileNotice(files, 30);
 	// Primary button fill (primary), neutral borders (line), accent badge (accent-tint, accent-selected, accent-strong).
 	assert.match(html, /background:#2563eb;color:#ffffff/);
@@ -70,7 +70,7 @@ test("the shared-files notice follows the sender's language", () => {
 	const de = JSON.parse(readFileSync(join(root, "public/locales/de.json"), "utf8"));
 	const notice = sharedFileNotice(files, 30, createTranslator("de", de));
 	assert.ok(notice.html.includes(`>${de["attachment.sharedDownload"]}</span>`));
-	assert.doesNotMatch(notice.text, /Mailflare|geteilte Dateien/);
+	assert.doesNotMatch(notice.text, /LBK Mail|geteilte Dateien/);
 });
 
 test("two files get two separately escaping cards", () => {
@@ -94,7 +94,7 @@ test("the sentence and expiry line appear only when enabled, with the administra
 	assert.match(on.htmlBlock, /Shared with you &lt;b&gt;\(expires in 14 days\)&lt;\/b&gt;/);
 	assert.match(on.html, /Expires in 14 days/);
 	assert.match(on.textBlock("Hi"), /^Hi\n\nShared with you/);
-	assert.match(sharedFileNotice(files, 30, undefined, { enabled: true }).intro, /^Files shared through Mailflare/);
+	assert.match(sharedFileNotice(files, 30, undefined, { enabled: true }).intro, /^Files shared through LBK Mail/);
 });
 
 test("the links style keeps a plain list and clamps the lifetime", () => {

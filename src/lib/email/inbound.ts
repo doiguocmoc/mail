@@ -44,7 +44,7 @@ import { isSilentPromotion } from "@/lib/promotions/mode-utils";
 import { loadPromotionModes, type PromotionMode } from "@/lib/promotions/settings";
 import { buildNewMessageNotification } from "@/lib/email/inbound-notification";
 import { readHeaderMap } from "@/lib/email/provider-trace";
-import { isForwardedMarkerValid, MAILFLARE_FORWARDED_HEADER } from "@/lib/email/account-forwarding";
+import { isForwardedMarkerValid, LBKMAIL_FORWARDED_HEADER } from "@/lib/email/account-forwarding";
 import { classifyInboundCategory } from "@/lib/promotions/classify";
 
 export type InboundQueueMessage = {
@@ -78,7 +78,7 @@ export async function processInboundMessage(
 	}
 	// The sender is passed so that sender-based block rules resolve the same way here as they
 	// do in the Worker email handler.
-	const marker = Object.entries(payload.headers ?? {}).find(([name]) => name.toLowerCase() === MAILFLARE_FORWARDED_HEADER.toLowerCase())?.[1];
+	const marker = Object.entries(payload.headers ?? {}).find(([name]) => name.toLowerCase() === LBKMAIL_FORWARDED_HEADER.toLowerCase())?.[1];
 	const decision = await resolveInboundAddress(db, payload.to, payload.from, { headers: payload.headers, alreadyForwarded: await isForwardedMarkerValid(env, marker, payload.headers ?? {}) });
 
 	// Nothing references the raw object on these paths, so keep it from piling up in storage.

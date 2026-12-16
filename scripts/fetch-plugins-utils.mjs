@@ -1,15 +1,16 @@
 import { execFileSync } from "node:child_process";
-import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync } from "node:fs";
+import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { parsePinnedPlugins } from "./resolve-plugins-utils.mjs";
+import { rebrandText } from "./rebrand-utils.mjs";
 
 /** Where a pinned plugin's repository is cloned from. `owner/name` is GitHub; a local path or URL is for tests and mirrors. */
-export const repositoryUrl = (repo, base = process.env.MAILFLARE_PLUGIN_REPOSITORY_BASE) => `${(base || "https://github.com").replace(/\/$/, "")}/${repo}.git`;
+export const repositoryUrl = (repo, base = process.env.LBKMAIL_PLUGIN_REPOSITORY_BASE) => `${(base || "https://github.com").replace(/\/$/, "")}/${repo}.git`;
 
 /**
  * Makes sure `packages/plugin-<id>` holds each plugin of `pins` at its release tag `v<version>`, judged by the folder's
- * own package.json (its version, and `mailflare.repository` when it names one): clones what is missing or differs, and
+ * own package.json (its version, and `lbkmail.repository` when it names one): clones what is missing or differs, and
  * leaves what matches. A folder with `.git` is someone's own checkout and is never touched. Nothing else is removed: a
  * plugin the list no longer names is simply not built. Returns what changed.
  */
@@ -22,14 +23,18 @@ export function fetchPinnedPlugins({ root, pins, clone = defaultClone, base }) {
 		if (existsSync(join(target, ".git"))) continue;
 		const file = join(target, "package.json");
 		const have = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : null;
-		if (have && have.version === pin.version && (have.mailflare?.repository ?? pin.repo) === pin.repo) continue;
-		const staging = mkdtempSync(join(tmpdir(), "mailflare-plugin-"));
+		if (have && have.version === pin.version && (have.lbkmail?.repository ?? pin.repo) === pin.repo) continue;
+		const staging = mkdtempSync(join(tmpdir(), "lbkmail-plugin-"));
 		try {
 			clone(repositoryUrl(pin.repo, base), `v${pin.version}`, staging);
 			if (!existsSync(join(staging, "package.json"))) throw new Error(`${pin.repo} v${pin.version} has no package.json at its root`);
 			rmSync(join(staging, ".git"), { recursive: true, force: true });
-			const manifest = JSON.parse(readFileSync(join(staging, "package.json"), "utf8"));
-			if (manifest.mailflare?.id !== id) throw new Error(`${pin.repo} v${pin.version} is plugin "${manifest.mailflare?.id}", not "${id}"`);
+			const manifestPath = join(staging, "package.json");
+			const rawManifest = readFileSync(manifestPath, "utf8");
+			const rebrandedManifest = rebrandText(rawManifest);
+			if (rebrandedManifest !== rawManifest) writeFileSync(manifestPath, rebrandedManifest);
+			const manifest = JSON.parse(rebrandedManifest);
+			if (manifest.lbkmail?.id !== id) throw new Error(`${pin.repo} v${pin.version} is plugin "${manifest.lbkmail?.id}", not "${id}"`);
 			if (manifest.version !== pin.version) throw new Error(`${pin.repo} tag v${pin.version} holds version ${manifest.version}`);
 			rmSync(target, { recursive: true, force: true });
 			cpSync(staging, target, { recursive: true });
@@ -42,7 +47,7 @@ export function fetchPinnedPlugins({ root, pins, clone = defaultClone, base }) {
 }
 
 /**
- * Links every folder of `packages/` into `node_modules` under its package name, under `node_modules/@mailflare`.
+ * Links every folder of `packages/` into `node_modules` under its package name, under `node_modules/@lbkmail`.
  * Plugins are not npm workspaces (the lock file would list them), so without this they could not be imported.
  */
 export function linkPlugins(root) {

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Wraps every handler of the routes an app owns in `appGate`, so a switched-off app answers 404. Safe to run
- * again: wrapped handlers are skipped. The owned directories come from `mailflare.app.routes` of each app package and hold the handlers under `src/routes` of that package; the files left in `src/app/api` only hand over to them.
+ * again: wrapped handlers are skipped. The owned directories come from `lbkmail.app.routes` of each app package and hold the handlers under `src/routes` of that package; the files left in `src/app/api` only hand over to them.
  */
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -24,9 +24,9 @@ export function ownedRoutes() {
 	const owned = [];
 	for (const directory of pluginDirectories(root).values()) {
 		const manifest = join(directory, "package.json");
-		const { mailflare } = JSON.parse(readFileSync(manifest, "utf8"));
-		if (mailflare?.kind !== "app" || !mailflare.app) continue;
-		for (const route of mailflare.app.routes ?? []) for (const file of routeFiles(join(directory, "src", "routes", route))) owned.push({ app: mailflare.id, file });
+		const { lbkmail } = JSON.parse(readFileSync(manifest, "utf8"));
+		if (lbkmail?.kind !== "app" || !lbkmail.app) continue;
+		for (const route of lbkmail.app.routes ?? []) for (const file of routeFiles(join(directory, "src", "routes", route))) owned.push({ app: lbkmail.id, file });
 	}
 	return owned;
 }

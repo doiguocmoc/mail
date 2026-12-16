@@ -1,5 +1,5 @@
 /*
- * The contract between Mailflare and a platform connector: the part of the Cloudflare platform that used to be
+ * The contract between LBK Mail and a platform connector: the part of the Cloudflare platform that used to be
  * built into core (object storage in R2, the D1 database). Connectors see only what core hands them and never
  * import core code.
  */
@@ -13,8 +13,8 @@ export type StorageConnector = {
 	/** The bucket this connector serves, from the Worker's own bindings or variables; null when it is not set up. */
 	open(env: Readonly<Record<string, unknown>>): R2Bucket | null;
 	/**
-	 * For a storage connector plugin: whether its variables are set, so Mailflare uses it without being told. Without
-	 * it, the connector is used only when `MAILFLARE_STORAGE` names its id. When `MAILFLARE_STORAGE` is unset, Backblaze B2 and AWS S3 (`B2_*`, `S3_*`) win over any plugin; when it names a storage, that one is used and nothing else.
+	 * For a storage connector plugin: whether its variables are set, so LBK Mail uses it without being told. Without
+	 * it, the connector is used only when `LBKMAIL_STORAGE` names its id. When `LBKMAIL_STORAGE` is unset, Backblaze B2 and AWS S3 (`B2_*`, `S3_*`) win over any plugin; when it names a storage, that one is used and nothing else.
 	 */
 	configured?(env: Readonly<Record<string, unknown>>): boolean;
 	/** What is half set up, in plain words, for the storage status of Admin → System; null when nothing is wrong. */

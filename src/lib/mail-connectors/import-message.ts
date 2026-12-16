@@ -1,5 +1,5 @@
 import { and, eq, inArray } from "drizzle-orm";
-import type { ConnectorProvider, MailHost } from "@mailflare/plugin-sdk/mail";
+import type { ConnectorProvider, MailHost } from "@lbkmail/plugin-sdk/mail";
 import { getDb } from "@/db";
 import { domains, folders, mailboxes, messages } from "@/db/schema";
 import { isEmailAppOn } from "@/lib/apps/mail-app";
@@ -50,7 +50,7 @@ export async function importProviderMessage(env: CloudflareEnv, provider: Connec
 	const mailbox = match ? byAddress.get(match) : owned.length === 1 ? owned[0] : undefined;
 	if (!mailbox) return false;
 
-	// A copy of mail Mailflare sent is already here; outbound rows may hold the Message-ID without its angle brackets.
+	// A copy of mail LBK Mail sent is already here; outbound rows may hold the Message-ID without its angle brackets.
 	const bare = parsed.messageId?.replace(/^<|>$/g, "");
 	if (bare) {
 		const [existing] = await db.select({ id: messages.id }).from(messages)

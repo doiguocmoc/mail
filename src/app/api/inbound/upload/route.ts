@@ -20,7 +20,7 @@ export async function POST(request: Request) {
 	if (!secret) return NextResponse.json({ error: "INBOUND_WEBHOOK_SECRET is not configured" }, { status: 503 });
 	const size = (await readJsonObject<{ size?: unknown }>(request))?.size;
 	if (typeof size !== "number" || !Number.isInteger(size) || size < 1) return NextResponse.json({ error: "Invalid upload size" }, { status: 400 });
-	const valid = await verifyUploadRequestSignature(secret, request.headers.get("x-mailflare-signature") ?? "", size, request.headers.get("x-mailflare-timestamp") ?? "");
+	const valid = await verifyUploadRequestSignature(secret, request.headers.get("x-lbkmail-signature") ?? "", size, request.headers.get("x-lbkmail-timestamp") ?? "");
 	if (!valid) return NextResponse.json({ error: "Invalid signature" }, { status: 401 });
 	if (size > MAX_RELAY_BYTES) return NextResponse.json({ error: "Message exceeds the 25 MiB receiving limit" }, { status: 413 });
 	return NextResponse.json(await createUploadTicket(env, RELAY_UPLOAD_OWNER, size));

@@ -1,19 +1,19 @@
-# mail (fork of Mailflare)
+# LBK Mail (fork of LBK Mail)
 
 Self-hosted mail platform deployed on a VPS with Docker. This repository is a fork of
 [`coworkinc/mailflare`](https://github.com/coworkinc/mailflare); see `LICENSE` (AGPL-3.0).
 
 ## What this fork changes
 
-### 1. Plain-HTTP front end (`MAILFLARE_ALLOW_HTTP`)
+### 1. Plain-HTTP front end (`LBKMAIL_ALLOW_HTTP`)
 
 Upstream always sends `Content-Security-Policy: ...; upgrade-insecure-requests`. With no TLS in
 front, browsers rewrite every CSS and JS subrequest from `http://` to `https://`, fail to load them
 on the plain-HTTP listener, and render the page with no styling — the setup wizard looks like raw
-HTML. `src/lib/security/headers.ts` now appends that directive only when `MAILFLARE_ALLOW_HTTP` is
+HTML. `src/lib/security/headers.ts` now appends that directive only when `LBKMAIL_ALLOW_HTTP` is
 unset at build time. `docker-compose.yml` sets the arg to `"1"`.
 
-Remove the arg (and use a plain `docker build -t mailflare:local .`) as soon as Caddy, Nginx or
+Remove the arg (and use a plain `docker build -t lbkmail:local .`) as soon as Caddy, Nginx or
 another proxy terminates TLS in front of the app.
 
 ### 2. Cloudflare-free mail stack
@@ -22,17 +22,17 @@ Mail runs entirely on the VPS: built-in SMTP listener on port 25 for inbound, a 
 (Postfix) through the SMTP provider plugin for outbound, SQLite and local files in `/data`, and DNS
 records created by hand at the domain's registrar.
 
-- `mailflare.config.json` (and the downloader's plugin list) contains no Cloudflare plugins and no
+- `lbkmail.config.json` (and the downloader's plugin list) contains no Cloudflare plugins and no
   third-party mail relays. Included: the Email app and friends, Calls with **Jitsi** (instead of
   Cloudflare Realtime), `email-smtp` and the small Email features.
 - `src/db/index.ts` wires drizzle's SQLite/D1 adapter directly, so the `db-d1` connector plugin is no
   longer part of the build and no Cloudflare D1 binding is referenced at runtime.
 - The domain's default sending provider on the Node runtime is `smtp` (`email-smtp` plugin, reading
   `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURITY`, optional `SMTP_USER` / `SMTP_PASSWORD`).
-- The domain's default receiving provider is `smtp`: Mailflare's own SMTP listener. Inbound mail
+- The domain's default receiving provider is `smtp`: LBK Mail's own SMTP listener. Inbound mail
   never calls a Cloudflare API; manual DNS records show the MX, SPF, DKIM and DMARC entries.
-- The build no longer defaults `MAILFLARE_PLUGINS_PRESET=full`; `docker build` follows
-  `mailflare.config.json` unless the arg is explicitly passed.
+- The build no longer defaults `LBKMAIL_PLUGINS_PRESET=full`; `docker build` follows
+  `lbkmail.config.json` unless the arg is explicitly passed.
 - Turnstile is disabled (no script, no CSP host), and the optional Cloudflare Workers AI option is
   removed from the assistant settings. The Cloudflare account/DNS/Worker code inherited from
   upstream stays compiled but is inactive without `CF_TOKEN` / `CF_ACCOUNT_ID`; the fork's UI never
@@ -43,6 +43,16 @@ records created by hand at the domain's registrar.
 `src/lib/domains/manual-dns.ts` adds the DKIM TXT record when `DKIM_PUBLIC_KEY` is set
 (`DKIM_SELECTOR`, default `mail`). The matching private key lives on the host, used by OpenDKIM
 through Postfix's milter; the app only displays the public key for the domain's DNS page.
+
+### 4. LBK Mail branding
+
+The name is **LBK Mail** everywhere: interface, emails, PWA manifest, docs, plugin strings, the seeded
+`app_settings.app_name` (migration `0123_rebrand_app_name.sql` / `0047_rebrand_app_name.sql` updates
+existing installations), environment variables (`LBKMAIL_*`), `lbkmail.config.json`,
+`@lbkmail/plugin-sdk`, `X-LBKMAIL-*` headers, the `lbkmail-reports` address and `@lbkmail` calendar
+UIDs. Plugins are downloaded from their own repositories at release tags, so `scripts/rebrand-plugins.mjs`
+runs after `fetch-plugins.mjs` (in `db:bundle` and in the Dockerfile) and applies the same rename to
+`packages/plugin-*`. Upstream repository URLs and the copyright line in `LICENSE` are unchanged.
 
 ## Deploy on a VPS
 
@@ -72,11 +82,11 @@ and Postfix's `myhostname` to the same name so HELO, PTR and the MX match.
 Open `http://<ip>:3000/setup`, create the admin account and add the domain. Step 2 records are shown
 under the domain's DNS details; create them at your registrar (MX, SPF, DKIM TXT, DMARC).
 
-Data (SQLite, files, backups) lives in the `mailflare-data` volume at `/data` inside the container.
+Data (SQLite, files, backups) lives in the `lbkmail-data` volume at `/data` inside the container.
 
 ## Host Postfix (port 2525)
 
-Port 25 is taken by Mailflare's inbound listener, so Postfix listens on 2525 on loopback and the
+Port 25 is taken by LBK Mail's inbound listener, so Postfix listens on 2525 on loopback and the
 Docker gateways:
 
 ```bash

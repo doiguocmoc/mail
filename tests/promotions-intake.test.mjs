@@ -6,7 +6,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { build } from "esbuild";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const directory = mkdtempSync(join(root, "node_modules", "mailflare-promotions-intake-test-"));
+const directory = mkdtempSync(join(root, "node_modules", "lbkmail-promotions-intake-test-"));
 after(() => rmSync(directory, { recursive: true, force: true }));
 await build({
 	stdin: {
@@ -46,11 +46,11 @@ async function fixture(t) {
 	const objects = new Map();
 	const env = {
 		DB: database,
-		MAILFLARE_RUNTIME: "node",
+		LBKMAIL_RUNTIME: "node",
 		BUCKET: { get: async (key) => (objects.has(key) ? { arrayBuffer: async () => objects.get(key) } : null), put: async () => {}, delete: async (key) => { objects.delete(key); } },
 	};
-	globalThis.__mailflareNodeEnv = env;
-	t.after(() => { delete globalThis.__mailflareNodeEnv; });
+	globalThis.__lbkmailNodeEnv = env;
+	t.after(() => { delete globalThis.__lbkmailNodeEnv; });
 	let n = 0;
 	const deliver = async (from, headers = "", payloadHeaders, body) => {
 		const key = `raw/${++n}`;

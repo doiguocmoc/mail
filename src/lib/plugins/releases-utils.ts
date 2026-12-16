@@ -12,10 +12,10 @@ export type PluginRelease = {
 	notes: string;
 	publishedAt: string | null;
 	/** Ranges the release states in its manifest. */
-	mailflare: string | null;
+	lbkmail: string | null;
 	sdk: string | null;
 	requires: Record<string, string>;
-	/** The addresses an app release claims (`mailflare.app` of its manifest), so a clash is found before it is chosen. */
+	/** The addresses an app release claims (`lbkmail.app` of its manifest), so a clash is found before it is chosen. */
 	app?: { href?: string; pages?: string[]; routes?: string[] } | null;
 	/** Names of the migration files the release ships (sorted), to tell what an older release does not know. */
 	migrations: string[];
@@ -50,7 +50,7 @@ export function versionOfTag(tag: string): string | null {
 
 type Installed = Pick<CatalogPlugin, "id" | "name" | "version">;
 
-/** The apps in the build and what Mailflare serves itself: what an app release has to fit next to. */
+/** The apps in the build and what LBK Mail serves itself: what an app release has to fit next to. */
 export type TakenAddresses = { others: Pick<CatalogPlugin, "id" | "name" | "app">[]; core: { pages: CoreAddress[]; api: CoreAddress[] } };
 
 export function takenAddresses(catalog: Pick<PluginCatalog, "available" | "included" | "coreAddresses">): TakenAddresses {
@@ -59,7 +59,7 @@ export function takenAddresses(catalog: Pick<PluginCatalog, "available" | "inclu
 }
 
 /**
- * What stops an app from taking the addresses it names: Mailflare's own pages and routes, and the apps in the build.
+ * What stops an app from taking the addresses it names: LBK Mail's own pages and routes, and the apps in the build.
  * First in, first served: the app that is already there keeps the address. Empty for anything that is not an app.
  */
 export function addressProblems(plugin: Pick<CatalogPlugin, "id" | "name"> & { app?: { href?: string; pages?: string[]; routes?: string[] } | null }, taken: TakenAddresses): string[] {
@@ -73,8 +73,8 @@ export function assessRelease(input: { release: PluginRelease; installed: Instal
 	const problems: string[] = [];
 	let core = false;
 	let dependency = false;
-	if (release.mailflare && !satisfies(coreVersion, release.mailflare)) {
-		problems.push(`Needs Mailflare ${release.mailflare}; this is ${coreVersion}`);
+	if (release.lbkmail && !satisfies(coreVersion, release.lbkmail)) {
+		problems.push(`Needs LBK Mail ${release.lbkmail}; this is ${coreVersion}`);
 		core = true;
 	}
 	if (release.sdk && !satisfies(sdkVersion, release.sdk)) {
@@ -95,7 +95,7 @@ export function assessRelease(input: { release: PluginRelease; installed: Instal
 	const base = { version: release.version, direction, fits: problems.length === 0, problems, notes: release.notes } as const;
 	if (problems.length) {
 		return { ...base, warning: null, options: [
-			...(core ? [{ id: "update-core-first" as const, label: "Update Mailflare first, then choose this release", recommended: true }] : []),
+			...(core ? [{ id: "update-core-first" as const, label: "Update LBK Mail first, then choose this release", recommended: true }] : []),
 			...(dependency ? [{ id: "update-dependency-first" as const, label: "Update the plugin it depends on first, then choose this release", recommended: !core }] : []),
 			{ id: "cancel", label: "Cancel" },
 		] };

@@ -52,5 +52,5 @@ async function guardedFetch(input: string | URL, init: RequestInit = {}): Promis
 }
 
 export function installPublicFetch(): void {
-	(globalThis as { __mailflarePublicFetch?: typeof guardedFetch }).__mailflarePublicFetch = guardedFetch;
+	(globalThis as { __lbkmailPublicFetch?: typeof guardedFetch }).__lbkmailPublicFetch = guardedFetch;
 }

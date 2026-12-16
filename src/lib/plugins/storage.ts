@@ -1,5 +1,5 @@
 import { and, desc, eq } from "drizzle-orm";
-import type { PluginRecord, PluginStorage } from "@mailflare/plugin-sdk";
+import type { PluginRecord, PluginStorage } from "@lbkmail/plugin-sdk";
 import { getDb } from "@/db";
 import { pluginRecords } from "@/db/schema";
 

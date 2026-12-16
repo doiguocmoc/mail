@@ -9,7 +9,7 @@ import Database from "better-sqlite3";
 import { drizzle } from "drizzle-orm/better-sqlite3";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const dir = mkdtempSync(join(tmpdir(), "mailflare-shared-sync-"));
+const dir = mkdtempSync(join(tmpdir(), "lbkmail-shared-sync-"));
 after(() => rmSync(dir, { recursive: true, force: true }));
 await build({
 	entryPoints: { s: join(root, "src/lib/plugins/shared-sync.ts") }, outdir: dir, outExtension: { ".js": ".mjs" }, bundle: true, platform: "node", format: "esm", logLevel: "silent",

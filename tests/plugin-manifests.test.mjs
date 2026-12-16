@@ -16,18 +16,18 @@ test("there are plugins to check", () => assert.ok(names.length >= 20));
 
 for (const name of names) {
 	const pkg = read(name);
-	const manifest = pkg.mailflare;
+	const manifest = pkg.lbkmail;
 	test(`${name}: manifest has an id, name, version and the SDK as a dependency`, () => {
-		assert.ok(manifest, "package.json has a mailflare block");
+		assert.ok(manifest, "package.json has a lbkmail block");
 		assert.match(manifest.id, /^[a-z][a-z0-9-]{1,40}$/);
 		assert.ok(manifest.name, "has a name");
 		assert.match(pkg.version, /^\d+\.\d+\.\d+$/);
-		assert.ok(pkg.dependencies?.["@mailflare/plugin-sdk"], "depends on the SDK");
+		assert.ok(pkg.dependencies?.["@lbkmail/plugin-sdk"], "depends on the SDK");
 		assert.ok(KINDS.has(manifest.kind), `unknown kind ${manifest.kind}`);
 	});
 
 	test(`${name}: package name and folder agree with the id`, () => {
-		assert.equal(pkg.name, `@mailflare/${name}`);
+		assert.equal(pkg.name, `@lbkmail/${name}`);
 		assert.equal(`plugin-${manifest.id}`, name);
 	});
 
@@ -60,7 +60,7 @@ for (const name of names) {
 }
 
 test("plugin ids are unique", () => {
-	const ids = names.map((name) => read(name).mailflare.id);
+	const ids = names.map((name) => read(name).lbkmail.id);
 	assert.equal(new Set(ids).size, ids.length);
 });
 

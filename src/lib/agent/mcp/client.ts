@@ -135,7 +135,7 @@ export function openMcpConnection(server: McpServerInput): McpConnection {
 		if (!isPublicHttpsUrl(server.url)) throw new Error(MCP_URL_MESSAGE);
 		await assertResolvesPublic(new URL(server.url).hostname).catch(() => { throw new Error(MCP_URL_MESSAGE); });
 		const signal = AbortSignal.timeout(TIMEOUT_MS);
-		const initialized = await exchange("initialize", { protocolVersion: PROTOCOL_VERSION, capabilities: {}, clientInfo: { name: "mailflare", version: "1" } }, signal);
+		const initialized = await exchange("initialize", { protocolVersion: PROTOCOL_VERSION, capabilities: {}, clientInfo: { name: "lbkmail", version: "1" } }, signal);
 		version = typeof initialized.protocolVersion === "string" ? initialized.protocolVersion : PROTOCOL_VERSION;
 		const accepted = await post({ method: "notifications/initialized" }, signal);
 		void accepted.body?.cancel().catch(() => {});

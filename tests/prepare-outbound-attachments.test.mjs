@@ -7,7 +7,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { build } from "esbuild";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const outDir = mkdtempSync(join(tmpdir(), "mailflare-prepare-attachments-"));
+const outDir = mkdtempSync(join(tmpdir(), "lbkmail-prepare-attachments-"));
 after(() => rmSync(outDir, { recursive: true, force: true }));
 
 // The database-backed collaborators are replaced; everything else (planner, notice, i18n) is the real code.
@@ -47,7 +47,7 @@ for (const provider of ["resend", "ses"]) {
 		assert.deepEqual(env.linked, ["att_big"]);
 		assert.match(out.html, /^<p>Hi<\/p><div><a href="https:\/\/mail\.example\.com\/api\/shared-files\/link_att_big"[^>]*>.*big\.pdf/s);
 		assert.match(out.text, /^Hi\n\n.*big\.pdf \(30\.0 MB\): https:\/\/mail\.example\.com\/api\/shared-files\/link_att_big/s);
-		assert.doesNotMatch(out.html, /Mailflare|shared through/i);
+		assert.doesNotMatch(out.html, /LBK Mail|shared through/i);
 	});
 
 	test(`${provider}: an over-budget file without a storageId is refused, not dropped`, async () => {
@@ -76,7 +76,7 @@ test("Cloudflare attaches a 15.9 MB PDF when the administrator allows 25 MB atta
 
 test("the notice follows the sender's locale", async () => {
 	const localized = await prepareOutboundAttachments(makeEnv(), "resend", [file("big.pdf", 30 * MB, "x")], { ...message, locale: "de" });
-	assert.doesNotMatch(localized.text, /Mailflare|geteilte Dateien/);
+	assert.doesNotMatch(localized.text, /LBK Mail|geteilte Dateien/);
 	assert.ok(localized.text.includes("big.pdf (30.0 MB): https://mail.example.com/api/shared-files/link_x"));
 	assert.ok(localized.html.includes(`>${de["attachment.sharedDownload"]}</span>`));
 });

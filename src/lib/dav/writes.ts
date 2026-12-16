@@ -27,7 +27,7 @@ export async function readPutBody(request: Request, accepted: string[]): Promise
 /**
  * The 412 a write owes when its If-Match / If-None-Match do not hold for the resource as it is now (`etag` null: there is
  * none). If-Match compares strongly, so a weak validator never matches; `If-Match: *` needs a resource. This is what keeps a
- * stale client from overwriting an edit made in Mailflare since it last synced.
+ * stale client from overwriting an edit made in LBK Mail since it last synced.
  */
 export function failedPrecondition(request: Request, etag: string | null): Response | null {
 	const ifMatch = request.headers.get("If-Match");
@@ -45,7 +45,7 @@ type Db = ReturnType<typeof getDb>;
 export type Seen = { seq: number | null; updatedAt: Date };
 
 /**
- * The first statements of a write batch. Checking If-Match before the batch leaves a gap in which Mailflare (or another
+ * The first statements of a write batch. Checking If-Match before the batch leaves a gap in which LBK Mail (or another
  * client) can change the resource, and a batch cannot branch, so the batch checks again itself:
  *
  * 1. a no-op UPDATE of the resource's row, which takes its row lock on PostgreSQL and MySQL (the guard then reads what the

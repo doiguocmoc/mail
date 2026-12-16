@@ -40,7 +40,7 @@ export async function describeInstallation(db: D1Database): Promise<CurrentInsta
 		migration: newest.get(plugin.id) ?? null,
 	}));
 	const plugins = catalog.available.map((plugin) => ({ id: plugin.id, version: plugin.version, enabled: !off.has(plugin.id) }));
-	return { mailflare: catalog.coreVersion, apps, plugins, fingerprint: await sha256(JSON.stringify([catalog.coreVersion, apps.map((app) => [app.id, app.version, app.enabled, app.inBuild, app.present.length, app.migration]), plugins.map((plugin) => [plugin.id, plugin.enabled])])) };
+	return { lbkmail: catalog.coreVersion, apps, plugins, fingerprint: await sha256(JSON.stringify([catalog.coreVersion, apps.map((app) => [app.id, app.version, app.enabled, app.inBuild, app.present.length, app.migration]), plugins.map((plugin) => [plugin.id, plugin.enabled])])) };
 }
 
 /** Which of an app's stored files are missing from storage (a sample, up to FILE_CHECK_LIMIT keys). */

@@ -120,7 +120,7 @@ test("the calendar collection carries the properties clients ask for", async (t)
 	assert.equal(response.status, 207);
 	const text = await response.text();
 	assert.match(text, /<D:resourcetype><D:collection\/><C:calendar\/><\/D:resourcetype>/);
-	assert.match(text, /<D:displayname>Mailflare<\/D:displayname>/);
+	assert.match(text, /<D:displayname>LBK Mail<\/D:displayname>/);
 	assert.match(text, /<C:supported-calendar-component-set><C:comp name="VEVENT"\/><\/C:supported-calendar-component-set>/);
 	assert.match(text, /<C:max-resource-size>1048576<\/C:max-resource-size>/);
 	assert.match(text, /<C:min-date-time>19000101T000000Z<\/C:min-date-time><C:max-date-time>22000101T000000Z<\/C:max-date-time>/);
@@ -160,8 +160,8 @@ test("GET serves the event with its ETag; If-None-Match gives 304 and HEAD has n
 	const etag = response.headers.get("ETag");
 	assert.match(etag, /^"\d+"$/);
 	const body = await response.text();
-	assert.match(body, /^BEGIN:VCALENDAR\r\nVERSION:2\.0\r\nPRODID:-\/\/Mailflare\/\/Calendar\/\/EN\r\n/);
-	assert.match(body, /UID:e1@mailflare\r\n/);
+	assert.match(body, /^BEGIN:VCALENDAR\r\nVERSION:2\.0\r\nPRODID:-\/\/LBK Mail\/\/Calendar\/\/EN\r\n/);
+	assert.match(body, /UID:e1@lbkmail\r\n/);
 	assert.match(body, /DTSTART:20261102T170000Z\r\n/);
 	assert.match(body, /SUMMARY:Standup\\, daily\r\n/);
 	assert.ok(!body.includes("METHOD:"));
@@ -181,7 +181,7 @@ test("GET serves the event with its ETag; If-None-Match gives 304 and HEAD has n
 	assert.equal(head.headers.get("ETag"), etag);
 });
 
-test("a Mailflare-side edit changes the ETag; a reminder bookkeeping update does not", async (t) => {
+test("a LBK Mail-side edit changes the ETag; a reminder bookkeeping update does not", async (t) => {
 	const { env, key, sql } = await fixture(t);
 	addEvent(sql, { id: "e1" });
 	const first = (await call(env, "GET", `${CAL}e1.ics`, { key })).headers.get("ETag");
@@ -273,7 +273,7 @@ test("calendar-multiget returns data, a 404 for missing, foreign and foreign-ori
 	for (const missing of [`${CAL}missing.ics`, `${CAL}theirs.ics`, `${CAL}pending.ics`, "/dav/calendars/u2/default/theirs.ics", "https://evil.example/dav/calendars/u1/default/e1.ics", "%zz"]) {
 		assert.match(text, new RegExp(`<D:href>${missing.replace(/[/.]/g, "\\$&")}</D:href><D:status>HTTP/1.1 404 Not Found</D:status>`), missing);
 	}
-	assert.doesNotMatch(text, /UID:theirs@mailflare|UID:pending@mailflare/);
+	assert.doesNotMatch(text, /UID:theirs@lbkmail|UID:pending@lbkmail/);
 });
 
 test("multiget refuses more than 200 hrefs and stays inside the statement budget at 200", async (t) => {
@@ -321,7 +321,7 @@ test("calendar-query by UID, other components and unsupported filters", async (t
 	sql.prepare("INSERT INTO dav_calendar_objects (id, user_id, collection_id, name, uid, size, created_at, updated_at) VALUES ('dav1', 'u1', 'cal:u1', 'x.ics', 'THE-UID', 0, 1, 1)").run();
 	const query = (inner, outer = "") => `<C:calendar-query ${NS}><A:prop><A:getetag/></A:prop><C:filter><C:comp-filter name="VCALENDAR">${outer}<C:comp-filter name="VEVENT">${inner}</C:comp-filter></C:comp-filter></C:filter></C:calendar-query>`;
 	const uid = (value) => `<C:prop-filter name="UID"><C:text-match>${value}</C:text-match></C:prop-filter>`;
-	assert.deepEqual(hrefs(await (await report(env, CAL, key, query(uid("e2@mailflare")))).text()), [`${CAL}e2.ics`]);
+	assert.deepEqual(hrefs(await (await report(env, CAL, key, query(uid("e2@lbkmail")))).text()), [`${CAL}e2.ics`]);
 	assert.deepEqual(hrefs(await (await report(env, CAL, key, query(uid("THE-UID")))).text()), [`${CAL}x.ics`]);
 	assert.deepEqual(hrefs(await (await report(env, CAL, key, query(uid("e2")))).text()), [], "equality, not substring");
 	const todos = `<C:calendar-query ${NS}><A:prop><A:getetag/></A:prop><C:filter><C:comp-filter name="VCALENDAR"><C:comp-filter name="VTODO"/></C:comp-filter></C:filter></C:calendar-query>`;

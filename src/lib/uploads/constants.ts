@@ -6,9 +6,9 @@
 /** Where the stored bodies live: `request-uploads/<owner>/<uuid>`. */
 export const REQUEST_UPLOAD_PREFIX = "request-uploads";
 /** Names the stored object that holds this request's body. */
-export const UPLOAD_KEY_HEADER = "x-mailflare-upload";
+export const UPLOAD_KEY_HEADER = "x-lbkmail-upload";
 /** The Content-Type that body was serialized with. */
-export const UPLOAD_TYPE_HEADER = "x-mailflare-upload-type";
+export const UPLOAD_TYPE_HEADER = "x-lbkmail-upload-type";
 /** The owner of messages the email relay uploads; no user id can collide with it. */
 export const RELAY_UPLOAD_OWNER = "relay";
 /** Bodies above this go through storage. Leaves headroom under Vercel's 4.5 MB. */

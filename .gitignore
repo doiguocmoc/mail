@@ -61,7 +61,7 @@ next-env.d.ts
 !.dev.vars.example
 yarn.lock
 wrangler.prod.jsonc
-mailflare-landing
+lbkmail-landing
 
 .agents
 skills-lock.json
@@ -88,7 +88,7 @@ src/plugins/generated-video.ts
 /packages/
 
 # The installation's own config: committed once as a starting point, then ignored so an update never replaces edits to it
-/mailflare.config.json
+/lbkmail.config.json
 
 # Local working notes
 /archived/

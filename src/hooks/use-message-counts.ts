@@ -94,16 +94,16 @@ export function useMessageCounts(mailboxId?: string | null, enabled = true) {
 		}
 		const unsubscribePending = subscribePendingOverlay(onPendingChange);
 		const unsubscribeMembership = subscribeMembership(onPendingChange);
-		window.addEventListener("mailflare:messages-changed", onMessagesChanged);
-		window.addEventListener("mailflare:message-counts-changed", onMessagesChanged);
-		window.addEventListener("mailflare:message-counts-delta", onMessageCountsDelta);
+		window.addEventListener("lbkmail:messages-changed", onMessagesChanged);
+		window.addEventListener("lbkmail:message-counts-changed", onMessagesChanged);
+		window.addEventListener("lbkmail:message-counts-delta", onMessageCountsDelta);
 
 		return () => {
 			cancelled = true;
 			unregisterRefresh();
-			window.removeEventListener("mailflare:messages-changed", onMessagesChanged);
-			window.removeEventListener("mailflare:message-counts-changed", onMessagesChanged);
-			window.removeEventListener("mailflare:message-counts-delta", onMessageCountsDelta);
+			window.removeEventListener("lbkmail:messages-changed", onMessagesChanged);
+			window.removeEventListener("lbkmail:message-counts-changed", onMessagesChanged);
+			window.removeEventListener("lbkmail:message-counts-delta", onMessageCountsDelta);
 			unsubscribePending();
 			unsubscribeMembership();
 			if (refreshTimer) window.clearTimeout(refreshTimer);
