@@ -1,4 +1,5 @@
 import type { DomainDnsView } from "@/lib/domains/service";
+import { resolveSenderAddresses } from "@/lib/domains/dns-audit";
 import { isNodeRuntime } from "@/lib/runtime";
 
 /**
@@ -13,7 +14,16 @@ export async function getManualDomainDns(env: CloudflareEnv, hostname: string): 
 	const mailHost = process.env.MAIL_HOSTNAME?.trim() || `mail.${hostname}`;
 	const selector = process.env.DKIM_SELECTOR?.trim() || "mail";
 	const publicKey = process.env.DKIM_PUBLIC_KEY?.trim();
+	const senderAddresses = nodeRuntime ? await resolveSenderAddresses(env) : undefined;
+	// The mail host needs an A/AAAA record at this install's public address; the SPF a: mechanism and the MX both rely on it.
+	const mailHostAddressRecords = (senderAddresses ?? []).slice(0, 2).map((address) => ({
+		type: address.includes(":") ? "AAAA" : "A",
+		name: mailHost,
+		content: address,
+		ttl: 3600,
+	}));
 	const mailHostRecords = [
+		...mailHostAddressRecords,
 		{ type: "MX", name: hostname, content: `10 ${mailHost}`, ttl: 3600 },
 		{ type: "TXT", name: hostname, content: `v=spf1 a:${mailHost} ~all`, ttl: 3600 },
 	];

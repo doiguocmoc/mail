@@ -9,7 +9,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const outDir = mkdtempSync(join(root, "node_modules", "lbkmail-domain-dns-spf-"));
 after(() => rmSync(outDir, { recursive: true, force: true }));
 await build({
-	entryPoints: { audit: join(root, "src/lib/domains/dns-audit.ts") },
+	entryPoints: { audit: join(root, "src/lib/domains/dns-audit.ts"), manual: join(root, "src/lib/domains/manual-dns.ts") },
 	outdir: outDir,
 	outExtension: { ".js": ".mjs" },
 	bundle: true,
@@ -20,6 +20,7 @@ await build({
 	logLevel: "silent",
 });
 const { auditDomainDns } = await import(pathToFileURL(join(outDir, "audit.mjs")).href);
+const { getManualDomainDns } = await import(pathToFileURL(join(outDir, "manual.mjs")).href);
 
 const TYPES = { A: 1, AAAA: 28, CNAME: 5, MX: 15, PTR: 12, TXT: 16 };
 const originalFetch = globalThis.fetch;
@@ -141,4 +142,12 @@ test("SPF is checked against the install's own address, not a stale mail-host IP
 	));
 	const audit = await auditDomainDns("example.com", view(), "smtp", { senderAddresses: ["45.77.172.128"] });
 	assert.equal(audit.spf.status, "missing");
+});
+
+test("manual DNS instructions include the mail host A record at the install's address", async () => {
+	const dns = await getManualDomainDns({ APP_URL: "http://45.77.172.128:3000", LBKMAIL_RUNTIME: "node" }, "libay.org");
+	const records = dns.routing.missing;
+	assert.deepEqual(records.find((record) => record.type === "A"), { type: "A", name: "mail.libay.org", content: "45.77.172.128", ttl: 3600 });
+	assert.ok(records.some((record) => record.type === "MX" && record.content === "10 mail.libay.org"));
+	assert.ok(records.some((record) => record.type === "TXT" && record.content === "v=spf1 a:mail.libay.org ~all"));
 });
