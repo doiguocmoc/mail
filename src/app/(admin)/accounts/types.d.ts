@@ -4,22 +4,6 @@ export type Domain = {
 	status?: string;
 };
 
-export type AccountAliasDraft = {
-	id: string;
-	domainId: string;
-	localPart: string;
-};
-
-export type AccountAliasesProps = {
-	domains: Domain[];
-	domainId: string;
-	username: string;
-	useAllDomains: boolean;
-	onUseAllDomainsChange: (value: boolean) => void;
-	aliases: AccountAliasDraft[];
-	onAliasesChange: (aliases: AccountAliasDraft[]) => void;
-};
-
 export type Account = {
 	id: string;
 	email: string;

@@ -99,12 +99,12 @@ export default function AccountDetailsPage() {
 						)}
 					</span>
 					{account.editable && (
-						<Label className="cursor-pointer">
+						<Label className="relative cursor-pointer">
 							<span className="inline-flex h-9 items-center gap-2 rounded-md border border-neutral-200 px-3 text-sm">
 								<Upload className="h-4 w-4" />
 								{t("account.changeAvatar")}
 							</span>
-							<Input type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="sr-only" onChange={(event) => void uploadAvatar(event.target.files?.[0])} />
+							<Input type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="sr-only h-px w-px" onChange={(event) => void uploadAvatar(event.target.files?.[0])} />
 						</Label>
 					)}
 				</div>
