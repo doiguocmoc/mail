@@ -47,7 +47,7 @@ export function AppsMenu({ user }: AppsMenuProps) {
 					</div>
 					<hr className="my-2 border-line" />
 					<a
-						href="https://github.com/coworkinc/mailflare/discussions"
+						href="https://www.facebook.com/letuan.dgm"
 						target="_blank"
 						rel="noopener noreferrer"
 						onClick={() => setOpen(false)}
