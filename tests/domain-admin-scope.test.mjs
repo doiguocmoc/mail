@@ -5,6 +5,8 @@ import { loadApp } from "./helpers/real-db.mjs";
 const { app, newDatabase } = await loadApp("domain-admin-scope", `
 	export { GET as listAccounts, POST as createAccount } from "./src/app/api/accounts/route.ts";
 	export { GET as getAccount, PATCH as patchAccount } from "./src/app/api/accounts/[id]/route.ts";
+	export { GET as listDomains, POST as createDomain } from "./src/app/api/domains/route.ts";
+	export { POST as checkDomain } from "./src/app/api/domains/check/route.ts";
 	export { createSession } from "./src/lib/auth/session.ts";
 `);
 
@@ -95,4 +97,26 @@ test("the primary admin still sees and manages every domain and account", async 
 		name: "Owner Edit", role: "user", disabled: false, canManageMailboxes: false,
 	}), { params: Promise.resolve({ id: "u1" }) });
 	assert.equal(edited.status, 200);
+});
+
+test("a domain admin cannot add or preflight-check new domains", async (t) => {
+	const { request, ownerToken, otherToken } = await setup(t);
+	await app.patchAccount(request(ownerToken, "/api/accounts/domadmin", "PATCH", {
+		name: "Other Admin", role: "admin", disabled: false, canManageMailboxes: false, managedDomains: ["d2"],
+	}), { params: Promise.resolve({ id: "domadmin" }) });
+
+	const withNextUrl = (req) => Object.assign(req, { nextUrl: new URL(req.url) });
+	const ownerList = await (await app.listDomains(withNextUrl(request(ownerToken, "/api/domains")))).json();
+	assert.equal(ownerList.canCreateDomain, true);
+
+	const domainAdminList = await (await app.listDomains(withNextUrl(request(otherToken, "/api/domains")))).json();
+	assert.equal(domainAdminList.canCreateDomain, false);
+
+	const checkRes = await app.checkDomain(request(otherToken, "/api/domains/check", "POST", { hostname: "new-domain.org" }));
+	assert.equal(checkRes.status, 403);
+
+	const createRes = await app.createDomain(request(otherToken, "/api/domains", "POST", {
+		hostname: "new-domain.org", enableRouting: true, skipDns: true,
+	}));
+	assert.equal(createRes.status, 403);
 });

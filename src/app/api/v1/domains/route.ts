@@ -4,7 +4,7 @@ import { getEnv } from "@/lib/cloudflare";
 import { authenticateAdminApiKey } from "@/lib/api/admin-auth";
 import { addDomainSchema } from "@/lib/validators";
 import { addDomainForUser } from "@/lib/domains/service";
-import { listDomainsForActor } from "@/lib/domains/access";
+import { canCreateDomains, listDomainsForActor } from "@/lib/domains/access";
 import { getDomainDnsView, summariseDomainDns } from "@/lib/domains/dns-view";
 import { getDomainProvisioningError } from "@/lib/domains/errors";
 import { mtaStsBlockedResponse } from "@/lib/deliverability/mta-sts-block-response";
@@ -15,6 +15,9 @@ export async function GET(request: Request) {
 	const auth = await authenticateAdminApiKey(env, request, "domains");
 	if (!auth) {
 		return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+	}
+	if (!(await canCreateDomains(env, auth.user))) {
+		return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 	}
 
 	const domains = await listDomainsForActor(env, auth.user);
@@ -38,6 +41,9 @@ export async function POST(request: Request) {
 	const auth = await authenticateAdminApiKey(env, request, "domains");
 	if (!auth) {
 		return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+	}
+	if (!(await canCreateDomains(env, auth.user))) {
+		return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 	}
 
 	const parsed = addDomainSchema.safeParse(await request.json().catch(() => null));

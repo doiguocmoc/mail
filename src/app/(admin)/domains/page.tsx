@@ -62,10 +62,12 @@ export default function DomainsPage() {
         domains: Domain[];
         dns: Record<string, DnsStatusSummary>;
         canSetPrimary?: boolean;
+        canCreateDomain?: boolean;
         platform?: DomainPlatform;
       };
     },
   });
+  const canCreateDomain = data?.canCreateDomain === true;
   const platform = data?.platform ?? defaultPlatform;
   const managesDns = platform.managesDns;
   // The default choice is dropped where nothing can serve it.
@@ -392,6 +394,7 @@ export default function DomainsPage() {
                 : t("domains.descriptionManual")}
           </p>
         </div>
+        {canCreateDomain && (
         <Dialog open={createOpen} onOpenChange={setCreateOpen}>
           <DialogTrigger asChild>
             <Button className={mobilePrimaryActionClass}>
@@ -535,6 +538,7 @@ export default function DomainsPage() {
             </div>
           </DialogContent>
         </Dialog>
+        )}
       </div>
       <section className="space-y-3">
         {/* <div className="flex items-center justify-between">

@@ -2,10 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { unknownProviderMessage } from "@/lib/mail-connectors/providers";
 import { getEnv } from "@/lib/cloudflare";
 import { requireUser } from "@/lib/auth/cookies";
-import { canManageDomains, isPrimaryAdmin } from "@/lib/auth/admin";
+import { isPrimaryAdmin } from "@/lib/auth/admin";
 import { getStoredPrimaryDomainId } from "@/lib/domains/primary";
 import { listPendingDeletions } from "@/lib/domains/deletion";
-import { listDomainsForActor } from "@/lib/domains/access";
+import { canCreateDomains, listDomainsForActor } from "@/lib/domains/access";
 import { orderByPrimary } from "@/lib/domains/primary-utils";
 import { addDomainSchema } from "@/lib/validators";
 import { addDomainForUser } from "@/lib/domains/service";
@@ -65,13 +65,19 @@ export async function GET(request: NextRequest) {
 		.map((domain) => ({ ...domain, pendingDeletion: pending.get(domain.id) ?? null }))
 		.sort((a, b) => Number(!!a.pendingDeletion) - Number(!!b.pendingDeletion));
 
-	return NextResponse.json({ domains: listed, dns: includeDns ? dns : undefined, canSetPrimary: isPrimaryAdmin(user), platform: getDomainPlatform(env) });
+	return NextResponse.json({
+		domains: listed,
+		dns: includeDns ? dns : undefined,
+		canSetPrimary: isPrimaryAdmin(user),
+		canCreateDomain: await canCreateDomains(env, user),
+		platform: getDomainPlatform(env),
+	});
 }
 
 export async function POST(request: Request) {
 	const env = getEnv();
 	const user = await requireUser(env, request);
-	if (!canManageDomains(user)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+	if (!(await canCreateDomains(env, user))) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 	if (!hasValidSessionMutationOrigin(request)) return NextResponse.json({ error: "Invalid origin" }, { status: 403 });
 	const parsed = addDomainSchema.safeParse(await request.json());
 	if (!parsed.success) {

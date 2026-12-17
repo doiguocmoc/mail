@@ -1,13 +1,14 @@
 import { and, eq, inArray, ne, or } from "drizzle-orm";
 import { getDb } from "@/db";
 import { domains } from "@/db/schema";
-import { isPrimaryAdmin } from "@/lib/auth/admin";
+import { canManageDomains, isPrimaryAdmin } from "@/lib/auth/admin";
 import { EXTERNAL_ZONE_ID } from "@/lib/domains/external";
 
 export type DomainActor = {
 	id: string;
 	role: string;
 	isPrimaryAdmin?: boolean;
+	canManageDomains?: boolean;
 	canManageMailboxes?: boolean;
 	createdByUserId?: string | null;
 };
@@ -25,6 +26,18 @@ async function actorIsDomainScoped(db: ReturnType<typeof getDb>, actor: DomainAc
 	if (isPrimaryAdmin(actor as Parameters<typeof isPrimaryAdmin>[0])) return false;
 	const [assigned] = await db.select({ id: domains.id }).from(domains).where(eq(domains.adminUserId, actor.id)).limit(1);
 	return !!assigned;
+}
+
+/** Domain-scoped admins manage only their assigned domains and cannot add new domains. */
+export async function canCreateDomains(env: CloudflareEnv, actor: DomainActor): Promise<boolean> {
+	if (!canManageDomains({
+		role: actor.role as "admin" | "user",
+		isPrimaryAdmin: !!actor.isPrimaryAdmin,
+		canManageDomains: !!actor.canManageDomains,
+	})) {
+		return false;
+	}
+	return !(await actorIsDomainScoped(getDb(env), actor));
 }
 
 /** Domains an actor may see in Admin -> Domains: primary sees all, an admin sees owned and assigned domains. */
