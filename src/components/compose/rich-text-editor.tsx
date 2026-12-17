@@ -197,18 +197,37 @@ export function RichTextEditor({
 		setImageError(null);
 		try {
 			const dataUrl = await fileToInlineImageDataUrl(file, maxInlineImageBytes);
-			editorRef.current?.focus();
+			const editor = editorRef.current;
+			if (!editor) return;
+			editor.focus();
 			const selection = window.getSelection();
-			if (savedRange.current && selection) {
+			if (savedRange.current && selection && editor.contains(savedRange.current.commonAncestorContainer)) {
 				selection.removeAllRanges();
 				selection.addRange(savedRange.current);
-				savedRange.current = null;
 			}
+			savedRange.current = null;
 			const img = document.createElement("img");
 			img.setAttribute("src", dataUrl);
 			img.setAttribute("alt", file.name.replace(/\.[^.]+$/, ""));
 			img.setAttribute("style", "max-width:100%;height:auto;");
-			document.execCommand("insertHTML", false, img.outerHTML);
+			if (selection && selection.rangeCount > 0 && editor.contains(selection.getRangeAt(0).commonAncestorContainer)) {
+				const range = selection.getRangeAt(0);
+				range.deleteContents();
+				range.insertNode(img);
+				range.setStartAfter(img);
+				range.collapse(true);
+				selection.removeAllRanges();
+				selection.addRange(range);
+			} else {
+				editor.appendChild(img);
+				if (selection) {
+					const range = document.createRange();
+					range.setStartAfter(img);
+					range.collapse(true);
+					selection.removeAllRanges();
+					selection.addRange(range);
+				}
+			}
 			emit();
 		} catch (error) {
 			const code = error instanceof Error ? error.message : "INVALID_IMAGE";
