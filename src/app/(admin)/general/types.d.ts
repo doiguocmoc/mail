@@ -5,6 +5,10 @@ export interface GeneralSettings {
 	outboundDirectAttachMb: number;
 	/** Per-user Drive cap in GB; null when unlimited. */
 	driveStorageLimitGb: number | null;
+	/** Default total storage limit (GB) for each plan. */
+	planStandardGb?: number;
+	planProGb?: number;
+	planMaxGb?: number;
 	/** CalDAV calendar sync; off until an administrator turns it on. */
 	davEnabled: boolean;
 	/** CardDAV contacts sync; off until an administrator turns it on. */

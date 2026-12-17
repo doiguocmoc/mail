@@ -15,6 +15,9 @@ import { getDomainProvisioningError } from "@/lib/domains/errors";
 import { mtaStsBlockedResponse } from "@/lib/deliverability/mta-sts-block-response";
 import { hasValidSessionMutationOrigin } from "@/lib/auth/origin";
 import { getDomainPlatform } from "@/lib/domains/platform";
+import { getDb } from "@/db";
+import { resolvePlanLimitsGb } from "@/lib/plans";
+import { getConfiguredPlanLimits } from "@/lib/storage/quota";
 
 export async function GET(request: NextRequest) {
 	const env = getEnv();
@@ -60,6 +63,7 @@ export async function GET(request: NextRequest) {
 	}
 
 	const pending = await listPendingDeletions(env);
+	const planLimitsGb = resolvePlanLimitsGb(await getConfiguredPlanLimits(getDb(env)));
 	// Domains waiting to be removed go to the bottom.
 	const listed = domainViews
 		.map((domain) => ({ ...domain, pendingDeletion: pending.get(domain.id) ?? null }))
@@ -69,7 +73,9 @@ export async function GET(request: NextRequest) {
 		domains: listed,
 		dns: includeDns ? dns : undefined,
 		canSetPrimary: isPrimaryAdmin(user),
+		canEditPlan: isPrimaryAdmin(user),
 		canCreateDomain: await canCreateDomains(env, user),
+		planLimitsGb,
 		platform: getDomainPlatform(env),
 	});
 }
@@ -86,6 +92,9 @@ export async function POST(request: Request) {
 
 	const unknown = unknownProviderMessage(parsed.data);
 	if (unknown) return NextResponse.json({ error: unknown }, { status: 400 });
+	if (parsed.data.storagePlan && parsed.data.storagePlan !== "standard" && !isPrimaryAdmin(user)) {
+		return NextResponse.json({ error: "Only the primary admin can set a higher domain plan" }, { status: 403 });
+	}
 
 	try {
 		const result = await addDomainForUser(env, user.id, parsed.data.hostname, {
@@ -95,6 +104,7 @@ export async function POST(request: Request) {
 			skipDns: parsed.data.skipDns,
 			receivingProvider: parsed.data.receivingProvider,
 			sendingProvider: parsed.data.sendingProvider,
+			storagePlan: parsed.data.storagePlan,
 		});
 		return NextResponse.json(result);
 	} catch (err) {

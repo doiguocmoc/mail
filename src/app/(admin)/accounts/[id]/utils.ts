@@ -26,6 +26,8 @@ export async function saveManagedAccount(account: ManagedAccount, stepUpToken?: 
 			managedDomains: account.managedDomains,
 			calendarEnabled: account.calendarEnabled,
 			driveEnabled: account.driveEnabled,
+			storagePlan: account.storagePlan,
+			storageLimitGb: account.customStorageLimitGb ?? null,
 			forwardingEmail: account.forwardingEmail,
 			password: account.newPassword || undefined,
 			stepUpToken,

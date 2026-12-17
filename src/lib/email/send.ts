@@ -25,6 +25,7 @@ import { getComposePreferences } from "@/lib/compose/preferences";
 import { getMailboxDomainAddresses } from "@/lib/mailboxes/domain-addresses";
 import { findVerifiedSendAs, resolveSendAsRoute } from "@/lib/send-as/service";
 import { assertNoSuppressedRecipients, dropSuppressedRecipients } from "@/lib/deliverability/suppression";
+import { hasAccountStorageSpace } from "@/lib/storage/quota";
 
 export type SendEmailInput = {
 	userId: string;
@@ -101,6 +102,14 @@ export async function sendEmail(
 	const attachments = input.attachments ?? [];
 	const maxAttachmentMb = await getOutboundAttachmentMaxMb(env);
 	validateAttachments(attachments, maxAttachmentMb);
+	const estimatedBytes =
+		(input.text?.length ?? 0) +
+		(input.html?.length ?? 0) +
+		attachments.reduce((sum, attachment) => sum + (attachment.content?.byteLength ?? 0), 0);
+	const quota = await hasAccountStorageSpace(db, input.userId, estimatedBytes);
+	if (!quota.ok) {
+		throw new Error("Storage quota exceeded");
+	}
 	if (input.subject.length > 998) throw new Error("Subject exceeds Cloudflare's 998-character limit");
 
 	const to = toRecipientList(input.to);

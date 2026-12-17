@@ -34,6 +34,7 @@ import { useSecurityStatus } from "@/components/settings/security-status-store";
 import { Select } from "@/components/ui/select";
 import { useMailProviders } from "./use-mail-providers";
 import PostfixSyncCard from "./PostfixSyncCard";
+import { STORAGE_PLANS, STORAGE_PLAN_GB, type PlanLimitsGb, type StoragePlan } from "@/lib/plans";
 
 export default function DomainsPage() {
   const { t } = useLanguage();
@@ -45,6 +46,7 @@ export default function DomainsPage() {
   const [skipDns, setSkipDns] = useState(false);
   const [sendingProvider, setSendingProvider] = useState<SendingProvider | null>(null);
   const [receivingProvider, setReceivingProvider] = useState<ReceivingProvider | null>(null);
+  const [storagePlan, setStoragePlan] = useState<StoragePlan>("standard");
   const [domainCheckError, setDomainCheckError] = useState<string | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [setupRecord, setSetupRecord] = useState<DnsAuthRecord | null>(null);
@@ -63,6 +65,8 @@ export default function DomainsPage() {
         domains: Domain[];
         dns: Record<string, DnsStatusSummary>;
         canSetPrimary?: boolean;
+        canEditPlan?: boolean;
+        planLimitsGb?: PlanLimitsGb;
         canCreateDomain?: boolean;
         platform?: DomainPlatform;
       };
@@ -99,6 +103,7 @@ export default function DomainsPage() {
         skipDns,
         sendingProvider: sendingChoice,
         receivingProvider: receivingChoice,
+        storagePlan,
       });
     },
     onSuccess: () => {
@@ -107,10 +112,33 @@ export default function DomainsPage() {
       setSkipDns(false);
       setSendingProvider(null);
       setReceivingProvider(null);
+      setStoragePlan("standard");
       setDomainCheckError(null);
       setCreateOpen(false);
       qc.invalidateQueries({ queryKey: ["domains"] });
     },
+  });
+
+  const updatePlan = useMutation({
+    mutationFn: async ({ domainId, plan }: { domainId: string; plan: StoragePlan }) => {
+      const res = await authFetch(`/api/domains/${domainId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ storagePlan: plan }),
+      });
+      const json = (await res.json().catch(() => null)) as { domain?: Domain; error?: string } | null;
+      if (!res.ok || !json?.domain) throw new Error(json?.error ?? t("plans.domainUpdateFailed"));
+      return json.domain;
+    },
+    onSuccess: (updated) => {
+      setDnsViews((current) => {
+        const view = current[updated.id];
+        if (!view) return current;
+        return { ...current, [updated.id]: { ...view, domain: { ...view.domain, storagePlan: updated.storagePlan } } };
+      });
+      qc.invalidateQueries({ queryKey: ["domains"] });
+    },
+    onError: (error) => void alertDialog(error.message),
   });
 
   // Removing only schedules it; the dialog asks what happens to each mailbox first.
@@ -422,6 +450,24 @@ export default function DomainsPage() {
                   placeholder="example.com"
                 />
               </div>
+              <div className="space-y-2">
+                <Label htmlFor="domain-plan">{t("plans.label")}</Label>
+                <Select
+                  id="domain-plan"
+                  value={storagePlan}
+                  onChange={(e) => setStoragePlan(e.target.value as StoragePlan)}
+                  disabled={data?.canEditPlan === false}
+                  containerClassName="h-10 w-full bg-white px-0"
+                  className="px-3 text-sm"
+                >
+                  {STORAGE_PLANS.map((plan) => (
+                    <option key={plan} value={plan}>
+                      {t("plans.option", { name: t(`plans.${plan}`), gb: (data?.planLimitsGb ?? STORAGE_PLAN_GB)[plan] })}
+                    </option>
+                  ))}
+                </Select>
+                <p className="text-xs leading-5 text-neutral-500">{t("plans.domainHint")}</p>
+              </div>
               <div className="flex items-center justify-between gap-4 rounded-xl bg-neutral-50 px-4 py-3">
                 <div>
                   <Label htmlFor="skip-dns">{t("setup.skipDns")}</Label>
@@ -440,6 +486,24 @@ export default function DomainsPage() {
               </div>
               {!skipDns && (
                 <>
+              <div className="space-y-2">
+                <Label htmlFor="domain-plan">{t("plans.label")}</Label>
+                <Select
+                  id="domain-plan"
+                  value={storagePlan}
+                  onChange={(e) => setStoragePlan(e.target.value as StoragePlan)}
+                  disabled={data?.canEditPlan === false}
+                  containerClassName="h-10 w-full bg-white px-0"
+                  className="px-3 text-sm"
+                >
+                  {STORAGE_PLANS.map((plan) => (
+                    <option key={plan} value={plan}>
+                      {t("plans.option", { name: t(`plans.${plan}`), gb: (data?.planLimitsGb ?? STORAGE_PLAN_GB)[plan] })}
+                    </option>
+                  ))}
+                </Select>
+                <p className="text-xs leading-5 text-neutral-500">{t("plans.domainHint")}</p>
+              </div>
               <div className="flex items-center justify-between gap-4 rounded-xl bg-neutral-50 px-4 py-3">
                 <div>
                   <Label htmlFor="receiving-provider">{t("domains.receiveWith")}</Label>
@@ -464,6 +528,24 @@ export default function DomainsPage() {
                   {mailProviders.filter((provider) => provider.receives && provider.id !== defaultReceivingProvider(platform)).map((provider) => <option key={provider.id} value={provider.id}>{provider.name}</option>)}
                   <option value="none">{t("domains.notSelected")}</option>
                 </Select>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="domain-plan">{t("plans.label")}</Label>
+                <Select
+                  id="domain-plan"
+                  value={storagePlan}
+                  onChange={(e) => setStoragePlan(e.target.value as StoragePlan)}
+                  disabled={data?.canEditPlan === false}
+                  containerClassName="h-10 w-full bg-white px-0"
+                  className="px-3 text-sm"
+                >
+                  {STORAGE_PLANS.map((plan) => (
+                    <option key={plan} value={plan}>
+                      {t("plans.option", { name: t(`plans.${plan}`), gb: (data?.planLimitsGb ?? STORAGE_PLAN_GB)[plan] })}
+                    </option>
+                  ))}
+                </Select>
+                <p className="text-xs leading-5 text-neutral-500">{t("plans.domainHint")}</p>
               </div>
               <div className="flex items-center justify-between gap-4 rounded-xl bg-neutral-50 px-4 py-3">
                 <div>
@@ -575,6 +657,10 @@ export default function DomainsPage() {
                 recheckVersion={recheckVersions[d.id] ?? 0}
                 rechecking={recheck.isPending && recheck.variables === d.id}
                 canSetPrimary={data?.canSetPrimary}
+                canEditPlan={data?.canEditPlan === true}
+                planLimitsGb={data?.planLimitsGb}
+                onPlanChange={async (domainId, plan) => { await updatePlan.mutateAsync({ domainId, plan }); }}
+                changingPlan={updatePlan.isPending}
                 onSetPrimary={previewPrimary.mutate}
                 settingPrimary={previewPrimary.isPending || makePrimary.isPending}
                 onSetup={setupDns}

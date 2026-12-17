@@ -436,6 +436,45 @@ const patches = [
 		edits: [
 			{ from: 'import { isVercelRuntime } from "@lbkmail/plugin-sdk/host/lib/runtime";\n', to: "" },
 			{ from: "const newPartBytes = isVercelRuntime(env) ? DRIVE_VERCEL_PART_BYTES : DRIVE_PART_BYTES;", to: "const newPartBytes = DRIVE_PART_BYTES;" },
+			{ from: "const limit = await getDriveStorageLimit(env);", to: "const limit = await getDriveStorageLimit(env, ownerId);" },
+		],
+	},
+	{
+		file: "plugin-app-drive/src/routes/drive/items/route.ts",
+		edits: [
+			{ from: "storageLimit: await getDriveStorageLimit(env)", to: "storageLimit: await getDriveStorageLimit(env, user.id)" },
+		],
+	},
+	{
+		file: "plugin-app-drive/src/routes/messages/[messageId]/attachments/[attachmentId]/save-to-drive/route.ts",
+		edits: [
+			{ from: "const limit = await getDriveStorageLimit(env);", to: "const limit = await getDriveStorageLimit(env, user.id);" },
+		],
+	},
+	{
+		file: "plugin-app-email/src/routes/drafts/[id]/attachments/route.ts",
+		edits: [
+			{
+				from: 'import { getOutboundAttachmentMaxMb } from "@lbkmail/plugin-sdk/host/lib/email/attachment-policy";',
+				to: 'import { getOutboundAttachmentMaxMb } from "@lbkmail/plugin-sdk/host/lib/email/attachment-policy";\nimport { hasAccountStorageSpace } from "@lbkmail/plugin-sdk/host/lib/drive/storage";',
+			},
+			{
+				from: '\tif (existing.length + files.length > MAX_ATTACHMENT_COUNT || outgoingSizeError([...existing, ...files].map((file) => file.size), maxMb)) return Response.json({ error: "Draft attachments exceed the allowed count or outgoing size limit" }, { status: 400 });',
+				to: '\tif (existing.length + files.length > MAX_ATTACHMENT_COUNT || outgoingSizeError([...existing, ...files].map((file) => file.size), maxMb)) return Response.json({ error: "Draft attachments exceed the allowed count or outgoing size limit" }, { status: 400 });\n\tconst incomingBytes = files.reduce((sum, file) => sum + file.size, 0);\n\tif (!(await hasAccountStorageSpace(db, user.id, incomingBytes)).ok) return Response.json({ error: "Storage quota exceeded" }, { status: 413 });',
+			},
+		],
+	},
+	{
+		file: "plugin-app-email/src/routes/drafts/[id]/attachments/multipart/route.ts",
+		edits: [
+			{
+				from: 'import { getOutboundAttachmentMaxMb } from "@lbkmail/plugin-sdk/host/lib/email/attachment-policy";',
+				to: 'import { getOutboundAttachmentMaxMb } from "@lbkmail/plugin-sdk/host/lib/email/attachment-policy";\nimport { hasAccountStorageSpace } from "@lbkmail/plugin-sdk/host/lib/drive/storage";',
+			},
+			{
+				from: '\tif (parts > DRIVE_MAX_PARTS) return NextResponse.json({ error: "File is too large" }, { status: 413 });',
+				to: '\tif (parts > DRIVE_MAX_PARTS) return NextResponse.json({ error: "File is too large" }, { status: 413 });\n\tif (!(await hasAccountStorageSpace(db, user.id, size)).ok) return NextResponse.json({ error: "Storage quota exceeded" }, { status: 413 });',
+			},
 		],
 	},
 	{

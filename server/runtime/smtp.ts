@@ -8,6 +8,7 @@ import { isPublicIpv4 } from "@/lib/spam/domain-utils";
 import { getDb } from "@/db";
 import { domains } from "@/db/schema";
 import { eq } from "drizzle-orm";
+import { hasAccountStorageSpace } from "@/lib/storage/quota";
 import { verifySmtpAuthentication } from "./smtp-auth";
 import type { Mailer } from "./mailer";
 
@@ -64,7 +65,7 @@ export function startSmtpListener(
 			}
 			const from = session.envelope.mailFrom ? session.envelope.mailFrom.address : "";
 			recipientRejectReason(env, from, address.address).then(
-				(reason) => callback(reason ? Object.assign(new Error(reason), { responseCode: 550 }) : undefined),
+				(rejection) => callback(rejection ? Object.assign(new Error(rejection.reason), { responseCode: rejection.code }) : undefined),
 				(error) => {
 					console.error("SMTP recipient lookup failed", error);
 					callback(Object.assign(new Error("Temporary failure, try again later"), { responseCode: 451 }));
@@ -159,15 +160,21 @@ export function startSmtpListener(
  * they are applied here too: DATA has one reply for every recipient, and a 550 there would tell
  * the sender that recipients we already stored never got the message.
  */
-async function recipientRejectReason(env: AppEnv, from: string, to: string): Promise<string | null> {
+async function recipientRejectReason(env: AppEnv, from: string, to: string): Promise<{ reason: string; code: number } | null> {
 	const db = getDb(env);
 	const hostname = to.slice(to.lastIndexOf("@") + 1).toLowerCase();
 	const [domain] = await db.select({ id: domains.id }).from(domains).where(eq(domains.hostname, hostname)).limit(1);
-	if (!domain) return "Relay access denied";
+	if (!domain) return { reason: "Relay access denied", code: 550 };
 	const decision = await resolveInboundAddress(db, to, from);
-	if (decision?.action !== "reject") return null;
-	if (decision.ruleId) await recordRuleMatch(db, decision.ruleId).catch(() => undefined);
-	return decision.rejectReason ?? "Message rejected by routing rule";
+	if (decision?.action === "reject") {
+		if (decision.ruleId) await recordRuleMatch(db, decision.ruleId).catch(() => undefined);
+		return { reason: decision.rejectReason ?? "Message rejected by routing rule", code: 550 };
+	}
+	if (decision?.mailbox) {
+		const quota = await hasAccountStorageSpace(db, decision.mailbox.userId, 0);
+		if (!quota.ok) return { reason: "Mailbox storage quota exceeded", code: 552 };
+	}
+	return null;
 }
 
 /** The message without the sender's own `X-SES-*` receipt headers. */

@@ -1,6 +1,7 @@
 import { defaultTranslator } from "@/lib/i18n/utils";
 import { confirmDestructive } from "@/components/ui/confirm-dialog";
 import { authFetch } from "@/lib/auth/client";
+import type { StoragePlan } from "@/lib/plans";
 
 /** A rejected response, keeping the parsed body so callers can read fields beyond `error`. */
 export class ApiError extends Error {
@@ -71,6 +72,7 @@ export type CreateDomainInput = {
 	skipDns?: boolean;
 	sendingProvider?: string;
 	receivingProvider?: string;
+	storagePlan?: StoragePlan;
 };
 
 export type DomainCreateResponse = SetupResponse & { domain?: unknown; [key: string]: unknown };

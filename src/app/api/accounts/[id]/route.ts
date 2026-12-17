@@ -5,7 +5,9 @@ import { domains, users } from "@/db/schema";
 import { updateManagedAccountSchema } from "@/lib/validators";
 import { requireTeamAdmin } from "../utils";
 import { canManageUserAccount, canManageUsers, isPrimaryAdmin } from "@/lib/auth/admin";
-import { accountInAdminScope } from "@/lib/domains/access";
+import { accountInAdminScope, emailDomainOf } from "@/lib/domains/access";
+import { allowedPlansForDomain, bytesToGb, canActorSetAccountPlan, canActorSetStorageLimitBytes, gbToBytes, normalizeStoragePlan, planLimitBytes, resolvePlanLimitsGb } from "@/lib/plans";
+import { getAccountStorageLimit, getAccountStorageUsed, getConfiguredPlanLimits } from "@/lib/storage/quota";
 import type { AccountRouteParams } from "./types";
 import { AccountSecurityChangedError, PasskeyOnlyPasswordError, selectAccountById, updateAccountCredentials } from "./utils";
 import { deleteUserSessions, getSessionTokenFromRequestHeaders } from "@/lib/auth/session";
@@ -31,6 +33,18 @@ export async function GET(request: Request, { params }: AccountRouteParams) {
 	const managedDomains = account.role === "admin"
 		? (await db.select({ id: domains.id }).from(domains).where(eq(domains.adminUserId, account.id))).map((row) => row.id)
 		: [];
+	const accountHostname = emailDomainOf(account.email);
+	const [accountDomain] = accountHostname
+		? await db.select({ storagePlan: domains.storagePlan }).from(domains).where(eq(domains.hostname, accountHostname)).limit(1)
+		: [];
+	const storagePlan = normalizeStoragePlan(account.storagePlan);
+	const domainStoragePlan = normalizeStoragePlan(accountDomain?.storagePlan);
+	const [planLimits, storageUsage, storageLimit] = await Promise.all([
+		getConfiguredPlanLimits(db),
+		getAccountStorageUsed(db, account.id),
+		getAccountStorageLimit(db, account.id),
+	]);
+	const planLimitsGb = resolvePlanLimitsGb(planLimits);
 	return NextResponse.json({
 		account: {
 			id: account.id,
@@ -44,6 +58,14 @@ export async function GET(request: Request, { params }: AccountRouteParams) {
 			canManageUsers: account.canManageUsers,
 			calendarEnabled: account.calendarEnabled,
 			driveEnabled: account.driveEnabled,
+			storagePlan,
+			customStorageLimitGb: account.storageLimitBytes && account.storageLimitBytes > 0 ? bytesToGb(account.storageLimitBytes) : null,
+			domainStoragePlan,
+			domainStorageLimitGb: bytesToGb(planLimitBytes(domainStoragePlan, planLimits)),
+			planLimitsGb,
+			allowedPlans: allowedPlansForDomain(domainStoragePlan, isPrimaryAdmin(actor)),
+			storageUsed: storageUsage.total,
+			storageLimit,
 			...(canManageUsers(actor) ? { forwardingEmail: account.forwardingEmail } : {}),
 			hasAvatar: !!account.avatarKey,
 			passwordSet: hasPasswordHash(account.passwordHash),
@@ -84,6 +106,33 @@ export async function PATCH(request: Request, { params }: AccountRouteParams) {
 	if (!parsed.success) return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
 	if (!actorIsPrimary && parsed.data.role !== account.role) {
 		return NextResponse.json({ error: "Only the primary admin can change roles" }, { status: 403 });
+	}
+	if (parsed.data.storagePlan !== undefined && parsed.data.storagePlan !== normalizeStoragePlan(account.storagePlan)) {
+		const accountHostname = emailDomainOf(account.email);
+		const [accountDomain] = accountHostname
+			? await db.select({ storagePlan: domains.storagePlan }).from(domains).where(eq(domains.hostname, accountHostname)).limit(1)
+			: [];
+		const domainPlan = normalizeStoragePlan(accountDomain?.storagePlan);
+		if (!canActorSetAccountPlan(actorIsPrimary, parsed.data.storagePlan, domainPlan)) {
+			return NextResponse.json({ error: "Only the primary admin can assign a plan higher than the domain's plan" }, { status: 403 });
+		}
+	}
+	let nextStorageLimitBytes: number | null | undefined = undefined;
+	if (parsed.data.storageLimitGb !== undefined) {
+		if (parsed.data.storageLimitGb === null) {
+			nextStorageLimitBytes = null;
+		} else {
+			nextStorageLimitBytes = gbToBytes(parsed.data.storageLimitGb);
+			const accountHostname = emailDomainOf(account.email);
+			const [accountDomain] = accountHostname
+				? await db.select({ storagePlan: domains.storagePlan }).from(domains).where(eq(domains.hostname, accountHostname)).limit(1)
+				: [];
+			const domainPlan = normalizeStoragePlan(accountDomain?.storagePlan);
+			const planLimits = await getConfiguredPlanLimits(db);
+			if (!canActorSetStorageLimitBytes(actorIsPrimary, nextStorageLimitBytes, domainPlan, planLimits)) {
+				return NextResponse.json({ error: "Only the primary admin can set a storage limit higher than the domain's plan" }, { status: 403 });
+			}
+		}
 	}
 	// A forwarding address receives a copy of the account's mail: changing it needs fresh proof from the
 	// administrator, bound to this account, like a password reset (one proof covers one change).
@@ -172,6 +221,8 @@ export async function PATCH(request: Request, { params }: AccountRouteParams) {
 		...(actorIsPrimary && nextCanManageUsers !== undefined ? { canManageUsers: nextCanManageUsers } : {}),
 		...(parsed.data.calendarEnabled !== undefined ? { calendarEnabled: parsed.data.calendarEnabled } : {}),
 		...(parsed.data.driveEnabled !== undefined ? { driveEnabled: parsed.data.driveEnabled } : {}),
+		...(parsed.data.storagePlan !== undefined ? { storagePlan: parsed.data.storagePlan } : {}),
+		...(nextStorageLimitBytes !== undefined ? { storageLimitBytes: nextStorageLimitBytes } : {}),
 		...(parsed.data.forwardingEmail !== undefined ? { forwardingEmail: parsed.data.forwardingEmail } : {}),
 	}).where(eq(users.id, id));
 	// Proofs issued before the address moved no longer apply to this account.

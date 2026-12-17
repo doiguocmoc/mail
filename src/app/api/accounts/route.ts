@@ -7,6 +7,8 @@ import { createAccountResponse } from "./create";
 import { accountListItemFromUser, listAccountsForAdmin, requireTeamAdmin, withoutAccountContacts } from "./utils";
 import { accountDomainScope, emailInAccountScope } from "@/lib/domains/access";
 import { hasValidSessionMutationOrigin } from "@/lib/auth/origin";
+import { resolvePlanLimitsGb } from "@/lib/plans";
+import { getConfiguredPlanLimits } from "@/lib/storage/quota";
 
 export async function GET(request: Request) {
 	const access = await requireTeamAdmin(request);
@@ -19,8 +21,10 @@ export async function GET(request: Request) {
 		const scope = await accountDomainScope(access.env, actor);
 		rows = allRows.filter((row) => (row.id === actor.id || row.role === "user") && emailInAccountScope(scope, row.email));
 	}
+	const planLimitsGb = resolvePlanLimitsGb(await getConfiguredPlanLimits(getDb(access.env)));
 	return NextResponse.json({
 		accounts: rows.map((row) => (includeContacts ? accountListItemFromUser(row) : withoutAccountContacts(accountListItemFromUser(row)))),
+		planLimitsGb,
 	});
 }
 

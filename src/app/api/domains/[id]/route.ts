@@ -4,7 +4,8 @@ import { getDb } from "@/db";
 import { domains } from "@/db/schema";
 import { getEnv } from "@/lib/env";
 import { requireUser } from "@/lib/auth/cookies";
-import { canManageDomains } from "@/lib/auth/admin";
+import { canManageDomains, isPrimaryAdmin } from "@/lib/auth/admin";
+import { isStoragePlan } from "@/lib/plans";
 import { dnsSkippedUpdate, getDomainForUser } from "@/lib/domains/service";
 import { hasValidSessionMutationOrigin } from "@/lib/auth/origin";
 import { getDomainDnsView, isDomainDnsReady, markDomainDnsReady } from "@/lib/domains/dns-view";
@@ -32,7 +33,22 @@ export async function PATCH(request: Request, { params }: Params) {
 	const user = await requireUser(env, request);
 	if (!canManageDomains(user)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 	if (!hasValidSessionMutationOrigin(request)) return NextResponse.json({ error: "Invalid origin" }, { status: 403 });
-	const body = (await request.json().catch(() => null)) as { dnsSkipped?: unknown; verify?: unknown } | null;
+	const body = (await request.json().catch(() => null)) as { dnsSkipped?: unknown; verify?: unknown; storagePlan?: unknown } | null;
+	if (body?.storagePlan !== undefined) {
+		if (!isPrimaryAdmin(user)) {
+			return NextResponse.json({ error: "Only the primary admin can change a domain's plan" }, { status: 403 });
+		}
+		if (!isStoragePlan(body.storagePlan)) {
+			return NextResponse.json({ error: "Invalid storage plan" }, { status: 400 });
+		}
+		const db = getDb(env);
+		const [existingDomain] = await db.select().from(domains).where(eq(domains.id, id)).limit(1);
+		if (!existingDomain) return NextResponse.json({ error: "Not found" }, { status: 404 });
+		await db.update(domains).set({ storagePlan: body.storagePlan }).where(eq(domains.id, id));
+		if (body.dnsSkipped === undefined) {
+			return NextResponse.json({ domain: { ...existingDomain, storagePlan: body.storagePlan } });
+		}
+	}
 	if (typeof body?.dnsSkipped !== "boolean") {
 		return NextResponse.json({ error: "dnsSkipped must be a boolean" }, { status: 400 });
 	}

@@ -1,3 +1,5 @@
+import type { PlanLimitsGb, StoragePlan } from "@/lib/plans";
+
 export type ManagedAccount = {
 	id: string;
 	email: string;
@@ -10,6 +12,14 @@ export type ManagedAccount = {
 	canManageUsers: boolean;
 	calendarEnabled: boolean;
 	driveEnabled: boolean;
+	storagePlan: StoragePlan;
+	customStorageLimitGb?: number | null;
+	domainStoragePlan?: StoragePlan;
+	domainStorageLimitGb?: number;
+	planLimitsGb?: PlanLimitsGb;
+	allowedPlans?: StoragePlan[];
+	storageUsed?: number;
+	storageLimit?: number;
 	forwardingEmail: string | null;
 	hasAvatar: boolean;
 	/** False for a passkey-only account, which cannot be given a password here. */

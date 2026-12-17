@@ -1,7 +1,10 @@
+import type { PlanLimitsGb, StoragePlan } from "@/lib/plans";
+
 export type Domain = {
 	id: string;
 	hostname: string;
 	status?: string;
+	storagePlan?: StoragePlan;
 };
 
 export type Account = {
@@ -18,6 +21,8 @@ export type Account = {
 	canManageUsers?: boolean;
 	calendarEnabled?: boolean;
 	driveEnabled?: boolean;
+	storagePlan?: StoragePlan;
+	storageLimitGb?: number | null;
 	createdAt: string;
 	lastSignInAt?: string | null;
 	deletedAt?: string | null;
@@ -29,5 +34,6 @@ export type Account = {
 export type AccountResponse = {
 	accounts?: Account[];
 	account?: Account;
+	planLimitsGb?: PlanLimitsGb;
 	error?: string;
 };

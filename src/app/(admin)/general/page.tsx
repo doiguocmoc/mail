@@ -23,6 +23,9 @@ export default function GeneralSettingsPage() {
 	const [neverExpire, setNeverExpire] = useState(false);
 	const [unlimited, setUnlimited] = useState(true);
 	const [limitText, setLimitText] = useState("10");
+	const [planStandardText, setPlanStandardText] = useState("2");
+	const [planProText, setPlanProText] = useState("5");
+	const [planMaxText, setPlanMaxText] = useState("10");
 	const [davEnabled, setDavEnabled] = useState(false);
 	const [davContactsEnabled, setDavContactsEnabled] = useState(false);
 	const [sendAsEnabled, setSendAsEnabled] = useState(false);
@@ -42,6 +45,9 @@ export default function GeneralSettingsPage() {
 				outboundDirectAttachMb: settings.outboundDirectAttachMb,
 				sharedFilesLinkDays: settings.sharedFilesLinkDays,
 				driveStorageLimitGb: settings.driveStorageLimitGb,
+				planStandardGb: settings.planStandardGb ?? 2,
+				planProGb: settings.planProGb ?? 5,
+				planMaxGb: settings.planMaxGb ?? 10,
 				davEnabled: settings.davEnabled,
 				davContactsEnabled: settings.davContactsEnabled,
 			});
@@ -52,6 +58,9 @@ export default function GeneralSettingsPage() {
 			setLinkDaysText(String(settings.sharedFilesLinkDays || DEFAULT_SHARED_LINK_DAYS));
 			setUnlimited(settings.driveStorageLimitGb === null);
 			if (settings.driveStorageLimitGb !== null) setLimitText(String(settings.driveStorageLimitGb));
+			setPlanStandardText(String(settings.planStandardGb ?? 2));
+			setPlanProText(String(settings.planProGb ?? 5));
+			setPlanMaxText(String(settings.planMaxGb ?? 10));
 			setDavEnabled(settings.davEnabled);
 			setDavContactsEnabled(settings.davContactsEnabled);
 			setSendAsEnabled(settings.sendAs.enabled);
@@ -67,6 +76,9 @@ export default function GeneralSettingsPage() {
 	const maxMb = toNumber(maxText);
 	const directMb = toNumber(directText);
 	const limitGb = toNumber(limitText);
+	const planStandardGb = toNumber(planStandardText);
+	const planProGb = toNumber(planProText);
+	const planMaxGb = toNumber(planMaxText);
 	/** A box left empty becomes 0 when it loses focus, never while typing; returns the value to save. */
 	function fillEmpty(text: string, setText: (value: string) => void) {
 		if (text.trim() === "") setText("0");
@@ -78,6 +90,9 @@ export default function GeneralSettingsPage() {
 		outboundDirectAttachMb: directMb,
 		sharedFilesLinkDays: linkDays,
 		driveStorageLimitGb: unlimited ? null : limitGb,
+		planStandardGb,
+		planProGb,
+		planMaxGb,
 		davEnabled,
 		davContactsEnabled,
 	};
@@ -87,7 +102,8 @@ export default function GeneralSettingsPage() {
 		const valid = Number.isInteger(next.outboundAttachmentMaxMb) && next.outboundAttachmentMaxMb >= 1 && next.outboundAttachmentMaxMb <= ceilingMb
 			&& Number.isInteger(next.outboundDirectAttachMb) && next.outboundDirectAttachMb >= 1 && next.outboundDirectAttachMb <= 25
 			&& Number.isInteger(next.sharedFilesLinkDays) && next.sharedFilesLinkDays >= 0 && next.sharedFilesLinkDays <= 365
-			&& (next.driveStorageLimitGb === null || next.driveStorageLimitGb > 0);
+			&& (next.driveStorageLimitGb === null || next.driveStorageLimitGb > 0)
+			&& next.planStandardGb > 0 && next.planProGb > 0 && next.planMaxGb > 0;
 		const key = JSON.stringify(next);
 		if (!loaded || !valid || key === savedKey.current) return;
 		// `savedKey` is what the server will hold once every queued save lands, so flipping back at once still saves.
@@ -156,6 +172,13 @@ export default function GeneralSettingsPage() {
 						<SettingRow label={t("general.maxAttachments")} htmlFor="attachment-limit" description={t("general.appliesToMax")}><UnitInput id="attachment-limit" unit={t("general.unitMb")} min="1" max={ceilingMb} step="1" value={maxText} onChange={(event) => setMaxText(event.target.value)} onBlur={() => persist({ outboundAttachmentMaxMb: fillEmpty(maxText, setMaxText) })} disabled={!loaded} required /></SettingRow>
 						<SettingRow label={t("general.directAttach")} htmlFor="direct-attach-limit" description={t("general.directAttachHint")}><UnitInput id="direct-attach-limit" unit={t("general.unitMb")} warning={directMb > SAFE_DIRECT_ATTACH_MB ? t("general.directAttachWarning") : undefined} min="1" max="25" step="1" value={directText} onChange={(event) => setDirectText(event.target.value)} onBlur={() => persist({ outboundDirectAttachMb: fillEmpty(directText, setDirectText) })} disabled={!loaded} required /></SettingRow>
 						<SettingRow label={t("general.linksExpire")} htmlFor="shared-link-days" description={t("general.linksExpireHint")}>{neverExpire ? <Switch id="shared-link-days" checked={false} onCheckedChange={() => { setNeverExpire(false); setLinkDaysText(String(DEFAULT_SHARED_LINK_DAYS)); persist({ sharedFilesLinkDays: DEFAULT_SHARED_LINK_DAYS }); }} disabled={!loaded} /> : <UnitInput id="shared-link-days" unit={t("general.unitDays")} min="0" max="365" step="1" value={linkDaysText} onChange={(event) => setLinkDaysText(event.target.value)} onBlur={() => { const days = fillEmpty(linkDaysText, setLinkDaysText); if (days === 0) setNeverExpire(true); persist({ sharedFilesLinkDays: days }); }} disabled={!loaded} required />}</SettingRow>
+					</div>
+				</Section>
+				<Section title={t("general.plans")} description={t("general.plansHint")}>
+					<div className="divide-y divide-line-subtle">
+						<SettingRow label={t("general.planStandard")} htmlFor="plan-standard-gb"><UnitInput id="plan-standard-gb" unit={t("general.unitGb")} min="0.1" max="1000000" step="any" value={planStandardText} onChange={(event) => setPlanStandardText(event.target.value)} onBlur={() => persist({ planStandardGb: fillEmpty(planStandardText, setPlanStandardText) })} disabled={!loaded} required /></SettingRow>
+						<SettingRow label={t("general.planPro")} htmlFor="plan-pro-gb"><UnitInput id="plan-pro-gb" unit={t("general.unitGb")} min="0.1" max="1000000" step="any" value={planProText} onChange={(event) => setPlanProText(event.target.value)} onBlur={() => persist({ planProGb: fillEmpty(planProText, setPlanProText) })} disabled={!loaded} required /></SettingRow>
+						<SettingRow label={t("general.planMax")} htmlFor="plan-max-gb"><UnitInput id="plan-max-gb" unit={t("general.unitGb")} min="0.1" max="1000000" step="any" value={planMaxText} onChange={(event) => setPlanMaxText(event.target.value)} onBlur={() => persist({ planMaxGb: fillEmpty(planMaxText, setPlanMaxText) })} disabled={!loaded} required /></SettingRow>
 					</div>
 				</Section>
 				<Section title={t("general.drive")} description={t("general.driveHint")}>

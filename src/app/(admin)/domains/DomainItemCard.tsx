@@ -24,6 +24,7 @@ import { defaultReceivingCopy } from "./platform-utils";
 import { useProviderChecks } from "./use-provider-checks";
 import { providerName, useMailProviders } from "./use-mail-providers";
 import { useVisibleApps } from "@/plugins/use-visible-apps";
+import { normalizeStoragePlan, STORAGE_PLAN_GB } from "@/lib/plans";
 
 const menuItemClass = "flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-neutral-700 outline-none hover:bg-neutral-100 focus:bg-neutral-100 data-[disabled]:pointer-events-none data-[disabled]:opacity-50";
 
@@ -66,6 +67,10 @@ export default function DomainItemCard({
   onSetup,
   setupRecord,
   setupMessage,
+  canEditPlan = false,
+  planLimitsGb,
+  onPlanChange,
+  changingPlan = false,
 }: DomainItemCardProps) {
   const { t } = useLanguage();
   const auth = dns?.auth;
@@ -108,6 +113,14 @@ export default function DomainItemCard({
             </span>
             {item.isPrimary && <Badge variant="outline" className="shrink-0 px-1.5 py-0">{t("domains.badge.primary")}</Badge>}
             {item.sendAs && <Badge variant="secondary" className="shrink-0 px-1.5 py-0">{t("domains.badge.sendAs")}</Badge>}
+            {(() => {
+              const plan = normalizeStoragePlan(item.storagePlan);
+              return (
+                <Badge variant={plan === "max" ? "default" : plan === "pro" ? "outline" : "secondary"} className="shrink-0 px-1.5 py-0">
+                  {t("plans.badge", { name: t(`plans.${plan}`), gb: (planLimitsGb ?? STORAGE_PLAN_GB)[plan] })}
+                </Badge>
+              );
+            })()}
           </div>
 
           {item.pendingDeletion && (
@@ -226,6 +239,10 @@ export default function DomainItemCard({
             onSetup={onSetup}
             setupRecord={setupRecord}
             setupMessage={setupMessage}
+            canEditPlan={canEditPlan}
+            planLimitsGb={planLimitsGb}
+            onPlanChange={onPlanChange}
+            changingPlan={changingPlan}
           />
         ) : dnsError ? (
           <div className="px-4 pb-4 pt-4 text-sm text-red-600 sm:px-5 sm:pb-5">

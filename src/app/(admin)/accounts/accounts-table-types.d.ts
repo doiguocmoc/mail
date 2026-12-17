@@ -1,7 +1,9 @@
+import type { PlanLimitsGb } from "@/lib/plans";
 import type { Account } from "./types";
 
 export type AccountsTableProps = {
 	accounts: Account[];
+	planLimitsGb?: PlanLimitsGb;
 	currentUserId?: string;
 	isPrimaryAdmin: boolean;
 	loading: boolean;

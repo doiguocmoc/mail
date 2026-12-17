@@ -1189,6 +1189,22 @@
       "statements": [
         "ALTER TABLE domains ADD webmail_ssl_enabled integer NOT NULL DEFAULT 0;"
       ]
+    },
+    {
+      "name": "0128_storage_plans.sql",
+      "statements": [
+        "ALTER TABLE users ADD storage_plan text NOT NULL DEFAULT 'standard';",
+        "ALTER TABLE domains ADD storage_plan text NOT NULL DEFAULT 'standard';"
+      ]
+    },
+    {
+      "name": "0129_storage_plan_limits.sql",
+      "statements": [
+        "ALTER TABLE app_settings ADD plan_standard_bytes integer;",
+        "ALTER TABLE app_settings ADD plan_pro_bytes integer;",
+        "ALTER TABLE app_settings ADD plan_max_bytes integer;",
+        "ALTER TABLE users ADD storage_limit_bytes integer;"
+      ]
     }
   ]
 }

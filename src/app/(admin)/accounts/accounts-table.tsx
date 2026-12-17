@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { getAvatarColorStyle } from "@/lib/avatar-colors";
 import { getAccountPurgeDate, getAccountStatus } from "@/lib/accounts/deletion-utils";
+import { normalizeStoragePlan, STORAGE_PLAN_GB } from "@/lib/plans";
 import { formatAccountDate, formatAccountDateTime } from "./utils";
 import type { AccountsTableProps } from "./accounts-table-types";
 
@@ -19,7 +20,7 @@ const STATUS_STYLES = {
 	pendingDeletion: "bg-red-100 text-red-700",
 };
 
-export function AccountsTable({ accounts, currentUserId, isPrimaryAdmin, loading, selected, onSelectedChange, onDeleteSelected, onRestore, restoringId }: AccountsTableProps) {
+export function AccountsTable({ accounts, planLimitsGb, currentUserId, isPrimaryAdmin, loading, selected, onSelectedChange, onDeleteSelected, onRestore, restoringId }: AccountsTableProps) {
 	const { t } = useLanguage();
 	const isSelectable = (account: AccountsTableProps["accounts"][number]) =>
 		!account.isPrimaryAdmin && account.id !== currentUserId && !account.deletedAt && (isPrimaryAdmin || account.role !== "admin");
@@ -58,7 +59,7 @@ export function AccountsTable({ accounts, currentUserId, isPrimaryAdmin, loading
 			const identity = <>
 				<span className="min-w-0 flex items-center gap-4">
 					<span style={getAvatarColorStyle(account.email)} className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full font-semibold">{account.name.charAt(0).toUpperCase()}{account.hasAvatar && <ProgressiveAvatarImage src={`/api/accounts/${account.id}/avatar`} alt="" className="absolute inset-0 h-full w-full object-cover" />}</span>
-					<span className="min-w-0"><span className="flex items-center gap-2"><span className="truncate font-semibold text-neutral-900">{account.name}</span><span className={`rounded-full px-2 py-0.5 text-xs font-medium capitalize ${account.isPrimaryAdmin ? "bg-amber-100 text-amber-800" : "bg-neutral-100 text-neutral-600"}`}>{account.isPrimaryAdmin ? t("accounts.primaryAdmin") : t(account.role === "admin" ? "accounts.role.admin" : "accounts.role.user")}</span></span><span className="block truncate text-sm text-neutral-500">{account.email}</span></span>
+					<span className="min-w-0"><span className="flex items-center gap-2"><span className="truncate font-semibold text-neutral-900">{account.name}</span><span className={`rounded-full px-2 py-0.5 text-xs font-medium capitalize ${account.isPrimaryAdmin ? "bg-amber-100 text-amber-800" : "bg-neutral-100 text-neutral-600"}`}>{account.isPrimaryAdmin ? t("accounts.primaryAdmin") : t(account.role === "admin" ? "accounts.role.admin" : "accounts.role.user")}</span>{(() => { const plan = normalizeStoragePlan(account.storagePlan); const gb = account.storageLimitGb ?? (planLimitsGb ?? STORAGE_PLAN_GB)[plan]; return <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${plan === "max" ? "bg-blue-100 text-blue-800" : plan === "pro" ? "bg-indigo-100 text-indigo-800" : "bg-neutral-100 text-neutral-600"}`}>{account.storageLimitGb ? t("plans.customBadge", { gb }) : t("plans.badge", { name: t(`plans.${plan}`), gb })}</span>; })()}</span><span className="block truncate text-sm text-neutral-500">{account.email}</span></span>
 				</span>
 				<span className="hidden md:block"><span className={`rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_STYLES[status]}`}>{statusLabel}</span></span>
 				<span className="hidden text-sm text-neutral-500 md:block">{account.lastSignInAt ? formatAccountDateTime(account.lastSignInAt) : t("accounts.neverSignedIn")}</span>

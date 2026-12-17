@@ -13,6 +13,8 @@ import { clampSharedLinkDays, SHARED_NOTICE_MAX_LENGTH } from "@/lib/email/share
 import { locales } from "@/lib/i18n/locales";
 import { isNodeRuntime } from "@/lib/runtime";
 import { getDriveStorageLimit } from "@/lib/drive/storage";
+import { bytesToGb, gbToBytes } from "@/lib/plans";
+import { getConfiguredPlanLimits } from "@/lib/storage/quota";
 import { clearDavEnabledCache, getDavSwitches } from "@/lib/dav/settings";
 import { isMissingColumnError } from "@/lib/database-errors";
 import { getSendAsSettings } from "@/lib/send-as/service";
@@ -25,6 +27,10 @@ const schema = z.object({
 	outboundDirectAttachMb: z.number().int().min(1).optional(),
 	/** Per-user Drive limit in GB; null removes the limit. */
 	driveStorageLimitGb: z.number().positive().max(1_000_000).nullable().optional(),
+	/** Default total storage limit (GB) for each plan. */
+	planStandardGb: z.number().positive().max(1_000_000).optional(),
+	planProGb: z.number().positive().max(1_000_000).optional(),
+	planMaxGb: z.number().positive().max(1_000_000).optional(),
 	/** CalDAV calendar sync; off until an administrator turns it on. */
 	davEnabled: z.boolean().optional(),
 	/** CardDAV contacts sync; off until an administrator turns it on. */
@@ -51,9 +57,10 @@ async function readDavSwitches(env: AppEnv) {
 
 async function readSettings(env: AppEnv) {
 	const limit = await getDriveStorageLimit(env);
+	const planLimits = await getConfiguredPlanLimits(getDb(env));
 	clearDavEnabledCache();
 	const shared = await getSharedFilesSettings(env);
-	return { ...shared, outboundAttachmentMaxMb: await getOutboundAttachmentMaxMb(env), outboundDirectAttachMb: await getDirectAttachMb(env), outboundAttachmentCeilingMb: getOutboundAttachmentCeilingMb(env), driveStorageLimitGb: limit === null ? null : Math.round((limit / GIB) * 100) / 100, ...(await readDavSwitches(env)), sendAs: await getSendAsSettings(env), appUrl: (await loadStoredPublicUrl(env)) ?? env.APP_URL?.trim().replace(/\/+$/, "") ?? "" };
+	return { ...shared, outboundAttachmentMaxMb: await getOutboundAttachmentMaxMb(env), outboundDirectAttachMb: await getDirectAttachMb(env), outboundAttachmentCeilingMb: getOutboundAttachmentCeilingMb(env), driveStorageLimitGb: limit === null ? null : Math.round((limit / GIB) * 100) / 100, planStandardGb: bytesToGb(planLimits.standard), planProGb: bytesToGb(planLimits.pro), planMaxGb: bytesToGb(planLimits.max), ...(await readDavSwitches(env)), sendAs: await getSendAsSettings(env), appUrl: (await loadStoredPublicUrl(env)) ?? env.APP_URL?.trim().replace(/\/+$/, "") ?? "" };
 }
 
 export async function GET(request: Request) {
@@ -77,6 +84,9 @@ export async function PUT(request: Request) {
 	if (data.outboundAttachmentMaxMb !== undefined) values.outboundAttachmentMaxMb = clampOutboundAttachmentMb(data.outboundAttachmentMaxMb, isNodeRuntime(env));
 	if (data.outboundDirectAttachMb !== undefined) values.outboundDirectAttachMb = clampDirectAttachMb(data.outboundDirectAttachMb);
 	if (data.driveStorageLimitGb !== undefined) values.driveStorageLimitBytes = data.driveStorageLimitGb === null ? null : Math.round(data.driveStorageLimitGb * GIB);
+	if (data.planStandardGb !== undefined) values.planStandardBytes = gbToBytes(data.planStandardGb);
+	if (data.planProGb !== undefined) values.planProBytes = gbToBytes(data.planProGb);
+	if (data.planMaxGb !== undefined) values.planMaxBytes = gbToBytes(data.planMaxGb);
 	if (data.davEnabled !== undefined) values.davEnabled = data.davEnabled;
 	if (data.davContactsEnabled !== undefined) values.davContactsEnabled = data.davContactsEnabled;
 	if (data.sharedFilesNoticeEnabled !== undefined) values.sharedFilesNoticeEnabled = data.sharedFilesNoticeEnabled;

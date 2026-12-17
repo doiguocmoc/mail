@@ -93,6 +93,9 @@ export const setupDomainSchema = z.object({
 	skipDns: z.boolean().optional(),
 });
 
+export const storagePlanSchema = z.enum(["standard", "pro", "max"]);
+export const storageLimitGbSchema = z.number().positive().max(1_000_000).nullable();
+
 export const addDomainSchema = z.object({
 	hostname: hostnameField,
 	enableRouting: z.boolean().optional(),
@@ -105,6 +108,7 @@ export const addDomainSchema = z.object({
 	sendingProvider: z.string().regex(/^[a-z][a-z0-9-]{0,40}$/).optional(),
 	/** Which service receives mail for the domain; Cloudflare Email Routing when omitted. */
 	receivingProvider: z.string().regex(/^[a-z][a-z0-9-]{0,40}$/).optional(),
+	storagePlan: storagePlanSchema.optional(),
 });
 
 export const loginSchema = z.object({
@@ -288,6 +292,8 @@ export const updateManagedAccountSchema = z.object({
 	stepUpToken: z.string().min(8).max(200).optional(),
 	/** Domain ids (primary admin only) assigned to a domain-scoped admin account. */
 	managedDomains: z.array(z.string().min(1)).max(200).optional(),
+	storagePlan: storagePlanSchema.optional(),
+	storageLimitGb: storageLimitGbSchema.optional(),
 });
 
 export const createAccountSchema = z.object({
@@ -343,6 +349,8 @@ export const createUserAccountSchema = z.object({
 	// Existing API/MCP clients retain the previous behavior when this is omitted.
 	useAllDomains: z.boolean().default(true),
 	aliases: z.array(createMailboxAliasSchema).default([]),
+	storagePlan: storagePlanSchema.optional(),
+	storageLimitGb: storageLimitGbSchema.optional(),
 });
 
 export const updateAccountSchema = z.object({

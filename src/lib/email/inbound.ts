@@ -46,6 +46,7 @@ import { buildNewMessageNotification } from "@/lib/email/inbound-notification";
 import { readHeaderMap } from "@/lib/email/provider-trace";
 import { isForwardedMarkerValid, LBKMAIL_FORWARDED_HEADER } from "@/lib/email/account-forwarding";
 import { classifyInboundCategory } from "@/lib/promotions/classify";
+import { hasAccountStorageSpace } from "@/lib/storage/quota";
 
 export type InboundQueueMessage = {
 	from: string;
@@ -121,6 +122,12 @@ export async function processInboundMessage(
 	}
 
 	const buffer = await raw.arrayBuffer();
+	const quota = await hasAccountStorageSpace(db, decision.mailbox.userId, buffer.byteLength);
+	if (!quota.ok) {
+		console.warn(`Inbound storage quota exceeded for ${payload.to}`);
+		await dropRaw();
+		return;
+	}
 	let parsed: Awaited<ReturnType<typeof parseRawMime>>;
 	try {
 		parsed = boundParsedEmail(await parseRawMime(buffer));

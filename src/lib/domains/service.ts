@@ -11,6 +11,7 @@ import { rollbackDomainProvisioning } from "@/lib/domains/rollback";
 import type { DnsRecord, DomainProvisioningChanges } from "@/lib/domains/types";
 import { assertNoRelatedDomain } from "@/lib/domains/adopt-zone";
 import { normalizeHostname } from "@/lib/domains/utils";
+import { normalizeStoragePlan, type StoragePlan } from "@/lib/plans";
 import { createAuditLog } from "@/lib/mailboxes/audit";
 import { assertDomainRemovable, assertMxChangeAllowed, ForceDeleteConfirmError, forceCleanupMtaSts, type ForceCleanup, republishMtaStsAfterMxChange } from "@/lib/deliverability/mta-sts-guard";
 
@@ -32,7 +33,7 @@ export async function addDomainForUser(
 	env: AppEnv,
 	userId: string,
 	hostname: string,
-	options?: { enableRouting?: boolean; enableSending?: boolean; replaceMxRecords?: boolean; skipDns?: boolean; receivingProvider?: string; sendingProvider?: string },
+	options?: { enableRouting?: boolean; enableSending?: boolean; replaceMxRecords?: boolean; skipDns?: boolean; receivingProvider?: string; sendingProvider?: string; storagePlan?: StoragePlan },
 ): Promise<{
 	domain: typeof domains.$inferSelect;
 	dns: DomainDnsView;
@@ -81,6 +82,7 @@ export async function addDomainForUser(
 			sendingEnabled: false,
 			routingEnabled: skipDns ? false : provisioned.routingEnabled,
 			dnsSkipped: skipDns,
+			...(existing && options?.storagePlan === undefined ? {} : { storagePlan: normalizeStoragePlan(options?.storagePlan) }),
 		};
 
 		if (existing) {

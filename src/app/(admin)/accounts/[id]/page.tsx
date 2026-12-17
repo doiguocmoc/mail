@@ -7,8 +7,11 @@ import { useLanguage } from "@/components/language-provider";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 import { ProgressiveAvatarImage } from "@/components/progressive-avatar-image";
 import { Label } from "@/components/ui/label";
+import { formatDriveSize } from "@/lib/drive/utils";
+import { gbToBytes, normalizeStoragePlan, STORAGE_PLANS, STORAGE_PLAN_GB, type StoragePlan } from "@/lib/plans";
 import { useSecurityStatus } from "@/components/settings/security-status-store";
 import { StepUpDialog } from "@/components/settings/step-up-dialog";
 import type { ManagedAccount } from "./types";
@@ -116,6 +119,82 @@ export default function AccountDetailsPage() {
 					<Label htmlFor="account-name">{t("common.name")}</Label>
 					<Input id="account-name" value={account.name} disabled={!account.editable} onChange={(event) => setAccount({ ...account, name: event.target.value })} />
 				</div>
+				{(() => {
+					const currentPlan = normalizeStoragePlan(account.storagePlan);
+					const domainPlan = normalizeStoragePlan(account.domainStoragePlan);
+					const limitsGb = account.planLimitsGb ?? STORAGE_PLAN_GB;
+					const allowed = account.allowedPlans ?? STORAGE_PLANS;
+					const isDomainCapped = allowed.length < STORAGE_PLANS.length;
+					const maxDomainGb = account.domainStorageLimitGb ?? limitsGb[domainPlan];
+					const used = account.storageUsed ?? 0;
+					const effectiveGb = account.customStorageLimitGb && account.customStorageLimitGb > 0 ? account.customStorageLimitGb : limitsGb[currentPlan];
+					const limit = gbToBytes(effectiveGb);
+					const percent = limit > 0 ? Math.min(100, Math.round((used / limit) * 100)) : 0;
+					return (
+						<div className="space-y-3 rounded-2xl border border-neutral-200 bg-neutral-50 p-4">
+							<div className="space-y-2">
+								<Label htmlFor="account-storage-plan">{t("plans.label")}</Label>
+								<Select
+									id="account-storage-plan"
+									value={currentPlan}
+									disabled={!account.editable}
+									onChange={(event) => setAccount({ ...account, storagePlan: event.target.value as StoragePlan })}
+									containerClassName="h-10 w-full bg-white px-0"
+									className="px-3 text-sm"
+								>
+									{STORAGE_PLANS.map((plan) => (
+										<option key={plan} value={plan} disabled={!allowed.includes(plan)}>
+											{t("plans.option", { name: t(`plans.${plan}`), gb: limitsGb[plan] })}
+										</option>
+									))}
+								</Select>
+								{isDomainCapped && (
+									<p className="text-xs leading-5 text-neutral-500">
+										{t("plans.domainCapHint", { plan: t(`plans.${domainPlan}`) })}
+									</p>
+								)}
+							</div>
+							<div className="space-y-2">
+								<Label htmlFor="account-custom-limit">{t("plans.customLimit")}</Label>
+								<Input
+									id="account-custom-limit"
+									type="number"
+									min="0.01"
+									max={isDomainCapped ? maxDomainGb : 1000000}
+									step="any"
+									disabled={!account.editable}
+									value={account.customStorageLimitGb ?? ""}
+									placeholder={t("plans.customLimitPlaceholder", { gb: limitsGb[currentPlan] })}
+									onChange={(event) => {
+										const raw = event.target.value.trim();
+										if (!raw) {
+											setAccount({ ...account, customStorageLimitGb: null });
+											return;
+										}
+										const parsed = Number(raw);
+										if (Number.isFinite(parsed) && parsed > 0) {
+											setAccount({ ...account, customStorageLimitGb: parsed });
+										}
+									}}
+									className="bg-white"
+								/>
+								<p className="text-xs leading-5 text-neutral-500">
+									{isDomainCapped
+										? t("plans.customLimitDomainHint", { gb: maxDomainGb })
+										: t("plans.customLimitHint", { gb: limitsGb[currentPlan] })}
+								</p>
+							</div>
+							<div className="space-y-1.5">
+								<div role="progressbar" aria-label={t("plans.label")} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} className="h-2 overflow-hidden rounded-full bg-neutral-200">
+									<div className={`h-full rounded-full transition-[width] ${percent >= 90 ? "bg-red-500" : "bg-blue-600"}`} style={{ width: `${percent}%` }} />
+								</div>
+								<p className="text-xs text-neutral-500">
+									{t("plans.storageUsage", { used: formatDriveSize(used), total: formatDriveSize(limit) })}
+								</p>
+							</div>
+						</div>
+					);
+				})()}
 				<div className="space-y-2">
 					<Label htmlFor="forwarding-email">{t("account.forwardingOptional")}</Label>
 					<Input

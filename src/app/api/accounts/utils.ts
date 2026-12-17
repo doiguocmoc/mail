@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import type { getDb } from "@/db";
 import { domains, mailboxes, users } from "@/db/schema";
 import { assertAdmin } from "@/lib/auth/admin";
+import { bytesToGb, normalizeStoragePlan, type StoragePlan } from "@/lib/plans";
 import { requireUser } from "@/lib/auth/cookies";
 import { getEnv } from "@/lib/env";
 
@@ -24,6 +25,8 @@ export function listAccountsForAdmin(db: Db) {
 			canManageUsers: users.canManageUsers,
 			calendarEnabled: users.calendarEnabled,
 			driveEnabled: users.driveEnabled,
+			storagePlan: users.storagePlan,
+			storageLimitBytes: users.storageLimitBytes,
 			createdAt: users.createdAt,
 			lastSignInAt: users.lastSignInAt,
 			deletedAt: users.deletedAt,
@@ -98,6 +101,8 @@ export function accountListItemFromUser(user: {
 	canManageUsers?: boolean;
 	calendarEnabled?: boolean;
 	driveEnabled?: boolean;
+	storagePlan?: StoragePlan | string;
+	storageLimitBytes?: number | null;
 	createdAt: Date;
 	lastSignInAt?: Date | null;
 	deletedAt?: Date | null;
@@ -116,6 +121,8 @@ export function accountListItemFromUser(user: {
 		canManageUsers: !!user.canManageUsers,
 		calendarEnabled: user.calendarEnabled !== false,
 		driveEnabled: user.driveEnabled !== false,
+		storagePlan: normalizeStoragePlan(user.storagePlan),
+		storageLimitGb: user.storageLimitBytes && user.storageLimitBytes > 0 ? bytesToGb(user.storageLimitBytes) : null,
 		createdAt: user.createdAt,
 		lastSignInAt: user.lastSignInAt ?? null,
 		deletedAt: user.deletedAt ?? null,

@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { useLanguage } from "@/components/language-provider";
 import { Button } from "@/components/ui/button";
+import { Select } from "@/components/ui/select";
+import { normalizeStoragePlan, STORAGE_PLANS, STORAGE_PLAN_GB, type StoragePlan } from "@/lib/plans";
 import { dnsAuthDescriptions, domainSetupRecords, getDnsAuthItemClass } from "./utils";
 import { ROW_GRID, StatusBadge, StatusRow } from "./status-row";
 import DnsRecordTable from "./DnsRecordTable";
@@ -29,6 +31,10 @@ export default function DomainDnsDetails({
 	platform,
 	onRecheck,
 	recheckVersion,
+	canEditPlan = false,
+	planLimitsGb,
+	onPlanChange,
+	changingPlan = false,
 }: DomainDnsDetailsProps) {
 	const { t } = useLanguage();
 	const audit = dns.audit;
@@ -102,6 +108,40 @@ export default function DomainDnsDetails({
 				webmailHostname={domain.webmailHostname}
 				webmailSslEnabled={domain.webmailSslEnabled}
 			/>
+			{(() => {
+				const currentPlan = normalizeStoragePlan(domain.storagePlan);
+				const limitsGb = planLimitsGb ?? STORAGE_PLAN_GB;
+				return (
+					<div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-neutral-200 bg-neutral-50 px-4 py-3">
+						<div className="min-w-0">
+							<p className="text-sm font-medium text-neutral-900">{t("plans.label")}</p>
+							<p className="mt-0.5 text-xs text-neutral-500">
+								{canEditPlan ? t("plans.domainHint") : t("plans.onlyPrimaryDomain")}
+							</p>
+						</div>
+						{canEditPlan && onPlanChange ? (
+							<Select
+								aria-label={t("plans.label")}
+								value={currentPlan}
+								disabled={changingPlan}
+								onChange={(event) => void onPlanChange(domain.id, event.target.value as StoragePlan)}
+								containerClassName="h-9 shrink-0 rounded-md bg-white px-0"
+								className="px-3 text-sm"
+							>
+								{STORAGE_PLANS.map((plan) => (
+									<option key={plan} value={plan}>
+										{t("plans.option", { name: t(`plans.${plan}`), gb: limitsGb[plan] })}
+									</option>
+								))}
+							</Select>
+						) : (
+							<span className="text-sm font-medium text-neutral-700">
+								{t("plans.option", { name: t(`plans.${currentPlan}`), gb: limitsGb[currentPlan] })}
+							</span>
+						)}
+					</div>
+				);
+			})()}
 			{audit && (
 				<section>
 					<div className="flex items-center justify-between gap-4">

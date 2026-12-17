@@ -34,6 +34,9 @@ export const users = sqliteTable("users", {
 	// Apps an admin can hide per account. Off removes the nav entry and blocks the app's API.
 	calendarEnabled: bool("calendar_enabled").notNull().default(true),
 	driveEnabled: bool("drive_enabled").notNull().default(true),
+	storagePlan: text("storage_plan", { enum: ["standard", "pro", "max"] }).notNull().default("standard"),
+	/** Optional per-account storage override in bytes; null uses the account's plan limit. */
+	storageLimitBytes: integer("storage_limit_bytes"),
 	keyboardShortcutsEnabled: bool("keyboard_shortcuts_enabled").notNull().default(false),
 	spamProtectionEnabled: bool("spam_protection_enabled").notNull().default(true),
 	// Score at which incoming mail moves to Spam: relaxed 85, normal 70, strict 55 (SPAM_STRICTNESS_THRESHOLDS).
@@ -90,6 +93,9 @@ export const domains = sqliteTable(
 		webmailHostname: text("webmail_hostname"),
 		/** Whether the operator explicitly enabled/installed HTTPS for the domain's webmail link. */
 		webmailSslEnabled: bool("webmail_ssl_enabled").notNull().default(false),
+		storagePlan: text("storage_plan", { enum: ["standard", "pro", "max"] }).notNull().default("standard"),
+	/** Optional per-account storage override in bytes; null uses the account's plan limit. */
+	storageLimitBytes: integer("storage_limit_bytes"),
 		hostname: text("hostname").notNull(),
 		zoneId: text("zone_id").notNull(),
 		status: text("status", { enum: ["pending", "active", "error"] })
@@ -1775,6 +1781,10 @@ export const appSettings = sqliteTable("app_settings", {
 	outboundAttachmentMaxMb: integer("outbound_attachment_max_mb").notNull().default(25),
 	/** Per-user Drive storage cap in bytes; null means unlimited. */
 	driveStorageLimitBytes: integer("drive_storage_limit_bytes"),
+	/** Configurable per-plan storage limits in bytes; null uses the built-in defaults (2/5/10 GB). */
+	planStandardBytes: integer("plan_standard_bytes"),
+	planProBytes: integer("plan_pro_bytes"),
+	planMaxBytes: integer("plan_max_bytes"),
 	resendApiKey: text("resend_api_key"),
 	/** JSON: AWS access key, secret and region (see packages/plugin-email-ses/src/config.ts). */
 	awsConfig: text("aws_config"),

@@ -1,4 +1,5 @@
 import type { DomainPlatform } from "@/lib/domains/platform-types";
+import type { PlanLimitsGb, StoragePlan } from "@/lib/plans";
 
 export type { DomainPlatform };
 
@@ -31,6 +32,7 @@ export type Domain = {
 	webmailHostname?: string | null;
 	/** Whether HTTPS/SSL has been explicitly installed for the domain's webmail link. */
 	webmailSslEnabled?: boolean;
+	storagePlan?: StoragePlan;
 	/** Set while the domain waits to be removed. */
 	pendingDeletion?: import("@/lib/domains/deletion-types").PendingDomainDeletion | null;
 };
@@ -109,6 +111,10 @@ export type DomainDnsDetailsProps = {
 	onSetup?: (record: DnsAuthRecord) => void;
 	setupRecord?: DnsAuthRecord | null;
 	setupMessage?: string | null;
+	canEditPlan?: boolean;
+	planLimitsGb?: PlanLimitsGb;
+	onPlanChange?: (domainId: string, plan: StoragePlan) => Promise<void>;
+	changingPlan?: boolean;
 };
 
 export type DomainItemCardProps = {
@@ -142,6 +148,10 @@ export type DomainItemCardProps = {
 	onSetup?: (record: DnsAuthRecord) => void;
 	setupRecord?: DnsAuthRecord | null;
 	setupMessage?: string | null;
+	canEditPlan?: boolean;
+	planLimitsGb?: PlanLimitsGb;
+	onPlanChange?: (domainId: string, plan: StoragePlan) => Promise<void>;
+	changingPlan?: boolean;
 };
 
 export type LoginEmailOffer = { current: string; next: string; renamesMailbox: boolean };
