@@ -273,6 +273,30 @@ const patches = [
 			{ from: '\t\t// Sharing a mailbox is a licensed feature.\n\t\tawait db.insert(core.schema.licenseSettings).values({ id: "default", instanceId: "test", plan: "team", state: "active" });\n', to: "" },
 		],
 	},
+	{
+		file: "plugin-app-email/src/system/components/dashboard-nav.tsx",
+		edits: [
+			{
+				from: `          {
+            id: "more",
+            before: minimal ? undefined : <NavToggle expanded={moreOpen} onClick={toggleMore} />,
+            visibleIds: (ordered) => showAllMoreLinks ? ordered : ordered.filter((id) => isActiveHref(id)),
+            items: moreLinks.map((link) => ({ id: link.href!, node: <NavItem link={link} /> })),
+          },
+        ]}
+      />`,
+				to: `          {
+            id: "more",
+            before: !minimal && !moreOpen ? <NavToggle expanded={false} onClick={toggleMore} /> : undefined,
+            visibleIds: (ordered) => showAllMoreLinks ? ordered : ordered.filter((id) => isActiveHref(id)),
+            items: moreLinks.map((link) => ({ id: link.href!, node: <NavItem link={link} /> })),
+          },
+        ]}
+      />
+      {!minimal && moreOpen && <NavToggle expanded={true} onClick={toggleMore} />}`,
+			},
+		],
+	},
 ];
 
 let changed = 0;
