@@ -14,6 +14,7 @@ services:
     env_file: .env.docker
     volumes:
       - lbkmail-data:/data
+      - /var/lib/mailflare-postfix:/data/postfix-bridge
 
 volumes:
   lbkmail-data:

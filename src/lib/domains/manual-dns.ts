@@ -1,6 +1,7 @@
 import type { DomainDnsView } from "@/lib/domains/service";
 import { resolveSenderAddresses } from "@/lib/domains/dns-audit";
 import { isNodeRuntime } from "@/lib/runtime";
+import { getStoredMailHostname } from "@/lib/postfix-bridge";
 
 /**
  * The DNS a self-hosted install needs when LBK Mail is not managing the
@@ -11,7 +12,8 @@ import { isNodeRuntime } from "@/lib/runtime";
  */
 export async function getManualDomainDns(env: AppEnv, hostname: string): Promise<DomainDnsView> {
 	const nodeRuntime = isNodeRuntime(env);
-	const mailHost = process.env.MAIL_HOSTNAME?.trim() || `mail.${hostname}`;
+	const storedMailHost = nodeRuntime ? getStoredMailHostname() : null;
+	const mailHost = storedMailHost || process.env.MAIL_HOSTNAME?.trim() || `mail.${hostname}`;
 	const selector = process.env.DKIM_SELECTOR?.trim() || "mail";
 	const publicKey = process.env.DKIM_PUBLIC_KEY?.trim();
 	const senderAddresses = nodeRuntime ? await resolveSenderAddresses(env) : undefined;

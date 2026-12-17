@@ -9,6 +9,7 @@ import { setPrimaryDomain } from "@/lib/domains/primary";
 import { isDomainPendingDeletion } from "@/lib/domains/deletion";
 import { isMissingTableError } from "@/lib/database-errors";
 import { findLoginEmailChange } from "@/lib/profile/login-email";
+import { readPostfixBridgeSnapshot, requestPostfixSync } from "@/lib/postfix-bridge";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -54,5 +55,15 @@ export async function PUT(request: Request, context: Params) {
 		if (!isMissingTableError(error)) throw error;
 		return NextResponse.json({ error: "Apply the pending database migration in Admin settings first" }, { status: 409 });
 	}
+
+	try {
+		const bridge = readPostfixBridgeSnapshot();
+		if (bridge.available && bridge.desired?.mode !== "custom") {
+			void requestPostfixSync({ mode: "auto" }).catch(() => {});
+		}
+	} catch {
+		// Postfix bridge sync is optional and must not fail primary domain updates.
+	}
+
 	return NextResponse.json({ ok: true });
 }

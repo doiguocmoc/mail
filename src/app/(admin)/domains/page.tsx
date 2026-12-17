@@ -33,6 +33,7 @@ import { StepUpDialog } from "@/components/settings/step-up-dialog";
 import { useSecurityStatus } from "@/components/settings/security-status-store";
 import { Select } from "@/components/ui/select";
 import { useMailProviders } from "./use-mail-providers";
+import PostfixSyncCard from "./PostfixSyncCard";
 
 export default function DomainsPage() {
   const { t } = useLanguage();
@@ -536,6 +537,7 @@ export default function DomainsPage() {
         </Dialog>
         )}
       </div>
+      {data?.canSetPrimary && <PostfixSyncCard domains={data?.domains ?? []} />}
       <section className="space-y-3">
         {/* <div className="flex items-center justify-between">
 					<span className="text-sm text-neutral-500">{(data?.domains ?? []).length} total</span>
