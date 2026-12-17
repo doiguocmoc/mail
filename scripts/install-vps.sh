@@ -8,6 +8,7 @@
 #   INSTALL_DIR=/opt/lbkmail
 #   REPO_URL=https://github.com/doiguocmoc/mail.git
 #   DKIM_SELECTOR=mail
+#   SWAP_SIZE_MB=2048 (set 0 to skip swap creation)
 #   SKIP_UFW=1
 #   SKIP_CADDY=1
 set -euo pipefail
@@ -49,6 +50,7 @@ fi
 
 REPO_URL="${REPO_URL:-https://github.com/doiguocmoc/mail.git}"
 DKIM_SELECTOR="${DKIM_SELECTOR:-mail}"
+SWAP_SIZE_MB="${SWAP_SIZE_MB:-2048}"
 SKIP_UFW="${SKIP_UFW:-0}"
 SKIP_CADDY="${SKIP_CADDY:-0}"
 
@@ -73,6 +75,22 @@ log "Thư mục cài đặt: $INSTALL_DIR"
 PUBLIC_IP=$(curl -4 -fsS --max-time 5 https://api.ipify.org 2>/dev/null || true)
 [ -z "$PUBLIC_IP" ] && PUBLIC_IP=$(curl -4 -fsS --max-time 5 https://ifconfig.me 2>/dev/null || true)
 [ -z "$PUBLIC_IP" ] && PUBLIC_IP=$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i=="src") print $(i+1)}' | head -1 || true)
+
+# 1b. Create default 2GB swapfile if no swap is active
+if printf '%s' "$SWAP_SIZE_MB" | grep -Eq '^[0-9]+$' && [ "$SWAP_SIZE_MB" -gt 0 ]; then
+  if [ -z "$(swapon --show --noheadings 2>/dev/null || true)" ]; then
+    log "Tạo swap mặc định ${SWAP_SIZE_MB}MB tại /swapfile..."
+    if [ ! -f /swapfile ]; then
+      fallocate -l "${SWAP_SIZE_MB}M" /swapfile 2>/dev/null || dd if=/dev/zero of=/swapfile bs=1M count="$SWAP_SIZE_MB" status=none
+    fi
+    chmod 600 /swapfile
+    if mkswap /swapfile >/dev/null 2>&1 && swapon /swapfile 2>/dev/null; then
+      grep -qE '^/swapfile[[:space:]]' /etc/fstab || printf '/swapfile none swap sw 0 0\n' >> /etc/fstab
+    else
+      warn "Không thể kích hoạt swap (môi trường VPS có thể không hỗ trợ swap)."
+    fi
+  fi
+fi
 
 # 2. Base packages & Docker
 log "Cập nhật hệ thống và cài đặt gói cần thiết..."

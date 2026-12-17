@@ -104,6 +104,7 @@ Script [`scripts/install-vps.sh`](scripts/install-vps.sh) sẽ tự động th�
 | Tham số thứ 2 | `mail.<domain>` | Đặt hostname mail khác, ví dụ `sudo bash scripts/install-vps.sh example.com mx1.example.com`. |
 | `INSTALL_DIR` | `/opt/lbkmail` | Thư mục cài đặt khi chạy từ `curl` trên VPS trắng. |
 | `DKIM_SELECTOR` | `mail` | Selector DKIM. |
+| `SWAP_SIZE_MB` | `2048` | Tự tạo swap 2GB tại `/swapfile` nếu VPS chưa có swap (đặt `0` để bỏ qua). |
 | `SKIP_CADDY=1` | `0` | Bỏ qua cài Caddy, giữ giao diện HTTP qua cổng `3000`. |
 | `SKIP_UFW=1` | `0` | Bỏ qua cấu hình tường lửa UFW. |
 
