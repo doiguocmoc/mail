@@ -206,6 +206,9 @@ http://${PUBLIC_IP} {
 EOF
   fi
 
+  mkdir -p /var/lib/caddy/.config/caddy /var/lib/caddy/.local/share/caddy
+  chown -R caddy:caddy /var/lib/caddy
+  chmod 750 /var/lib/caddy
   systemctl enable --now caddy
   systemctl restart caddy
 
