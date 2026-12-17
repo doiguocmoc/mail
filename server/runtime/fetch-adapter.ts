@@ -1,10 +1,10 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { pipeline, Readable } from "node:stream";
 
-type FetchHandler = (request: Request, env: CloudflareEnv) => Promise<Response | null>;
+type FetchHandler = (request: Request, env: AppEnv) => Promise<Response | null>;
 
 /** The public origin: `APP_URL` when set, else the scheme a trusted proxy reported and the Host header. */
-function requestOrigin(request: IncomingMessage, env: Pick<CloudflareEnv, "APP_URL">): string {
+function requestOrigin(request: IncomingMessage, env: Pick<AppEnv, "APP_URL">): string {
 	try {
 		if (env.APP_URL?.trim()) return new URL(env.APP_URL.trim()).origin;
 	} catch {
@@ -46,7 +46,7 @@ function lazyBody(incoming: IncomingMessage): ReadableStream<Uint8Array> {
  * response streams out. A handler that returns null answers 404; one that
  * throws answers a bare 500 and logs the error.
  */
-export async function serveFetch(handler: FetchHandler, incoming: IncomingMessage, outgoing: ServerResponse, env: CloudflareEnv): Promise<void> {
+export async function serveFetch(handler: FetchHandler, incoming: IncomingMessage, outgoing: ServerResponse, env: AppEnv): Promise<void> {
 	try {
 		const target = incoming.url ?? "/";
 		if (!target.startsWith("/")) {

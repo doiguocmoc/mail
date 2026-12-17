@@ -26,7 +26,7 @@ const UNTRUSTED_HEADERS = ["authentication-results", "received-spf", "arc-authen
  * blocks gets a 550 at RCPT TO, so the sender sees the routing rule's reason.
  */
 export function startSmtpListener(
-	env: CloudflareEnv,
+	env: AppEnv,
 	mailer: Mailer,
 	options: { port: number; host?: string; maxSize: number; hostname?: string; tls: { keyPath: string; certPath: string } | null },
 ) {
@@ -159,7 +159,7 @@ export function startSmtpListener(
  * they are applied here too: DATA has one reply for every recipient, and a 550 there would tell
  * the sender that recipients we already stored never got the message.
  */
-async function recipientRejectReason(env: CloudflareEnv, from: string, to: string): Promise<string | null> {
+async function recipientRejectReason(env: AppEnv, from: string, to: string): Promise<string | null> {
 	const db = getDb(env);
 	const hostname = to.slice(to.lastIndexOf("@") + 1).toLowerCase();
 	const [domain] = await db.select({ id: domains.id }).from(domains).where(eq(domains.hostname, hostname)).limit(1);

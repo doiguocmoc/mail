@@ -5,7 +5,7 @@ import { hasValidSessionMutationOrigin } from "@/lib/auth/origin";
 import { listDomainsForActor } from "@/lib/domains/access";
 
 /** Session, domain-admin permission, origin check on writes, and a domain this admin may manage. */
-export async function authorizeDomainAdmin(env: CloudflareEnv, request: Request, domainId: string, write: boolean) {
+export async function authorizeDomainAdmin(env: AppEnv, request: Request, domainId: string, write: boolean) {
 	const auth = await requireSessionUser(env, request);
 	if (auth.error) return { error: auth.error };
 	if (!canManageDomains(auth.user)) return { error: NextResponse.json({ error: "Forbidden" }, { status: 403 }) };

@@ -1,7 +1,7 @@
 import { getClientIp } from "@/lib/auth/client-ip";
 import { isSameOriginRequest } from "@/lib/auth/origin";
 import { getBackupRecoverySecret, matchesBackupRecoverySecret, recoverFailedBackup } from "@/lib/backups/recovery";
-import { getEnv } from "@/lib/cloudflare";
+import { getEnv } from "@/lib/env";
 import { readFormDataBody } from "@/lib/http/request";
 import { recoveryResponse } from "./utils";
 

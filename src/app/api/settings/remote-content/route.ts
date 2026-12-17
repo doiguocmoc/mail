@@ -4,7 +4,7 @@ import { ZodError } from "zod";
 import { getDb } from "@/db";
 import { contacts, users } from "@/db/schema";
 import { requireSessionUser } from "@/lib/api/auth";
-import { getEnv } from "@/lib/cloudflare";
+import { getEnv } from "@/lib/env";
 import { getContactId } from "@/lib/contacts/utils";
 import { trustRemoteContentSenderSchema, updateRemoteContentSettingsSchema } from "@/lib/validators";
 

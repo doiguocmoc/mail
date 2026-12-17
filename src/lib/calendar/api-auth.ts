@@ -11,7 +11,7 @@ export function calendarAccessError(user: { calendarEnabled: boolean } | null | 
 		: null;
 }
 
-export async function authorizeCalendarRequest(env: CloudflareEnv, request: Request, scope: "calendar:read" | "calendar:write"): Promise<CalendarAuthorization> {
+export async function authorizeCalendarRequest(env: AppEnv, request: Request, scope: "calendar:read" | "calendar:write"): Promise<CalendarAuthorization> {
 	const authorization = request.headers.get("Authorization") ?? "";
 	if (authorization.startsWith("Bearer ep_") || authorization.startsWith("Basic ")) {
 		const key = await authenticateApiRequest(env, request);

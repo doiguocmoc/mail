@@ -17,7 +17,7 @@ function isLocalhost(hostname: string): boolean {
  * Workers and on a direct Node deployment, but not behind a proxy. Refuse a
  * non-local HTTP origin because browsers reject WebAuthn there anyway.
  */
-export async function getWebAuthnConfig(env: CloudflareEnv, request: Request): Promise<WebAuthnConfig> {
+export async function getWebAuthnConfig(env: AppEnv, request: Request): Promise<WebAuthnConfig> {
 	const configured = env.APP_URL?.trim();
 	const url = new URL(configured || request.url);
 	if (url.protocol !== "https:" && !isLocalhost(url.hostname)) {
@@ -28,7 +28,7 @@ export async function getWebAuthnConfig(env: CloudflareEnv, request: Request): P
 }
 
 /** Where mailed links and admin recovery links should point. */
-export function getPublicOrigin(env: CloudflareEnv, request: Request): string {
+export function getPublicOrigin(env: AppEnv, request: Request): string {
 	const configured = env.APP_URL?.trim();
 	return configured ? new URL(configured).origin : new URL(request.url).origin;
 }

@@ -22,7 +22,7 @@ function chunks<T>(items: T[], size = CHUNK): T[][] {
 }
 
 /** Email: mail routing rules, raw messages and attachment objects of the account's mailboxes. */
-export async function cleanupEmailData(env: CloudflareEnv, userId: string): Promise<void> {
+export async function cleanupEmailData(env: AppEnv, userId: string): Promise<void> {
 	const db = getDb(env);
 	const owned = await db.select().from(mailboxes).where(eq(mailboxes.userId, userId));
 	for (const mailbox of owned) {
@@ -43,7 +43,7 @@ export async function cleanupEmailData(env: CloudflareEnv, userId: string): Prom
 }
 
 /** Drive: the account's files and folders, with the stored objects nobody else references. */
-export async function cleanupDriveData(env: CloudflareEnv, userId: string): Promise<void> {
+export async function cleanupDriveData(env: AppEnv, userId: string): Promise<void> {
 	const db = getDb(env);
 	const rootItems = await db.select().from(driveItems).where(and(eq(driveItems.ownerId, userId), isNull(driveItems.parentId)));
 	if (rootItems.length) await deleteDriveItems(env, rootItems);
@@ -53,7 +53,7 @@ export async function cleanupDriveData(env: CloudflareEnv, userId: string): Prom
  * Drive, for "Remove data": every account's files, with the stored objects nobody else references, before the tables go.
  * Stops when a round removes nothing more (rows that cannot be reached from a top-level folder stay for the table drop).
  */
-export async function cleanupAllDriveData(env: CloudflareEnv): Promise<void> {
+export async function cleanupAllDriveData(env: AppEnv): Promise<void> {
 	const db = getDb(env);
 	let previous = "";
 	for (let round = 0; round < 2000; round += 1) {
@@ -76,7 +76,7 @@ export async function cleanupAllDriveData(env: CloudflareEnv): Promise<void> {
  * Drive: hands the files (documents included) to another account. Items that sat at the top level go into a folder on the
  * receiving account so they do not mix with its own files.
  */
-export async function transferDriveData(env: CloudflareEnv, fromId: string, fromName: string, toId: string): Promise<void> {
+export async function transferDriveData(env: AppEnv, fromId: string, fromName: string, toId: string): Promise<void> {
 	const db = getDb(env);
 	const items = await db.select().from(driveItems).where(eq(driveItems.ownerId, fromId));
 	if (!items.length) return;
@@ -92,6 +92,6 @@ export async function transferDriveData(env: CloudflareEnv, fromId: string, from
 }
 
 /** Calendar: hands the account's events to another account. */
-export async function transferCalendarData(env: CloudflareEnv, fromId: string, toId: string): Promise<void> {
+export async function transferCalendarData(env: AppEnv, fromId: string, toId: string): Promise<void> {
 	await getDb(env).update(calendarEvents).set({ userId: toId }).where(eq(calendarEvents.userId, fromId));
 }

@@ -8,8 +8,6 @@ import { sendSystemEmail } from "@/lib/email/system-mail";
 import type { OutboundProviderConfig, OutboundProviderMessage } from "@/lib/email/outbound-provider-types";
 import { connectorRoute, findMailConnector, mailConnector } from "@/lib/mail-connectors/registry";
 import { addDomainForUser } from "@/lib/domains/service";
-import { findZoneByHostname } from "@/lib/cloudflare-api";
-import { hasCloudflareCredentials } from "@/lib/runtime";
 import { getStoredPrimaryDomainId } from "@/lib/domains/primary";
 import { sealSendAsSecret, sendAsEncryptionReady, unsealSendAsSecret } from "./secrets";
 import {
@@ -73,7 +71,7 @@ function toView(row: Row, domain: string | null): SendAsView {
 	};
 }
 
-export async function getSendAsSettings(env: CloudflareEnv): Promise<{ enabled: boolean }> {
+export async function getSendAsSettings(env: AppEnv): Promise<{ enabled: boolean }> {
 	try {
 		const [row] = await getDb(env).select({ enabled: appSettings.sendAsEnabled }).from(appSettings).where(eq(appSettings.id, "default")).limit(1);
 		return { enabled: row?.enabled ?? false };
@@ -87,7 +85,7 @@ export async function getSendAsSettings(env: CloudflareEnv): Promise<{ enabled: 
  * The provider this installation sends through today: the primary domain's, else the oldest domain that sends.
  * Outside addresses confirmed by code or DNS go out through it, and its connector says which of those it supports.
  */
-export async function getCurrentSendingProvider(env: CloudflareEnv): Promise<Provider | null> {
+export async function getCurrentSendingProvider(env: AppEnv): Promise<Provider | null> {
 	const db = getDb(env);
 	const rows = await db
 		.select({ id: domains.id, provider: domains.sendingProvider, createdAt: domains.createdAt })
@@ -99,7 +97,7 @@ export async function getCurrentSendingProvider(env: CloudflareEnv): Promise<Pro
 	return chosen.provider === "none" ? null : chosen.provider;
 }
 
-export async function getSendAsOptions(env: CloudflareEnv): Promise<SendAsOptions> {
+export async function getSendAsOptions(env: AppEnv): Promise<SendAsOptions> {
 	const settings = await getSendAsSettings(env);
 	const provider = settings.enabled ? await getCurrentSendingProvider(env) : null;
 	const providerMethods = provider ? findMailConnector(provider)?.sendAs?.methods ?? [] : [];
@@ -119,14 +117,14 @@ export async function getSendAsOptions(env: CloudflareEnv): Promise<SendAsOption
 	};
 }
 
-async function domainHostnames(env: CloudflareEnv, ids: (string | null)[]): Promise<Map<string, string>> {
+async function domainHostnames(env: AppEnv, ids: (string | null)[]): Promise<Map<string, string>> {
 	const wanted = new Set(ids.filter((id): id is string => !!id));
 	if (!wanted.size) return new Map();
 	const rows = await getDb(env).select({ id: domains.id, hostname: domains.hostname }).from(domains);
 	return new Map(rows.filter((row) => wanted.has(row.id)).map((row) => [row.id, row.hostname]));
 }
 
-export async function listSendAs(env: CloudflareEnv, userId: string): Promise<SendAsView[]> {
+export async function listSendAs(env: AppEnv, userId: string): Promise<SendAsView[]> {
 	let rows: Row[];
 	try {
 		rows = await getDb(env).select().from(sendAsAddresses).where(eq(sendAsAddresses.userId, userId));
@@ -139,7 +137,7 @@ export async function listSendAs(env: CloudflareEnv, userId: string): Promise<Se
 }
 
 /** Verified addresses the user may pick as From, as they appear in the composer's list. */
-export async function listVerifiedSendAsAddresses(env: CloudflareEnv, userId: string): Promise<string[]> {
+export async function listVerifiedSendAsAddresses(env: AppEnv, userId: string): Promise<string[]> {
 	if (!(await getSendAsSettings(env)).enabled) return [];
 	try {
 		const rows = await getDb(env)
@@ -154,7 +152,7 @@ export async function listVerifiedSendAsAddresses(env: CloudflareEnv, userId: st
 }
 
 /** The user's verified row for an address, when send as is on. */
-export async function findVerifiedSendAs(env: CloudflareEnv, userId: string, address: string): Promise<Row | null> {
+export async function findVerifiedSendAs(env: AppEnv, userId: string, address: string): Promise<Row | null> {
 	if (!(await getSendAsSettings(env)).enabled) return null;
 	try {
 		const [row] = await getDb(env)
@@ -169,7 +167,7 @@ export async function findVerifiedSendAs(env: CloudflareEnv, userId: string, add
 	}
 }
 
-async function mailCode(env: CloudflareEnv, row: Row): Promise<void> {
+async function mailCode(env: AppEnv, row: Row): Promise<void> {
 	const code = makeSendAsCode();
 	const expiresAt = new Date(Date.now() + SEND_AS_CODE_TTL_MS);
 	await getDb(env)
@@ -192,7 +190,7 @@ async function mailCode(env: CloudflareEnv, row: Row): Promise<void> {
 	if (!sent) throw new SendAsError("No domain can send mail yet, so the code could not be sent. Ask your admin to set up sending.", 503);
 }
 
-async function primaryAdminId(env: CloudflareEnv): Promise<string> {
+async function primaryAdminId(env: AppEnv): Promise<string> {
 	const [admin] = await getDb(env).select({ id: users.id }).from(users).where(and(eq(users.role, "admin"), eq(users.isPrimaryAdmin, true))).limit(1);
 	if (!admin) throw new SendAsError("No administrator is set up yet", 503);
 	return admin.id;
@@ -201,7 +199,7 @@ async function primaryAdminId(env: CloudflareEnv): Promise<string> {
 export type AddSendAsInput = { address: string; name?: string | null; replyTo?: string | null };
 
 /** Adds an address that still has to be verified; how is chosen next (`startSendAsVerification`). */
-export async function addSendAs(env: CloudflareEnv, userId: string, input: AddSendAsInput): Promise<SendAsView> {
+export async function addSendAs(env: AppEnv, userId: string, input: AddSendAsInput): Promise<SendAsView> {
 	const options = await getSendAsOptions(env);
 	if (!options.enabled) throw new SendAsError("Send as is turned off", 403);
 	const address = normalizeSendAsAddress(input.address);
@@ -241,7 +239,7 @@ export async function addSendAs(env: CloudflareEnv, userId: string, input: AddSe
 	return toView(row, null);
 }
 
-async function ownRow(env: CloudflareEnv, userId: string, id: string): Promise<Row> {
+async function ownRow(env: AppEnv, userId: string, id: string): Promise<Row> {
 	const [row] = await getDb(env).select().from(sendAsAddresses).where(and(eq(sendAsAddresses.id, id), eq(sendAsAddresses.userId, userId))).limit(1);
 	if (!row) throw new SendAsError("Address not found", 404);
 	return row;
@@ -253,7 +251,7 @@ export type VerifySendAsInput = {
 };
 
 /** Starts (or restarts) verifying a pending address with the chosen way. */
-export async function startSendAsVerification(env: CloudflareEnv, userId: string, id: string, input: VerifySendAsInput): Promise<SendAsView> {
+export async function startSendAsVerification(env: AppEnv, userId: string, id: string, input: VerifySendAsInput): Promise<SendAsView> {
 	const options = await getSendAsOptions(env);
 	if (!options.enabled) throw new SendAsError("Send as is turned off", 403);
 	const db = getDb(env);
@@ -311,7 +309,7 @@ export async function startSendAsVerification(env: CloudflareEnv, userId: string
 	return toView({ ...row, ...set }, null);
 }
 
-export async function confirmSendAsCode(env: CloudflareEnv, userId: string, id: string, code: string): Promise<SendAsView> {
+export async function confirmSendAsCode(env: AppEnv, userId: string, id: string, code: string): Promise<SendAsView> {
 	const db = getDb(env);
 	const row = await ownRow(env, userId, id);
 	if (row.status === "verified") return toView(row, null);
@@ -331,7 +329,7 @@ export async function confirmSendAsCode(env: CloudflareEnv, userId: string, id: 
 	return toView({ ...row, status: "verified", verifiedAt }, null);
 }
 
-export async function resendSendAsCode(env: CloudflareEnv, userId: string, id: string): Promise<void> {
+export async function resendSendAsCode(env: AppEnv, userId: string, id: string): Promise<void> {
 	const row = await ownRow(env, userId, id);
 	if (row.method !== "code" || row.status !== "pending") throw new SendAsError("This address does not wait for a code");
 	// A code lives 15 minutes; a new one can follow a minute after the last.
@@ -345,7 +343,7 @@ export type SendAsDns = {
 	verified: boolean;
 	/** The domain exists at the provider; its records are known only then. */
 	registered: boolean;
-	/** The domain's zone is on this server's Cloudflare account, so Set up can write the records itself. */
+	/** Whether DNS records can be written automatically (always false in manual DNS mode). */
 	dnsManaged: boolean;
 	/** Records the provider asked for that are not in the zone yet; null when DNS is manual or unchecked. */
 	missingDns: number | null;
@@ -355,8 +353,8 @@ export type SendAsDns = {
 
 type ProviderView = { registered?: boolean; status?: string; verified?: boolean; dnsManaged?: boolean; missingDns?: number | null; records?: { type: string; name: string; value: string; priority?: number | null; status?: string }[] };
 
-/** The domain row for a DNS-verified address, made on first use: on the person's Cloudflare zone when it is on this account, else recorded for manual DNS. */
-async function ensureSendAsDomain(env: CloudflareEnv, userId: string, row: Row, provider: "resend" | "ses"): Promise<typeof domains.$inferSelect> {
+/** The domain row for a DNS-verified address, recorded for manual DNS. */
+async function ensureSendAsDomain(env: AppEnv, userId: string, row: Row, provider: "resend" | "ses"): Promise<typeof domains.$inferSelect> {
 	const db = getDb(env);
 	const hostname = sendAsDomain(row.address);
 	const [own] = await db.select().from(domains).where(eq(domains.hostname, hostname)).limit(1);
@@ -366,13 +364,7 @@ async function ensureSendAsDomain(env: CloudflareEnv, userId: string, row: Row, 
 		const [{ total }] = await db.select({ total: count() }).from(sendAsAddresses).where(and(eq(sendAsAddresses.userId, userId), eq(sendAsAddresses.method, "dns"), isNotNull(sendAsAddresses.domainId)));
 		if (Number(total) >= SEND_AS_MAX_DNS_DOMAINS) throw new SendAsError(`You can set up at most ${SEND_AS_MAX_DNS_DOMAINS} domains`);
 		const adminId = await primaryAdminId(env);
-		try {
-			// A zone on this Cloudflare account is linked, so the provider's setup can write its records.
-			domain = (await addDomainForUser(env, adminId, hostname, { enableRouting: false, enableSending: false, receivingProvider: "none", sendingProvider: provider })).domain;
-		} catch {
-			// Not on this account (or no Cloudflare access): record the domain only; its records are added by hand.
-			domain = (await addDomainForUser(env, adminId, hostname, { skipDns: true })).domain;
-		}
+		domain = (await addDomainForUser(env, adminId, hostname, { skipDns: true })).domain;
 		await db.update(domains).set({ sendAs: true, sendingProvider: provider, receivingProvider: "none" }).where(eq(domains.id, domain.id));
 		domain = { ...domain, sendAs: true, sendingProvider: provider, receivingProvider: "none" };
 	}
@@ -380,22 +372,11 @@ async function ensureSendAsDomain(env: CloudflareEnv, userId: string, row: Row, 
 	return domain;
 }
 
-/** Whether the domain's zone is on this server's Cloudflare account. */
-async function zoneOnCloudflare(env: CloudflareEnv, hostname: string): Promise<boolean> {
-	if (!hasCloudflareCredentials(env)) return false;
-	try {
-		return !!(await findZoneByHostname(env, hostname));
-	} catch {
-		return false;
-	}
-}
-
 /**
  * The DNS records a DNS-verified address needs. `view` only reads (and never changes anything); `setup` registers the
- * domain with the provider (writing the records to Cloudflare when the zone is there) and returns its records;
- * `verify` asks the provider to check again. An address is verified once the provider says its domain is.
+ * domain with the provider and returns its records; `verify` asks the provider to check again.
  */
-export async function sendAsDns(env: CloudflareEnv, userId: string, id: string, action: "view" | "setup" | "verify"): Promise<{ dns: SendAsDns; address: SendAsView }> {
+export async function sendAsDns(env: AppEnv, userId: string, id: string, action: "view" | "setup" | "verify"): Promise<{ dns: SendAsDns; address: SendAsView }> {
 	const db = getDb(env);
 	const row = await ownRow(env, userId, id);
 	if (row.method !== "dns") throw new SendAsError("This address is not verified with DNS records");
@@ -408,7 +389,7 @@ export async function sendAsDns(env: CloudflareEnv, userId: string, id: string, 
 
 	if (!existing && action !== "setup") {
 		if (action === "verify") throw new SendAsError("Set up the domain first.");
-		const dns: SendAsDns = { status: "not_registered", verified: false, registered: false, dnsManaged: await zoneOnCloudflare(env, hostname), missingDns: null, records: [], provider: usedProvider };
+		const dns: SendAsDns = { status: "not_registered", verified: false, registered: false, dnsManaged: false, missingDns: null, records: [], provider: usedProvider };
 		return { dns, address: toView(row, hostname) };
 	}
 	const domain = existing ?? (await ensureSendAsDomain(env, userId, row, usedProvider));
@@ -442,7 +423,7 @@ export async function sendAsDns(env: CloudflareEnv, userId: string, id: string, 
 	return { dns, address: toView(current, domain.hostname) };
 }
 
-export async function updateSendAs(env: CloudflareEnv, userId: string, id: string, patch: { name?: string | null; replyTo?: string | null }): Promise<SendAsView> {
+export async function updateSendAs(env: AppEnv, userId: string, id: string, patch: { name?: string | null; replyTo?: string | null }): Promise<SendAsView> {
 	const row = await ownRow(env, userId, id);
 	const set: Partial<Row> = {};
 	if (patch.name !== undefined) set.name = patch.name?.trim().slice(0, 100) || null;
@@ -456,7 +437,7 @@ export async function updateSendAs(env: CloudflareEnv, userId: string, id: strin
 }
 
 /** The domain row, if any, stays: removing a domain is the admin's decision (it may hold DNS records). */
-export async function removeSendAs(env: CloudflareEnv, userId: string, id: string): Promise<void> {
+export async function removeSendAs(env: AppEnv, userId: string, id: string): Promise<void> {
 	await ownRow(env, userId, id);
 	await getDb(env).delete(sendAsAddresses).where(and(eq(sendAsAddresses.id, id), eq(sendAsAddresses.userId, userId)));
 }
@@ -466,7 +447,7 @@ export type SendAsRoute =
 	| { kind: "provider"; config: OutboundProviderConfig };
 
 /** How mail from a verified address leaves: through its own SMTP login, or the provider the admin chose. */
-export async function resolveSendAsRoute(env: CloudflareEnv, row: Row): Promise<SendAsRoute> {
+export async function resolveSendAsRoute(env: AppEnv, row: Row): Promise<SendAsRoute> {
 	if (row.method === "smtp") {
 		if (!row.smtpHost || !row.smtpPort || !row.smtpSecurity || !row.smtpUsername || !row.smtpPassword) throw new Error("The SMTP login for this address is incomplete");
 		const password = await unsealSendAsSecret(env, row.smtpPassword, `${row.id}:${row.address}:${row.smtpHost}:${row.smtpPort}`);

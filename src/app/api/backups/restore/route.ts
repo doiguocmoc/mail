@@ -4,7 +4,7 @@ import { requireUser } from "@/lib/auth/cookies";
 import { restoreRefusal, restoreWithChoices } from "@/lib/backups/restore-service";
 import type { RestoreChoices } from "@/lib/backups/preview";
 import { createAuditLog } from "@/lib/mailboxes/audit";
-import { getEnv } from "@/lib/cloudflare";
+import { getEnv } from "@/lib/env";
 import { hasValidSessionMutationOrigin } from "@/lib/auth/origin";
 import { MAX_UPLOAD_BYTES, resolveUploadedRequest } from "@/lib/uploads/direct";
 

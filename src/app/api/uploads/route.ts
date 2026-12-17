@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth/cookies";
 import { hasValidSessionMutationOrigin } from "@/lib/auth/origin";
-import { getEnv } from "@/lib/cloudflare";
+import { getEnv } from "@/lib/env";
 import { readJsonObject } from "@/lib/http/request";
 import { createUploadTicket, directUploadsEnabled, MAX_UPLOAD_BYTES } from "@/lib/uploads/direct";
 

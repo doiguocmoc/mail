@@ -8,7 +8,7 @@ import { resolveMailboxDisplayName } from "@/lib/profile/identity-utils";
 import { findVerifiedSendAs } from "@/lib/send-as/service";
 
 export async function getAuthorizedSenderAddress(
-	env: CloudflareEnv,
+	env: AppEnv,
 	input: {
 		userId: string;
 		from: string;

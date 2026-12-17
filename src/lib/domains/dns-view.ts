@@ -13,7 +13,7 @@ type DnsCheckOptions = { saved?: boolean };
 const settingsKey = (domain: DomainRow) => `${domain.zoneId}:${domain.receivingProvider}:${domain.sendingProvider}:audit3`;
 const objectKey = (domain: DomainRow, name: "view" | "ready") => `dns-checks/${domain.id}/${name}.json`;
 
-async function readSaved<T>(env: CloudflareEnv, domain: DomainRow, name: "view" | "ready"): Promise<T | null> {
+async function readSaved<T>(env: AppEnv, domain: DomainRow, name: "view" | "ready"): Promise<T | null> {
 	try {
 		const object = await env.BUCKET.get(objectKey(domain, name));
 		if (!object) return null;
@@ -25,7 +25,7 @@ async function readSaved<T>(env: CloudflareEnv, domain: DomainRow, name: "view" 
 	}
 }
 
-async function save<T>(env: CloudflareEnv, domain: DomainRow, name: "view" | "ready", value: T): Promise<void> {
+async function save<T>(env: AppEnv, domain: DomainRow, name: "view" | "ready", value: T): Promise<void> {
 	try {
 		await env.BUCKET.put(objectKey(domain, name), JSON.stringify({ settings: settingsKey(domain), value }));
 	} catch (error) {
@@ -35,7 +35,7 @@ async function save<T>(env: CloudflareEnv, domain: DomainRow, name: "view" | "re
 
 /** The DNS page's view: zone records plus an independent public-DNS audit. */
 export async function getDomainDnsView(
-	env: CloudflareEnv,
+	env: AppEnv,
 	domain: DomainRow,
 	options?: DnsCheckOptions,
 ): Promise<DomainDnsViewWithAudit> {
@@ -52,7 +52,7 @@ export async function getDomainDnsView(
 
 /** Whether mail for the domain can arrive; null when DNS could not be checked (which is not saved). */
 export async function isDomainDnsReady(
-	env: CloudflareEnv,
+	env: AppEnv,
 	domain: DomainRow,
 	options?: DnsCheckOptions,
 ): Promise<boolean | null> {
@@ -66,13 +66,13 @@ export async function isDomainDnsReady(
 }
 
 /** Records the operator's word that DNS is set, until the next check. */
-export async function markDomainDnsReady(env: CloudflareEnv, domain: DomainRow): Promise<void> {
+export async function markDomainDnsReady(env: AppEnv, domain: DomainRow): Promise<void> {
 	await save(env, domain, "ready", true);
 }
 
 /** The compact per-domain status the list endpoint returns. */
 export async function summariseDomainDns(
-	env: CloudflareEnv,
+	env: AppEnv,
 	domain: DomainRow,
 	options?: DnsCheckOptions,
 ): Promise<{ summary: DnsStatusSummary; sendingEnabled: boolean }> {

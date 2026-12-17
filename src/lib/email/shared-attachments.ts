@@ -7,7 +7,7 @@ export const SHARED_ATTACHMENT_LINK_DAYS = 30;
 const NEVER_EXPIRES_DAYS = 365 * 100;
 
 export async function getOrCreateSharedAttachmentUrl(
-	env: CloudflareEnv,
+	env: AppEnv,
 	attachmentId: string,
 	publicOrigin?: string,
 	days: number = SHARED_ATTACHMENT_LINK_DAYS,

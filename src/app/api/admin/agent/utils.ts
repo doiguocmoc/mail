@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { agentJobs, agentSendApprovals, appSettings } from "@/db/schema";
-import { getEnv } from "@/lib/cloudflare";
+import { getEnv } from "@/lib/env";
 import { requireSessionUser } from "@/lib/api/auth";
 import { isPrimaryAdmin } from "@/lib/auth/admin";
 import { getAgentEnabled, getAgentProviderConfig, getAgentProviderPublicConfig, resolveAgentBaseUrl } from "@/lib/agent/provider";
@@ -12,7 +12,7 @@ import { parseAgentModelIds } from "@/lib/agent/model-ids";
 import { hasValidSessionMutationOrigin } from "@/lib/auth/origin";
 
 const providerSchema = z.object({
-	provider: z.enum(["cloudflare", "compatible"]),
+	provider: z.literal("compatible"),
 	preset: z.enum(["openai", "anthropic", "openrouter", "groq", "custom"]),
 	baseUrl: z.string().max(500),
 	apiKey: z.string().max(2_000).optional(),
@@ -32,7 +32,7 @@ async function authorize(request: Request) {
 export async function GET(request: Request) {
 	const access = await authorize(request);
 	if (access.error) return access.error;
-	return Response.json({ config: await getAgentProviderPublicConfig(access.env), assistantEnabled: await getAgentEnabled(access.env), cloudflareAvailable: !!access.env.AI }, { headers: { "Cache-Control": "no-store" } });
+	return Response.json({ config: await getAgentProviderPublicConfig(access.env), assistantEnabled: await getAgentEnabled(access.env) }, { headers: { "Cache-Control": "no-store" } });
 }
 
 export async function PUT(request: Request) {
@@ -55,7 +55,6 @@ export async function PUT(request: Request) {
 	const input = parsed.data;
 	const modelIds = parseAgentModelIds(input.model);
 	if (modelIds.length === 0 || modelIds.length > 20 || modelIds.some((model) => model.length > 200)) return Response.json({ error: "Choose 1 to 20 valid model IDs" }, { status: 400 });
-	if (input.provider === "cloudflare" && !access.env.AI) return Response.json({ error: "Cloudflare Workers AI binding is unavailable" }, { status: 400 });
 	let baseUrl: string | null = null;
 	let apiKey: string | null = null;
 	if (input.provider === "compatible") {
@@ -79,5 +78,5 @@ export async function PUT(request: Request) {
 		updatedAt: new Date(),
 	};
 	await getDb(access.env).insert(appSettings).values({ id: AGENT_SETTINGS_ID, ...values }).onConflictDoUpdate({ target: appSettings.id, set: values });
-	return Response.json({ config: await getAgentProviderPublicConfig(access.env), assistantEnabled: await getAgentEnabled(access.env), cloudflareAvailable: !!access.env.AI }, { headers: { "Cache-Control": "no-store" } });
+	return Response.json({ config: await getAgentProviderPublicConfig(access.env), assistantEnabled: await getAgentEnabled(access.env) }, { headers: { "Cache-Control": "no-store" } });
 }

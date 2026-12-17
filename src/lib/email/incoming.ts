@@ -14,7 +14,7 @@ export type IncomingDecision = RoutingDecision | { action: "report" };
  * Never throws: a routing failure must not stop mail from being stored.
  */
 export async function resolveIncomingMail(
-	env: CloudflareEnv,
+	env: AppEnv,
 	from: string,
 	to: string,
 	headers?: { subject?: string | null; from?: string | null; alreadyForwarded?: boolean; all?: Record<string, string> },
@@ -48,7 +48,7 @@ export async function resolveIncomingMail(
  * The destination must be a verified destination address in Cloudflare Email Routing.
  */
 export async function forwardMessage(
-	env: CloudflareEnv,
+	env: AppEnv,
 	message: IncomingMailAdapter,
 	destination: string,
 ): Promise<boolean> {

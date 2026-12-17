@@ -14,7 +14,7 @@ import { hasListOrBulkPrecedence } from "@/lib/email/bulk-mail";
 const autoReplyIntervalMs = 4 * 24 * 60 * 60 * 1000;
 
 export async function sendMailboxAutoReply(
-	env: CloudflareEnv,
+	env: AppEnv,
 	input: MailboxAutoReplyInput,
 ): Promise<void> {
 	const recipient = normalizeEmailAddress(input.fromAddress);

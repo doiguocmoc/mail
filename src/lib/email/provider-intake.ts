@@ -18,7 +18,7 @@ export const MAX_PROVIDER_MESSAGE_BYTES = 25 * 1024 * 1024;
  * limit simply drops it. Throws on infrastructure failure so the provider retries.
  */
 export async function intakeProviderMail(
-	env: CloudflareEnv,
+	env: AppEnv,
 	input: { provider: string; from: string; recipients: string[]; raw: ArrayBuffer; headers?: Record<string, string>; verdicts?: ProviderVerdicts },
 ): Promise<{ delivered: number; dropped: string | null }> {
 	if (!(await isEmailAppOn(env))) return { delivered: 0, dropped: EMAIL_APP_OFF_REASON };

@@ -6,7 +6,7 @@ import { deleteMessageAttachmentObjects } from "@/lib/email/attachments";
 
 /** Remove every external object owned by a message before deleting its row. */
 export async function deleteMessageWithObjects(
-	env: CloudflareEnv,
+	env: AppEnv,
 	db: AppDatabase,
 	id: string,
 	rawR2Key: string | null,

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getEnv } from "@/lib/cloudflare";
+import { getEnv } from "@/lib/env";
 import { isAllowedPublicHostname } from "@/lib/domains/public-hosts";
 
 /** Caddy's On-Demand TLS `ask` endpoint: only hostnames configured on this install get a certificate. */

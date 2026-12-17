@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { count, desc, eq, inArray, max } from "drizzle-orm";
-import { getEnv } from "@/lib/cloudflare";
+import { getEnv } from "@/lib/env";
 import { getDb } from "@/db";
 import { webhookDeliveries, webhooks } from "@/db/schema";
 import { parseWebhookEvents } from "@/lib/email/webhooks";

@@ -13,7 +13,7 @@ export function deletionErrorResponse(error: unknown): NextResponse {
 
 /** The answer to a domain DELETE request, shared by the dashboard and the public API. */
 export async function scheduleDeletionResponse(
-	env: CloudflareEnv,
+	env: AppEnv,
 	domain: DomainRow,
 	body: DomainDeletionBody | null,
 	actorUserId: string,

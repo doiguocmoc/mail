@@ -8,7 +8,7 @@ import { dailyJobs, frequentJobs } from "@/lib/scheduled/jobs";
 
 const runtime = createNodeRuntime();
 (globalThis as unknown as { __lbkmailNodeEnv: unknown }).__lbkmailNodeEnv = runtime.env;
-const env = runtime.env as unknown as CloudflareEnv;
+const env = runtime.env as unknown as AppEnv;
 const now = new Date();
 let failures = 0;
 for (const job of [...frequentJobs(env, now), ...dailyJobs(env, now)]) {

@@ -5,7 +5,7 @@ import { writeDatabaseBackup } from "./export";
 import { createScheduledBackupIfDue, failStuckBackups, getBackupSettings } from "./service";
 import { BACKUP_PREFIX, createBackupFilename } from "./utils";
 
-export async function runDatabaseBackup(env: CloudflareEnv, backupId: string): Promise<void> {
+export async function runDatabaseBackup(env: AppEnv, backupId: string): Promise<void> {
 	const db = getDb(env);
 	try {
 		await db
@@ -40,7 +40,7 @@ export async function runDatabaseBackup(env: CloudflareEnv, backupId: string): P
 	}
 }
 
-export async function runScheduledDatabaseBackup(env: CloudflareEnv, now: Date): Promise<void> {
+export async function runScheduledDatabaseBackup(env: AppEnv, now: Date): Promise<void> {
 	await failStuckBackups(env, now);
 	const backupId = await createScheduledBackupIfDue(env, now);
 	if (backupId) {
@@ -50,7 +50,7 @@ export async function runScheduledDatabaseBackup(env: CloudflareEnv, now: Date):
 	await deleteExpiredBackups(env);
 }
 
-export async function deleteExpiredBackups(env: CloudflareEnv): Promise<number> {
+export async function deleteExpiredBackups(env: AppEnv): Promise<number> {
 	const settings = await getBackupSettings(env);
 	if (!settings?.retentionEnabled) return 0;
 

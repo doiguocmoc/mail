@@ -21,7 +21,7 @@ const success = sql<number>`coalesce(sum(${stats.successCount}), 0)`;
 const failure = sql<number>`coalesce(sum(${stats.failureCount}), 0)`;
 
 /** Daily totals, per-reporter, per-policy and per-failure-type tables and the latest TLS-RPT reports for one domain. Only verified reporters write rows, so nothing is filtered by trust here. */
-export async function getTlsStats(env: CloudflareEnv, domainId: string, options: { days: DmarcDays; now?: Date }): Promise<TlsStats> {
+export async function getTlsStats(env: AppEnv, domainId: string, options: { days: DmarcDays; now?: Date }): Promise<TlsStats> {
 	const db = getDb(env);
 	const now = options.now ?? new Date();
 	const fromDate = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()) - (options.days - 1) * DAY_MS);

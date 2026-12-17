@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
-import { getEnv } from "@/lib/cloudflare";
+import { getEnv } from "@/lib/env";
 import { requireSessionUser } from "@/lib/api/auth";
 import { isPrimaryAdmin } from "@/lib/auth/admin";
 import { hasValidSessionMutationOrigin } from "@/lib/auth/origin";
 import { isMissingColumnError } from "@/lib/database-errors";
 import { connectorRoute } from "@/lib/mail-connectors/registry";
 
-const originOf = (env: CloudflareEnv, request: Request) => env.APP_URL?.trim() || new URL(request.url).origin;
+const originOf = (env: AppEnv, request: Request) => env.APP_URL?.trim() || new URL(request.url).origin;
 
 async function authorize(request: Request) {
 	const env = getEnv();

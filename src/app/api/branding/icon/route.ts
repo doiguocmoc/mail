@@ -2,12 +2,12 @@ import { eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { appSettings } from "@/db/schema";
 import { APP_SETTINGS_ID } from "@/lib/branding/service";
-import { getEnvAsync } from "@/lib/cloudflare";
+import { getEnvAsync } from "@/lib/env";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-async function getDefaultIcon(env: CloudflareEnv): Promise<Response> {
+async function getDefaultIcon(env: AppEnv): Promise<Response> {
 	const asset = await env.ASSETS.fetch("https://lbkmail.local/icon-96.png");
 	const headers = new Headers(asset.headers);
 	// The asset binding defaults to revalidation; this endpoint uses a versioned URL on changes.

@@ -26,7 +26,7 @@ const DESTINATIONS: Record<Input["role"], ImportDestination> = {
 };
 
 /** `MailHost.importMessage`: see the contract in the plugin SDK. */
-export async function importProviderMessage(env: CloudflareEnv, provider: ConnectorProvider, input: Input): Promise<boolean> {
+export async function importProviderMessage(env: AppEnv, provider: ConnectorProvider, input: Input): Promise<boolean> {
 	if (!(await isEmailAppOn(env))) return false;
 	const db = getDb(env);
 	const parsed = await parseRawMime(input.raw);
@@ -78,7 +78,7 @@ export async function importProviderMessage(env: CloudflareEnv, provider: Connec
 	return true;
 }
 
-async function labelImported(env: CloudflareEnv, mailbox: { id: string; ownerId: string }, name: string, providerMessageId: string | null): Promise<void> {
+async function labelImported(env: AppEnv, mailbox: { id: string; ownerId: string }, name: string, providerMessageId: string | null): Promise<void> {
 	if (!providerMessageId) return;
 	const db = getDb(env);
 	const label = name.slice(0, 80);

@@ -6,7 +6,7 @@ import type { ApiAuthResult } from "@/lib/api/key-auth-types";
 export type { ApiAuthResult };
 
 export async function authenticateApiKey(
-	env: CloudflareEnv,
+	env: AppEnv,
 	authorization: string | null,
 ): Promise<ApiAuthResult | null> {
 	if (!authorization?.startsWith("Bearer ")) return null;
@@ -19,7 +19,7 @@ export const requireScope = hasScope;
  * Session auth for route handlers that want the 401 response in hand. `requireUser` throws an
  * `UnauthorizedError`, which the route runtime turns into a 401 when a handler lets it escape.
  */
-export async function requireSessionUser(env: CloudflareEnv, request: Request) {
+export async function requireSessionUser(env: AppEnv, request: Request) {
 	const user = await getCurrentUser(env, request);
 	if (!user) {
 		return { user: null, error: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) } as const;

@@ -4,7 +4,7 @@ import type { getDb } from "@/db";
 import { domains, mailboxes, users } from "@/db/schema";
 import { assertAdmin } from "@/lib/auth/admin";
 import { requireUser } from "@/lib/auth/cookies";
-import { getEnv } from "@/lib/cloudflare";
+import { getEnv } from "@/lib/env";
 
 type Db = ReturnType<typeof getDb>;
 

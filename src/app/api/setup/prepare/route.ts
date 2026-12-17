@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { hasAdminAccount } from "@/lib/auth/setup";
-import { getEnv } from "@/lib/cloudflare";
+import { getEnv } from "@/lib/env";
 import { getSetupRequirementChecks } from "@/lib/setup/configuration";
 import { migrateCleanDatabase } from "@/lib/setup/migration";
 

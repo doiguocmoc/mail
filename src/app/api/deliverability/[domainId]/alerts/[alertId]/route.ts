@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getEnv } from "@/lib/cloudflare";
+import { getEnv } from "@/lib/env";
 import { acknowledgeAlert } from "@/lib/deliverability/alerts";
 import { authorizeDomainAdmin } from "@/lib/deliverability/access";
 import { migrationRequired } from "@/lib/deliverability/route-utils";

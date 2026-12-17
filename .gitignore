@@ -2,7 +2,6 @@
 
 # ---------------------------------------------------------------- dependencies
 /node_modules
-/deploy/cloudflare-email-relay/node_modules
 /.pnp
 .pnp.*
 .yarn/*
@@ -76,35 +75,20 @@ yarn-error.log*
 !.env.*.example
 !*.env.example
 !*.env.*.example
-.dev.vars*
-!.dev.vars.example
-
-# -------------------------------------------------------------------- vercel
-.vercel
-/.vercel/
 
 # ---------------------------------------------------------------- typescript
 *.tsbuildinfo
 next-env.d.ts
 /vite.config.ts.timestamp-*
 
-# -------------------------------------------------------------------- vinext
-/.vinext
+# ------------------------------------------------------------------ generated
 /src/lib/migrations/bundle.json
 /src/lib/agent/docs-bundle.json
-
-# ------------------------------------------------------------ wrangler files
-.wrangler
-/.wrangler/
-wrangler.prod.jsonc
 
 yarn.lock
 lbkmail-landing
 .agents
 skills-lock.json
-
-# Written for the length of `npm run build:vercel` by scripts/build-vercel.mjs
-/src/pages/
 
 # Written by scripts/resolve-plugins.mjs before every build
 /src/plugins/generated.ts

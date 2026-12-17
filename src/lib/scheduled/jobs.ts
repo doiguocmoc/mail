@@ -23,7 +23,7 @@ import { refreshPlannerStatistics } from "./planner-statistics";
  */
 
 /** Every five minutes on Workers and Vercel; every minute when self-hosted, except where marked. */
-export function frequentJobs(env: CloudflareEnv, now: Date): ScheduledJob[] {
+export function frequentJobs(env: AppEnv, now: Date): ScheduledJob[] {
 	return [
 		{ name: "Agent maintenance", run: () => runAgentMaintenance(env) },
 		{ name: "Scheduled domain removals", run: () => runDomainDeletions(env, now) },
@@ -41,7 +41,7 @@ export function frequentJobs(env: CloudflareEnv, now: Date): ScheduledJob[] {
 }
 
 /** Once a day at 02:00 UTC. */
-export function dailyJobs(env: CloudflareEnv, now: Date): ScheduledJob[] {
+export function dailyJobs(env: AppEnv, now: Date): ScheduledJob[] {
 	return [
 		{ name: "Scheduled backup", run: () => runScheduledDatabaseBackup(env, now) },
 		{ name: "Account retention", run: () => runAccountRetention(env, now) },

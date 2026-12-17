@@ -1,7 +1,6 @@
 import { and, eq, inArray } from "drizzle-orm";
 import type { AppDatabase } from "@/db";
 import { domains, mailboxAliases, mailboxes, users } from "@/db/schema";
-import { ensureEmailRoutingRuleToWorker } from "@/lib/cloudflare-api";
 import { isReportAddressReserved } from "@/lib/deliverability/report-address";
 import { normalizeRecipientLocalPart } from "@/lib/email/recipient-address";
 import { canDomainSend } from "@/lib/email/system-mail";
@@ -20,7 +19,7 @@ const NOTHING: LoginEmailLookup = { change: null, blocked: null };
  * renamed to it, keeping the old address as an alias.
  */
 export async function findLoginEmailChange(
-	env: CloudflareEnv,
+	env: AppEnv,
 	db: AppDatabase,
 	user: SessionUser,
 	hostname: string,
@@ -52,9 +51,7 @@ export async function findLoginEmailChange(
 		// Same owner, so the old address stays valid as an alias of this mailbox.
 		.where(and(eq(domains.hostname, hostname.toLowerCase()), eq(domains.userId, identity.domainOwnerId)))
 		.limit(1);
-	const receives = !!target
-		&& target.receivingProvider !== "none"
-		&& (target.receivingProvider !== "cloudflare" || target.routingEnabled || target.zoneId === "manual");
+	const receives = !!target && target.receivingProvider !== "none";
 	if (!target || target.status !== "active" || !receives
 		|| !canDomainSend(env, { provider: target.sendingProvider, cloudflareSending: target.sendingEnabled, zoneId: target.zoneId })) {
 		return { change: null, blocked: "not_ready" };
@@ -94,7 +91,7 @@ export async function findLoginEmailChange(
 }
 
 export async function applyLoginEmailChange(
-	env: CloudflareEnv,
+	env: AppEnv,
 	db: AppDatabase,
 	user: SessionUser,
 	change: LoginEmailChange,
@@ -105,9 +102,7 @@ export async function applyLoginEmailChange(
 		return;
 	}
 
-	const { mailbox, domainId, zoneId, receivingProvider, replacedAliasIds } = change.rename;
-	// Before any write: the new address must be delivering before the account points at it.
-	if (receivingProvider === "cloudflare") await ensureEmailRoutingRuleToWorker(env, zoneId, change.next);
+	const { mailbox, domainId, replacedAliasIds } = change.rename;
 
 	await db.batch([
 		updateUser,

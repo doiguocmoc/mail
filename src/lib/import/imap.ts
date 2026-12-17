@@ -12,25 +12,8 @@ import {
 	selectImapUidBatch,
 } from "./imap-utils";
 import { assertImapHostResolvesPublic, assertSafeImapHost } from "./imap-host";
-
-type CloudflareSocketConnect = (
-	address: { hostname: string; port: number },
-	options: { secureTransport: "on" | "off"; allowHalfOpen: boolean },
-) => Socket;
-
-async function getCloudflareSocketConnect(): Promise<CloudflareSocketConnect> {
-	try {
-		const moduleName = "cloudflare:sockets";
-		const sockets = await import(
-			/* webpackIgnore: true */
-			/* @vite-ignore */
-			moduleName
-		) as { connect: CloudflareSocketConnect };
-		return sockets.connect;
-	} catch {
-		throw new Error("IMAP import requires the Cloudflare Workers socket runtime");
-	}
-}
+import { openNodeSocket } from "@/lib/mail-connectors/socket";
+import type { MailSocket } from "@lbkmail/plugin-sdk/mail";
 
 // The server is chosen by the user, so what it can make us hold and for how long is bounded.
 const MAX_IMAP_LINE_BYTES = 8 * 1024 * 1024;
@@ -52,7 +35,7 @@ class ImapConnection {
 	private tagCounter = 0;
 	private deadline = Date.now() + IMAP_CONNECTION_TIMEOUT_MS;
 
-	constructor(socket: Socket) {
+	constructor(socket: MailSocket) {
 		this.reader = socket.readable.getReader();
 		this.writer = socket.writable.getWriter();
 	}
@@ -225,11 +208,7 @@ export type ImapFetchResult = {
 export async function fetchImapMessages(input: ImapImportInput): Promise<ImapFetchResult> {
 	assertSafeImapHost(input.host);
 	await assertImapHostResolvesPublic(input.host);
-	const connect = await getCloudflareSocketConnect();
-	const socket = connect(
-		{ hostname: input.host, port: input.port },
-		{ secureTransport: input.secure ? "on" : "off", allowHalfOpen: false },
-	);
+	const socket = await openNodeSocket({ hostname: input.host, port: input.port, tls: input.secure ? "on" : "off" });
 	const imap = new ImapConnection(socket);
 	try {
 		await imap.readGreeting();
@@ -268,11 +247,7 @@ export async function fetchImapMessages(input: ImapImportInput): Promise<ImapFet
 export async function listImapFolders(input: Omit<ImapImportInput, "folder" | "limit" | "offset">): Promise<string[]> {
 	assertSafeImapHost(input.host);
 	await assertImapHostResolvesPublic(input.host);
-	const connect = await getCloudflareSocketConnect();
-	const socket = connect(
-		{ hostname: input.host, port: input.port },
-		{ secureTransport: input.secure ? "on" : "off", allowHalfOpen: false },
-	);
+	const socket = await openNodeSocket({ hostname: input.host, port: input.port, tls: input.secure ? "on" : "off" });
 	const imap = new ImapConnection(socket);
 	try {
 		await imap.readGreeting();

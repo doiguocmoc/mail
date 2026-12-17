@@ -1,6 +1,6 @@
 import { requireSessionUser } from "@/lib/api/auth";
 import { getVisibleApps } from "@/lib/apps/availability";
-import { getEnv } from "@/lib/cloudflare";
+import { getEnv } from "@/lib/env";
 
 /** The apps this account can open: what the installation has on, narrowed by the account's own switches. */
 export async function GET(request: Request) {

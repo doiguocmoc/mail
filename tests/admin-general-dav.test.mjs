@@ -8,7 +8,7 @@ const schema = "PRAGMA foreign_keys = OFF;\n" + migrations.flatMap((migration) =
 
 const mocks = {
 	"@/db": "export function getDb(){return globalThis.adminGeneral.db}",
-	"@/lib/cloudflare": "export function getEnv(){return {}}",
+	"@/lib/env": "export function getEnv(){return {}}",
 	"@/lib/api/auth": "export async function requireSessionUser(){const s=globalThis.adminGeneral;return s.user?{user:s.user,error:null}:{user:null,error:Response.json({error:'Unauthorized'},{status:401})}}",
 	"@/lib/auth/admin": "export function isPrimaryAdmin(user){return user.admin===true}",
 	"@/lib/auth/origin": "export function hasValidSessionMutationOrigin(){return true}",

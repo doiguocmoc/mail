@@ -266,7 +266,7 @@ async function loadActionFolder(
 
 /** Applies one explicit action and returns the exact before/after state of every message it changed. */
 export async function applyMessageActionForUser(
-	env: CloudflareEnv,
+	env: AppEnv,
 	user: SessionUser,
 	input: MessageActionInput,
 ): Promise<MessageActionResponse> {
@@ -407,7 +407,7 @@ export async function applyMessageActionForUser(
  * used token. A never-used ABA change still passes the value CAS by design.
  */
 export async function undoMessageActionForUser(
-	env: CloudflareEnv,
+	env: AppEnv,
 	user: SessionUser,
 	token: string,
 ): Promise<UndoMessageActionResponse> {
@@ -440,7 +440,7 @@ export async function undoMessageActionForUser(
 }
 
 async function performUndoMessageAction(
-	env: CloudflareEnv,
+	env: AppEnv,
 	user: SessionUser,
 	payload: NonNullable<Awaited<ReturnType<typeof verifyUndoTokenForEnv>>>,
 	progress: { restored: number },

@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { fetchSessionInfo } from "@/hooks/use-current-user";
-import { canReceiveByDefault, defaultPlatform, defaultReceivingCopy, sendsThroughCloudflare } from "@/app/(admin)/domains/platform-utils";
+import { canReceiveByDefault, defaultPlatform, defaultReceivingCopy } from "@/app/(admin)/domains/platform-utils";
 import { checkDomain, createDomain, createMailbox, getDomains } from "./utils";
 import type { DomainPreflight } from "./types";
 
@@ -27,10 +27,8 @@ export function OnboardingClient() {
 	const [localPart, setLocalPart] = useState("me");
 	const [name, setName] = useState("");
 	const [platform, setPlatform] = useState(defaultPlatform);
-	// False without Cloudflare credentials: there is no zone to check, so DNS is set by hand.
 	const managesDns = platform.managesDns;
-	// Only Cloudflare sending is something to switch on here; a server mailer is already set up.
-	const offersSending = managesDns && sendsThroughCloudflare(platform);
+	const offersSending = false;
 	const [error, setError] = useState<string | null>(null);
 	const [mxConflict, setMxConflict] = useState(false);
 	const [loading, setLoading] = useState(false);
@@ -151,7 +149,7 @@ export function OnboardingClient() {
 			title={step === 1 ? t("onboarding.connectTitle") : t("onboarding.firstMailboxTitle")}
 			description={
 				step === 1
-					? t(platform.runtime === "cloudflare" ? "onboarding.connectDescription" : "domains.addDescriptionServer")
+					? t("domains.addDescriptionServer")
 					: t("onboarding.mailboxDescription")
 			}
 			steps={[
@@ -169,15 +167,11 @@ export function OnboardingClient() {
 				{step === 1 && (
 					<>
 						<p className="rounded-2xl bg-[#eaf1fb] px-4 py-3 text-sm leading-6 text-neutral-700">
-							{managesDns
-								? t("onboarding.cloudflareDns", { token: "\u0001" }).split("\u0001").flatMap((part, index) => index === 0 ? [part] : [<code key={index} className="no-font-mono text-xs font-semibold text-blue-800">CF_TOKEN</code>, part])
-								: t("domains.manualDnsNote")}
+							{t("domains.manualDnsNote")}
 						</p>
-						{platform.runtime !== "cloudflare" && (
-							<p className="text-xs leading-5 text-neutral-500">
-								{canReceiveByDefault(platform) ? t(defaultReceivingCopy(platform).descriptionKey) : t("domains.receiveHintNone")}
-							</p>
-						)}
+						<p className="text-xs leading-5 text-neutral-500">
+							{canReceiveByDefault(platform) ? t(defaultReceivingCopy(platform).descriptionKey) : t("domains.receiveHintNone")}
+						</p>
 						<div className="space-y-2">
 							<Label htmlFor="domain">{t("onboarding.domain")}</Label>
 							<Input
@@ -218,7 +212,7 @@ export function OnboardingClient() {
 								<Label htmlFor="onboarding-enable-sending">{t("setup.enableSending")}</Label>
 								<p className="mt-1 text-xs leading-5 text-neutral-500">
 									{domainChecking
-										? t("setup.checkingCloudflare")
+										? t("domains.checking")
 										: domainCheck
 											? enableSending
 												? t("setup.requiredToSend")

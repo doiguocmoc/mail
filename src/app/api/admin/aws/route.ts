@@ -1,4 +1,4 @@
-import { getEnv } from "@/lib/cloudflare";
+import { getEnv } from "@/lib/env";
 import { requireSessionUser } from "@/lib/api/auth";
 import { isPrimaryAdmin } from "@/lib/auth/admin";
 import { hasValidSessionMutationOrigin } from "@/lib/auth/origin";
@@ -6,7 +6,7 @@ import { getDomainForUser } from "@/lib/domains/service";
 import { connectorRoute } from "@/lib/mail-connectors/registry";
 
 /** The domain named by `?domain=`, whose saved setup keeps the last permission report. */
-async function domainOf(env: CloudflareEnv, request: Request, userId: string | undefined) {
+async function domainOf(env: AppEnv, request: Request, userId: string | undefined) {
 	const id = new URL(request.url).searchParams.get("domain");
 	return id && userId ? getDomainForUser(env, userId, id) : null;
 }

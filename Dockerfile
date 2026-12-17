@@ -27,7 +27,7 @@ COPY . .
 RUN node scripts/rebrand-plugins.mjs
 # The local Postfix on the Docker bridge trusts mynetworks and needs no SMTP_USER/SMTP_PASSWORD; only SMTP_HOST is required.
 RUN sed -i 's/const REQUIRED = \["SMTP_HOST", "SMTP_USER", "SMTP_PASSWORD"\];/const REQUIRED = ["SMTP_HOST"];/' packages/plugin-email-smtp/src/index.ts
-# This fork builds exactly the plugins listed in lbkmail.config.json (no Cloudflare/Cloudflare-only providers).
+# This fork builds exactly the plugins listed in lbkmail.config.json.
 # Pass LBKMAIL_PLUGINS_PRESET=full only if you want upstream's every-plugin image instead.
 ARG LBKMAIL_PLUGINS_PRESET
 ENV LBKMAIL_PLUGINS_PRESET=$LBKMAIL_PLUGINS_PRESET
@@ -37,11 +37,10 @@ ARG LBKMAIL_ALLOW_HTTP
 ENV LBKMAIL_ALLOW_HTTP=$LBKMAIL_ALLOW_HTTP
 RUN npm run build:node && rm -rf .next-node/cache
 
-# Production dependencies only. The Workers toolchain arrives as transitive
-# dependencies of the Cloudflare adapter and is never loaded here, so it goes.
+# Production dependencies only.
 FROM deps AS prod-deps
 RUN npm prune --omit=dev --ignore-scripts \
-	&& rm -rf node_modules/wrangler node_modules/miniflare node_modules/workerd node_modules/@cloudflare node_modules/cloudflare node_modules/@aws-sdk node_modules/esbuild node_modules/@esbuild node_modules/typescript
+	&& rm -rf node_modules/@aws-sdk node_modules/esbuild node_modules/@esbuild node_modules/typescript
 
 FROM base AS runtime
 ENV NODE_ENV=production DATA_DIR=/data PORT=3000 SMTP_INBOUND_PORT=25

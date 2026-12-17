@@ -10,9 +10,7 @@ Guides for setting up and running LBK Mail. Looking for how to use the app? See 
 ## Deploy
 
 - [Deployment and configuration](deployment.md)
-- [Deploying to Cloudflare](deploy-cloudflare.md)
 - [Self-hosting with Docker](deploy-docker.md)
-- [Deploying to Vercel](deploy-vercel.md)
 - [Databases](databases.md)
 - [Troubleshooting](troubleshooting.md)
 
@@ -24,7 +22,6 @@ Guides for setting up and running LBK Mail. Looking for how to use the app? See 
 ## Mail providers
 
 - [Sending and receiving providers](providers.md)
-- [Cloudflare mail](provider-cloudflare.md)
 - [Resend](provider-resend.md)
 - [Amazon SES](provider-ses.md)
 

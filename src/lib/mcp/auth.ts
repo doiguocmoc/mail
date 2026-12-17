@@ -10,13 +10,13 @@ import type { McpPrincipal } from "./types";
 const MCP_SCOPES = new Set(["mcp:read", "mcp:draft", "mcp:organize", "mcp:request-send", "mcp:calendar-read", "mcp:calendar-write"]);
 const ADMIN_SCOPES = new Set<string>(ADMIN_API_KEY_SCOPES);
 
-export async function authenticateMcpRequest(env: CloudflareEnv, request: Request): Promise<McpPrincipal | null> {
+export async function authenticateMcpRequest(env: AppEnv, request: Request): Promise<McpPrincipal | null> {
 	const authorization = request.headers.get("Authorization") ?? "";
 	if (!authorization.startsWith("Bearer ")) return null;
 	const key = authorization.slice(7).trim();
 	if (!key.startsWith("ep_") || key.length > 256) return null;
 	// Authentication reads the primary: a lagging read replica could still honour a key that was just revoked.
-	const db = getDb({ DB: env.DB_PRIMARY ?? env.DB });
+	const db = getDb({ DB: env.DB });
 	const candidate = await findApiKeyForSecret(db, key, { kind: "mcp" });
 	if (candidate) {
 		const allScopes = parseScopes(candidate.scopes);

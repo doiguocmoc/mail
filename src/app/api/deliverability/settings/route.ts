@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { getEnv } from "@/lib/cloudflare";
+import { getEnv } from "@/lib/env";
 import { requireSessionUser } from "@/lib/api/auth";
 import { canManageDomains, isPrimaryAdmin } from "@/lib/auth/admin";
 import { hasValidSessionMutationOrigin } from "@/lib/auth/origin";
@@ -11,7 +11,7 @@ import { getSuppressionMode, setSuppressionMode } from "@/lib/deliverability/sup
 const MIGRATION_REQUIRED = { error: "Apply pending database migrations first", code: "MIGRATION_REQUIRED" };
 const schema = z.object({ suppressionMode: z.enum(["off", "record", "enforce"]) });
 
-async function view(env: CloudflareEnv, canEdit: boolean) {
+async function view(env: AppEnv, canEdit: boolean) {
 	const [mode, resend, ses] = await Promise.all([getSuppressionMode(env), connectorQuery(env, "resend", "eventsConfigured", false), connectorQuery<{ identities: string[] } | null>(env, "ses", "feed", null)]);
 	return { suppressionMode: mode, canEdit, feeds: { resend, ses } };
 }

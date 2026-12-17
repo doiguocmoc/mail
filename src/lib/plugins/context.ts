@@ -26,7 +26,7 @@ const MESSAGE_COLUMNS = {
 	privateDraft: messages.privateDraft,
 };
 
-async function readMessage(env: CloudflareEnv, messageId: string) {
+async function readMessage(env: AppEnv, messageId: string) {
 	const [row] = await getDb(env).select(MESSAGE_COLUMNS).from(messages).where(eq(messages.id, messageId)).limit(1);
 	return row ?? null;
 }
@@ -35,7 +35,7 @@ function toPluginMessage(row: NonNullable<Awaited<ReturnType<typeof readMessage>
 	return Object.freeze({ id: row.id, mailboxId: row.mailboxId, direction: row.direction, from: row.from, to: row.to, subject: row.subject ?? "", status: row.status });
 }
 
-function statement(env: CloudflareEnv, sql: string, values: unknown[]): PluginStatement {
+function statement(env: AppEnv, sql: string, values: unknown[]): PluginStatement {
 	const prepared = () => (values.length ? env.DB.prepare(sql).bind(...values) : env.DB.prepare(sql));
 	return {
 		bind: (...next) => statement(env, sql, next),
@@ -45,7 +45,7 @@ function statement(env: CloudflareEnv, sql: string, values: unknown[]): PluginSt
 	};
 }
 
-function factories(env: CloudflareEnv): ServiceFactories {
+function factories(env: AppEnv): ServiceFactories {
 	const domain = (row: { id: string; hostname: string } | null | undefined) => (row ? Object.freeze({ id: row.id, hostname: row.hostname }) : null);
 	return {
 		storage: (plugin) => createPluginStorage(env, plugin.id),
@@ -104,6 +104,6 @@ function factories(env: CloudflareEnv): ServiceFactories {
 	};
 }
 
-export function pluginContext(env: CloudflareEnv, plugin: PluginDefinition): PluginContext {
+export function pluginContext(env: AppEnv, plugin: PluginDefinition): PluginContext {
 	return createPluginContext(plugin, factories(env));
 }

@@ -10,7 +10,7 @@ const ALLOWED_GRAVATAR_TYPES = new Set([
 ]);
 
 export async function importGravatarAvatar(
-	env: CloudflareEnv,
+	env: AppEnv,
 	userId: string,
 	email: string,
 ): Promise<string | null> {

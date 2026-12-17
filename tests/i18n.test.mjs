@@ -71,7 +71,7 @@ async function bundleI18n(outfile, extraLocale = false) {
 						? 'export const Geist = () => ({ variable: "sans" }); export const Geist_Mono = () => ({ variable: "mono" });'
 						: path === "./home-server-utils"
 							? 'export async function getHomeBranding() { return { appName: "LBK Mail", hasCustomIcon: false, canCustomizeBranding: false }; }'
-							: path === "@/lib/cloudflare"
+							: path === "@/lib/env"
 								? "export function getEnv() { return { ASSETS: { fetch: globalThis.readTestAsset } }; }"
 							: 'export function Providers({ children }) { return children; }' }));
 				builder.onLoad({ filter: /\.css$/ }, () => ({ contents: "", loader: "js" }));

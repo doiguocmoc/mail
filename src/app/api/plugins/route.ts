@@ -1,5 +1,5 @@
 import { requireSessionUser } from "@/lib/api/auth";
-import { getEnv } from "@/lib/cloudflare";
+import { getEnv } from "@/lib/env";
 import { buildPlugins } from "@/lib/plugins/host";
 import { getPluginStates, isEnabledIn } from "@/lib/plugins/state";
 

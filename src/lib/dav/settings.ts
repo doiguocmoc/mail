@@ -21,7 +21,7 @@ export function clearDavEnabledCache() {
  * for a protocol that accepts credentials is "off". Before migration 0115 there is one switch, so contacts follow it.
  * Cached for 30 s per isolate: this runs before authentication on every request.
  */
-export async function getDavSwitches(env: CloudflareEnv): Promise<DavSwitches> {
+export async function getDavSwitches(env: AppEnv): Promise<DavSwitches> {
 	const now = Date.now();
 	if (cached && now - cached.at < CACHE_MS) return cached.value;
 	let value = OFF;
@@ -43,7 +43,7 @@ export async function getDavSwitches(env: CloudflareEnv): Promise<DavSwitches> {
 }
 
 /** Whether any of calendar or contacts sync is on. */
-export async function isDavEnabled(env: CloudflareEnv): Promise<boolean> {
+export async function isDavEnabled(env: AppEnv): Promise<boolean> {
 	const { calendar, contacts } = await getDavSwitches(env);
 	return calendar || contacts;
 }

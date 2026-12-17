@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getEnv } from "@/lib/cloudflare";
+import { getEnv } from "@/lib/env";
 import { authenticateAdminApiKey } from "@/lib/api/admin-auth";
 import { getDomainForUser } from "@/lib/domains/service";
 import { getDomainDnsView } from "@/lib/domains/dns-view";

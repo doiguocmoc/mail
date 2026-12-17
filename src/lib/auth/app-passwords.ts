@@ -5,7 +5,6 @@ import type { AppPasswordScope } from "@/lib/api/scopes";
 import { apiKeyLookupPrefix } from "@/lib/api-keys";
 import { getClientIp } from "@/lib/auth/client-ip";
 import { isDavEnabled } from "@/lib/dav/settings";
-import { isNodeRuntime, isVercelRuntime } from "@/lib/runtime";
 
 export type AppPasswordProtocol = "jmap" | "caldav" | "carddav" | "imap" | "submission";
 export type AppPasswordCheck = { secret: string; protocol: AppPasswordProtocol; clientIp: string | null };
@@ -25,7 +24,7 @@ const PROTOCOL_SCOPE: Record<AppPasswordProtocol, AppPasswordScope> = {
  * SMTP submission are added when their servers ship, so nobody can mint a
  * credential nothing accepts.
  */
-export async function availableAppPasswordProtocols(env: CloudflareEnv): Promise<AppPasswordScope[]> {
+export async function availableAppPasswordProtocols(env: AppEnv): Promise<AppPasswordScope[]> {
 	return (await isDavEnabled(env)) ? ["jmap", "dav"] : ["jmap"];
 }
 
@@ -36,7 +35,7 @@ export async function availableAppPasswordProtocols(env: CloudflareEnv): Promise
  * Spaces and dashes are dropped first because the password is shown in groups.
  * The account password is never accepted.
  */
-export async function authenticateAppPassword(env: CloudflareEnv, check: AppPasswordCheck): Promise<ApiAuthResult | null> {
+export async function authenticateAppPassword(env: AppEnv, check: AppPasswordCheck): Promise<ApiAuthResult | null> {
 	const secret = check.secret.replace(/[\s-]/g, "");
 	if (!secret) return null;
 	return authenticateApiKeyValue(env, secret, {
@@ -51,18 +50,12 @@ function isLoopback(ip: string | null): boolean {
 }
 
 /**
- * Whether a request reached us over TLS. Workers see the real scheme. The Node
- * server only speaks HTTP, so it counts a TLS-terminating proxy it was told to
- * trust (`TRUST_PROXY`, last `x-forwarded-proto` hop) or local development: a
- * loopback client talking to a loopback Host. The Host check matters because a
- * reverse proxy on the same machine (without `TRUST_PROXY`) also connects from
- * loopback but carries the public Host. `x-lbkmail-client-ip` is stamped by the Node server
- * and is not trustworthy on Workers, which is why it is only read there.
+ * Whether a request reached us over TLS. The Node server speaks HTTP behind a
+ * reverse proxy, so it counts a TLS-terminating proxy it was told to trust
+ * (`TRUST_PROXY`, last `x-forwarded-proto` hop) or local development: a
+ * loopback client talking to a loopback Host.
  */
-export function isSecureAppPasswordTransport(env: Pick<CloudflareEnv, "LBKMAIL_RUNTIME">, request: Request): boolean {
-	// Vercel terminates TLS and overwrites x-forwarded-proto.
-	if (isVercelRuntime(env)) return request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim().toLowerCase() === "https";
-	if (!isNodeRuntime(env)) return new URL(request.url).protocol === "https:";
+export function isSecureAppPasswordTransport(_env: Pick<AppEnv, "LBKMAIL_RUNTIME">, request: Request): boolean {
 	const trustProxy = ["1", "true", "yes"].includes((process.env.TRUST_PROXY ?? "").toLowerCase());
 	const hop = request.headers.get("x-forwarded-proto")?.split(",").at(-1)?.trim().toLowerCase();
 	if (trustProxy && hop === "https") return true;
@@ -117,7 +110,7 @@ export function appPasswordGuessKey(ip: string | null, secret: string): string {
  * recently (a working client hits the cache and never spends). False when the
  * budget is spent. A limiter that is missing or throws lets the request through.
  */
-export async function allowAppPasswordGuess(env: CloudflareEnv, request: Request, password: string, kind?: "app"): Promise<boolean> {
+export async function allowAppPasswordGuess(env: AppEnv, request: Request, password: string, kind?: "app"): Promise<boolean> {
 	if (await isApiKeyVerificationCached(password, kind)) return true;
 	const limiter = env.DEVICE_LOGIN_RATE_LIMIT ?? env.LOGIN_RATE_LIMIT;
 	if (!limiter) return true;
@@ -136,7 +129,7 @@ export async function allowAppPasswordGuess(env: CloudflareEnv, request: Request
  * first (`"throttled"` when spent); a working client hits the cache and does not.
  */
 export async function authenticateAppPasswordRequest(
-	env: CloudflareEnv,
+	env: AppEnv,
 	request: Request,
 	protocol: "caldav" | "carddav",
 ): Promise<ApiAuthResult | "insecure" | "throttled" | null> {

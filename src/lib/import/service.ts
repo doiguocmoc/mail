@@ -13,7 +13,7 @@ import { applyImportHints, getImportMessageHints } from "./message-hints-utils";
 import type { ImportMailboxResult, ImportMessageInput } from "./types";
 
 export async function importMessagesToMailbox(
-	env: CloudflareEnv,
+	env: AppEnv,
 	input: {
 		userId: string;
 		mailboxId: string;
@@ -47,7 +47,7 @@ export async function importMessagesToMailbox(
 }
 
 async function importMessageToMailbox(
-	env: CloudflareEnv,
+	env: AppEnv,
 	input: {
 		userId: string;
 		mailboxId: string;

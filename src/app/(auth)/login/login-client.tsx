@@ -18,7 +18,6 @@ import { AuthShell } from "@/components/auth/auth-shell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { TurnstileField } from "@/components/auth/turnstile";
 import { authErrorText } from "@/lib/auth/error-messages";
 // import { isPasskeyCancellation } from "@/lib/auth/webauthn/browser-errors";
 import {
@@ -35,7 +34,6 @@ export function LoginClient({ adding = false }: { adding?: boolean }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [turnstileReset, setTurnstileReset] = useState(0);
   // Set once the password is accepted for an account with a second factor.
   const [challengeToken, setChallengeToken] = useState<string | null>(null);
   const [methods, setMethods] = useState<string[]>([]);
@@ -135,7 +133,6 @@ export function LoginClient({ adding = false }: { adding?: boolean }) {
       const { ok, data } = await submitLogin(new FormData(e.currentTarget));
       if (!ok) {
         setError(authErrorText(data.code, t, "auth.loginFailed"));
-        setTurnstileReset((value) => value + 1);
         return;
       }
       if (data.mfaRequired && data.challengeToken) {
@@ -150,7 +147,6 @@ export function LoginClient({ adding = false }: { adding?: boolean }) {
           ? t("auth.loginTimeout")
           : t("auth.loginUnreachable"),
       );
-      setTurnstileReset((value) => value + 1);
     } finally {
       setLoading(false);
     }
@@ -315,7 +311,6 @@ export function LoginClient({ adding = false }: { adding?: boolean }) {
             {error}
           </p>
         )}
-        <TurnstileField resetSignal={turnstileReset} />
         <Button
           type="submit"
           className="h-11 w-full rounded-full px-6 active:scale-[0.98]"

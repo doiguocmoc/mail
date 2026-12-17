@@ -1,7 +1,7 @@
 import { collectChecks, runChecks } from "@/lib/system/checks";
 
 /** What each plugin still lacks or has wrong, by plugin id: its checks that do not pass (as on Admin → System). */
-export async function getMissingSettings(env: CloudflareEnv): Promise<Map<string, string[]>> {
+export async function getMissingSettings(env: AppEnv): Promise<Map<string, string[]>> {
 	const missing = new Map<string, string[]>();
 	const add = (id: string, message: string) => missing.set(id, [...(missing.get(id) ?? []), message]);
 

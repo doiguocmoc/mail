@@ -10,7 +10,7 @@ import type { AuthActivityAction } from "@/lib/auth/activity-types";
  * for the client, account switcher entry, and audit log.
  */
 export async function completeLogin(
-	env: CloudflareEnv,
+	env: AppEnv,
 	request: Request,
 	userId: string,
 	options: { activity?: AuthActivityAction; body?: Record<string, unknown> } = {},

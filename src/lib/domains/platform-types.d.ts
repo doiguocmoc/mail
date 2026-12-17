@@ -1,11 +1,11 @@
-/** `binding` is Workers' send_email, `api` is Cloudflare Email Sending over REST, `smtp` is `SMTP_URL`. */
-export type PlatformMailer = "binding" | "api" | "smtp" | "none";
+/** `smtp` uses `SMTP_URL` or the SMTP plugin; `none` means outbound SMTP is not configured. */
+export type PlatformMailer = "smtp" | "none";
 
 export type DomainPlatform = {
-	runtime: "cloudflare" | "node" | "vercel";
-	/** Cloudflare API credentials are set, so zones and DNS can be changed. */
+	runtime: "node";
+	/** DNS records are configured manually by the domain operator. */
 	managesDns: boolean;
 	mailer: PlatformMailer;
-	/** `INBOUND_WEBHOOK_SECRET` is set, so the relay Worker can deliver mail. */
+	/** `INBOUND_WEBHOOK_SECRET` is set for inbound webhooks. */
 	relay: boolean;
 };

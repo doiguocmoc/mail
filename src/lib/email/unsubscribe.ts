@@ -87,7 +87,7 @@ export function extractUnsubscribeUrlFromRaw(raw: ArrayBuffer): UnsubscribeUrl {
 	return { url, oneClick: hasOneClickPost(headers), mailto, dkimCoversUnsubscribe: dkimCoveredHeaders(headers).has("list-unsubscribe") };
 }
 
-export async function getUnsubscribeUrlFromRawR2Key(env: CloudflareEnv, rawR2Key: string | null): Promise<UnsubscribeUrl> {
+export async function getUnsubscribeUrlFromRawR2Key(env: AppEnv, rawR2Key: string | null): Promise<UnsubscribeUrl> {
 	if (!rawR2Key) return null;
 	const raw = await env.BUCKET.get(rawR2Key, { range: { offset: 0, length: maxHeaderBytes } });
 	if (!raw) return null;

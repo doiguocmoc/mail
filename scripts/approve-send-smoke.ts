@@ -36,7 +36,7 @@ const env = {
 	DB: d1,
 	APP_URL: "https://lbkmail.test",
 	OUTBOUND_QUEUE: { send: async (message: { messageId: string }) => { deliveries.push(message); } },
-} as unknown as CloudflareEnv;
+} as unknown as AppEnv;
 
 const db = createDb(d1);
 const stamp = Date.now();

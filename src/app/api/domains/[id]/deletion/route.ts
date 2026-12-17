@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { canManageDomains } from "@/lib/auth/admin";
 import { requireUser } from "@/lib/auth/cookies";
 import { hasValidSessionMutationOrigin } from "@/lib/auth/origin";
-import { getEnv } from "@/lib/cloudflare";
+import { getEnv } from "@/lib/env";
 import { cancelDomainDeletion, getDomainDeletionPreview } from "@/lib/domains/deletion";
 import { deletionErrorResponse } from "@/lib/domains/deletion-response";
 import { getDomainForUser } from "@/lib/domains/service";

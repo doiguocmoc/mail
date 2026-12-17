@@ -8,8 +8,8 @@ function hex(bytes: Uint8Array): string {
  * A secret only this installation knows, for signing short-lived tokens. Deployment secrets are
  * preferred; otherwise one is generated once and kept in the bucket, so no setup is required.
  */
-export async function getServerSecret(env: CloudflareEnv): Promise<string> {
-	const configured = env.CF_TOKEN || env.CF_API_KEY || env.INBOUND_WEBHOOK_SECRET;
+export async function getServerSecret(env: AppEnv): Promise<string> {
+	const configured = env.LBKMAIL_ENCRYPTION_KEY || env.INBOUND_WEBHOOK_SECRET;
 	if (configured) return configured;
 	const existing = await env.BUCKET.get(OBJECT_KEY);
 	if (existing) return (await existing.text()).trim();

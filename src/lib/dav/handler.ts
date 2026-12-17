@@ -55,7 +55,7 @@ function locate(pathname: string, userId: string): Target | null {
 
 type DavUser = { id: string; email: string; name: string };
 
-async function userAddresses(env: CloudflareEnv, user: DavUser): Promise<string[]> {
+async function userAddresses(env: AppEnv, user: DavUser): Promise<string[]> {
 	const owned = await getDb(env)
 		.select({ localPart: mailboxes.localPart, hostname: domains.hostname })
 		.from(mailboxes)
@@ -111,7 +111,7 @@ async function readPropfindBody(request: Request): Promise<DavElement | null | R
 }
 
 /** Spend one request from the key's budget. A missing or failing limiter lets the request through, like the other limiters. */
-async function withinKeyBudget(env: CloudflareEnv, keyId: string): Promise<boolean> {
+async function withinKeyBudget(env: AppEnv, keyId: string): Promise<boolean> {
 	if (!env.DAV_RATE_LIMIT) return true;
 	try {
 		return (await env.DAV_RATE_LIMIT.limit({ key: `dav:${keyId}` })).success;
@@ -122,7 +122,7 @@ async function withinKeyBudget(env: CloudflareEnv, keyId: string): Promise<boole
 }
 
 /** Spend one write from the user's budget (120 per minute on their own limiter, apart from the request limiter), so a client looping on PUT cannot fill the change log. */
-async function withinWriteBudget(env: CloudflareEnv, userId: string): Promise<boolean> {
+async function withinWriteBudget(env: AppEnv, userId: string): Promise<boolean> {
 	if (!env.DAV_WRITE_RATE_LIMIT) return true;
 	try {
 		return (await env.DAV_WRITE_RATE_LIMIT.limit({ key: `dav-write:${userId}` })).success;
@@ -153,14 +153,14 @@ async function getResource(area: Area, ctx: DavContext, name: string, request: R
  * everything); then only app passwords with the `dav` scope are accepted, and
  * only over HTTPS. It always reads the primary database: no D1 read session.
  */
-export async function handleDavRequest(request: Request, env: CloudflareEnv): Promise<Response | null> {
+export async function handleDavRequest(request: Request, env: AppEnv): Promise<Response | null> {
 	const response = await route(request, env);
 	// The framework adds these to its own responses; this path runs before it.
 	if (response) for (const { key, value } of getSecurityHeaders()) response.headers.set(key, value);
 	return response;
 }
 
-async function route(request: Request, env: CloudflareEnv): Promise<Response | null> {
+async function route(request: Request, env: AppEnv): Promise<Response | null> {
 	const url = new URL(request.url);
 	if (!isDavPath(url.pathname)) return null;
 	const switches = await getDavSwitches(env);

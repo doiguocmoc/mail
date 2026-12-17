@@ -1,6 +1,6 @@
 import { requireSessionUser } from "@/lib/api/auth";
 import { isPrimaryAdmin } from "@/lib/auth/admin";
-import { getEnv } from "@/lib/cloudflare";
+import { getEnv } from "@/lib/env";
 import { BACKUP_TABLES, exportAppRecords } from "@/lib/backups/export";
 import catalogJson from "@/plugins/catalog.json";
 import type { PluginCatalog } from "@/lib/plugins/list-types";
@@ -18,7 +18,7 @@ export async function GET(request: Request) {
 	const tables = (entry?.tables ?? []).filter((table) => BACKUP_TABLES.includes(table));
 	if (!entry || !tables.length) return Response.json({ error: "This plugin keeps no data of its own" }, { status: 404 });
 	try {
-		const body = await exportAppRecords(env.DB_PRIMARY ?? env.DB, id, tables);
+		const body = await exportAppRecords(env.DB, id, tables);
 		return new Response(body as unknown as BodyInit, { headers: { "Content-Type": "application/json", "Content-Disposition": `attachment; filename="lbkmail-${id}-data.json"`, "Cache-Control": "no-store" } });
 	} catch (error) {
 		return Response.json({ error: error instanceof Error ? error.message : "Could not export the data" }, { status: 500 });

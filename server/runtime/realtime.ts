@@ -11,9 +11,9 @@ import type { RevisionPing, RevisionNotification } from "@/lib/realtime/types";
 export class RealtimeHubRegistry {
 	private readonly sockets = new Map<string, Set<WebSocket>>();
 	private readonly sessionIds = new WeakMap<WebSocket, string>();
-	private env: CloudflareEnv | null = null;
+	private env: AppEnv | null = null;
 
-	bindEnv(env: CloudflareEnv) {
+	bindEnv(env: AppEnv) {
 		this.env = env;
 	}
 
@@ -74,8 +74,8 @@ export class RealtimeHubRegistry {
 		return total;
 	}
 
-	/** The `DurableObjectNamespace` surface the app uses: `getByName(id).fetch(...)`. */
-	namespace(): DurableObjectNamespace {
+	/** The realtime namespace surface the app uses: `getByName(id).fetch(...)`. */
+	namespace(): RealtimeNamespace {
 		const notify = (userId: string, payload: unknown) => this.notify(userId, payload);
 		const stub = (userId: string) => ({
 			async fetch(input: RequestInfo | URL, init?: RequestInit) {
@@ -92,6 +92,6 @@ export class RealtimeHubRegistry {
 			getByName: (name: string) => stub(name),
 			idFromName: (name: string) => ({ toString: () => name, name }),
 			get: (id: { toString(): string }) => stub(id.toString()),
-		} as unknown as DurableObjectNamespace;
+		} as unknown as RealtimeNamespace;
 	}
 }

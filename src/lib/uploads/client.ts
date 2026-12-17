@@ -19,9 +19,9 @@ function approximateSize(body: FormData | Blob): number {
 	return total;
 }
 
-/** True when this build must send the body through storage (set by next.config.ts, Vercel only). */
-export function needsDirectUpload(body: FormData | Blob): boolean {
-	return process.env.NEXT_PUBLIC_LBKMAIL_UPLOADS === "storage" && approximateSize(body) > DIRECT_UPLOAD_THRESHOLD_BYTES;
+/** Direct browser-to-storage uploads are not needed on the self-hosted Node server. */
+export function needsDirectUpload(_body: FormData | Blob): boolean {
+	return false;
 }
 
 // XMLHttpRequest rather than fetch, because only it reports upload progress.

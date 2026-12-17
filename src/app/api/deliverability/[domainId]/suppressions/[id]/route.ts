@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getEnv } from "@/lib/cloudflare";
+import { getEnv } from "@/lib/env";
 import { createAuditLog } from "@/lib/mailboxes/audit";
 import { authorizeDomainAdmin } from "@/lib/deliverability/access";
 import { confirmSuppression, removeSuppression } from "@/lib/deliverability/suppression-admin";

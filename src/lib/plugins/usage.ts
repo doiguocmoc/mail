@@ -9,7 +9,7 @@ import type { CatalogPlugin, PluginUsage } from "./list-types";
  * Core's usage check of every former core feature (implementations/PLUGINS.md §10.3). A detector answers why the
  * feature is in use, or null. Queries are read only and bounded; a missing table or column means not used.
  */
-export type UsageDetector = (env: CloudflareEnv) => Promise<string | null>;
+export type UsageDetector = (env: AppEnv) => Promise<string | null>;
 
 /** A database connector is in use when it is what this installation runs on. */
 const databaseUsage = (driver: string): UsageDetector => async (env) =>
@@ -43,7 +43,7 @@ const providerUsage = (provider: string, variables: string[], settings: (keyof t
  * What removing an app would affect, for the admin: stored records and public links. An app is never dropped by
  * these answers (the build keeps every app until an admin removes it); they only block or explain a removal.
  */
-const appUsage = (checks: [string, (env: CloudflareEnv) => Promise<boolean>][]): UsageDetector => async (env) => {
+const appUsage = (checks: [string, (env: AppEnv) => Promise<boolean>][]): UsageDetector => async (env) => {
 	for (const [reason, check] of checks) {
 		try {
 			if (await check(env)) return reason;
@@ -77,7 +77,7 @@ export const usageDetectors: Record<string, UsageDetector> = {
 	},
 };
 
-export async function detectUsage(env: CloudflareEnv, available: CatalogPlugin[], detectors: Record<string, UsageDetector> = usageDetectors): Promise<Map<string, PluginUsage>> {
+export async function detectUsage(env: AppEnv, available: CatalogPlugin[], detectors: Record<string, UsageDetector> = usageDetectors): Promise<Map<string, PluginUsage>> {
 	const entries = await Promise.all(available.map(async (plugin): Promise<[string, PluginUsage]> => {
 		// A connector plugin without its own detector is in use while a domain names its provider.
 		const detector = plugin.driver ? databaseUsage(plugin.driver) : detectors[plugin.id] ?? (plugin.provider ? providerUsage(plugin.provider, [], []) : undefined);

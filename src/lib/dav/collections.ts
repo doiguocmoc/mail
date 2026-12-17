@@ -8,7 +8,7 @@ import type { DavElement } from "./xml";
 import { escapeXml, multistatus, type DavResponse } from "./xml-writer";
 
 export type Area = "calendars" | "addressbooks";
-export type DavContext = { env: CloudflareEnv; userId: string; email: string; name: string; timeZone: string | null; origin: string };
+export type DavContext = { env: AppEnv; userId: string; email: string; name: string; timeZone: string | null; origin: string };
 
 export const collectionPath = (area: Area, userId: string) => `/dav/${area}/${userId}/default/`;
 export const collectionIdFor = (area: Area, userId: string) => (area === "calendars" ? calendarCollectionId(userId) : addressBookCollectionId(userId));

@@ -19,11 +19,11 @@ export type ApiKeyUsage = { protocol: string; ip: string | null };
  * is stored with it. `kind` and `scope` narrow what counts as a match, and a
  * key refused for them is not recorded as used.
  */
-export async function authenticateApiKeyValue(env: CloudflareEnv, key: string, options?: { kind?: ApiAuthResult["keyKind"]; scope?: string; usage?: ApiKeyUsage }): Promise<ApiAuthResult | null> {
+export async function authenticateApiKeyValue(env: AppEnv, key: string, options?: { kind?: ApiAuthResult["keyKind"]; scope?: string; usage?: ApiKeyUsage }): Promise<ApiAuthResult | null> {
 	const trimmed = key.trim();
 	if (!trimmed) return null;
 	// Authentication reads the primary: a lagging read replica could still honour a key that was just revoked.
-	const db = getDb({ DB: env.DB_PRIMARY ?? env.DB });
+	const db = getDb({ DB: env.DB });
 	const candidate = await findApiKeyForSecret(db, trimmed, { kind: options?.kind });
 	if (!candidate) return null;
 	if (options?.scope && !parseScopes(candidate.scopes).includes(options.scope)) return null;
@@ -48,7 +48,7 @@ export async function authenticateApiKeyValue(env: CloudflareEnv, key: string, o
  * HTTP Basic auth (the username is ignored; the key identifies the account).
  * Pass `protocol` to record how the key was used (see `ApiKeyUsage`).
  */
-export async function authenticateApiRequest(env: CloudflareEnv, request: Request, protocol?: string): Promise<ApiAuthResult | null> {
+export async function authenticateApiRequest(env: AppEnv, request: Request, protocol?: string): Promise<ApiAuthResult | null> {
 	const authorization = request.headers.get("Authorization") ?? "";
 	const options = protocol ? { usage: { protocol, ip: getClientIp(request) } } : undefined;
 	if (authorization.startsWith("Bearer ")) return authenticateApiKeyValue(env, authorization.slice(7), options);

@@ -14,7 +14,7 @@ export class ComposePreferencesUnavailableError extends Error {
 }
 
 /** The user's composer defaults; missing migrations (0072, 0073) fall back to the defaults. */
-export async function getComposePreferences(env: CloudflareEnv, userId: string): Promise<ComposePreferences> {
+export async function getComposePreferences(env: AppEnv, userId: string): Promise<ComposePreferences> {
 	const db = getDb(env);
 	try {
 		const [row] = await db
@@ -36,7 +36,7 @@ export async function getComposePreferences(env: CloudflareEnv, userId: string):
 	return { ...DEFAULTS, trackOpensDefault: row?.trackOpensDefault ?? false };
 }
 
-export async function updateComposePreferences(env: CloudflareEnv, userId: string, patch: Partial<ComposePreferences>): Promise<ComposePreferences> {
+export async function updateComposePreferences(env: AppEnv, userId: string, patch: Partial<ComposePreferences>): Promise<ComposePreferences> {
 	const next = { ...(await getComposePreferences(env, userId)), ...patch };
 	const db = getDb(env);
 	const updatedAt = new Date();

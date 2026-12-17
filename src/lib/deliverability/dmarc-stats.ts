@@ -28,7 +28,7 @@ const isDay = (date: Date) => date.toISOString().slice(0, 10);
  * Daily series, per-source and per-reporter tables and the latest reports for one domain over the last 7, 30 or 90
  * days. Aggregates only ever come from verified reporters, so there is nothing to filter by trust here.
  */
-export async function getDmarcStats(env: CloudflareEnv, domainId: string, options: { days: DmarcDays; now?: Date }): Promise<DmarcStats> {
+export async function getDmarcStats(env: AppEnv, domainId: string, options: { days: DmarcDays; now?: Date }): Promise<DmarcStats> {
 	const db = getDb(env);
 	const now = options.now ?? new Date();
 	const fromDate = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()) - (options.days - 1) * DAY_MS);

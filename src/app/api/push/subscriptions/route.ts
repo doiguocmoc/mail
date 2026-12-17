@@ -8,7 +8,7 @@ import {
 	getSessionFromToken,
 	getSessionTokenFromRequestHeaders,
 } from "@/lib/auth/session";
-import { getEnv } from "@/lib/cloudflare";
+import { getEnv } from "@/lib/env";
 import { newId } from "@/lib/ids";
 import {
 	getVapidPublicKey,

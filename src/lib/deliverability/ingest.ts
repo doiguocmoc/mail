@@ -100,7 +100,7 @@ const sum = (value: unknown) => Number(value ?? 0);
  * per domain, so a redelivery or duplicate stops there). A row still `processing` on redelivery was killed
  * mid-run and is marked failed, not retried.
  */
-export async function ingestReportMail(env: CloudflareEnv, target: Target, input: Input, deps: IngestDeps = {}): Promise<void> {
+export async function ingestReportMail(env: AppEnv, target: Target, input: Input, deps: IngestDeps = {}): Promise<void> {
 	const db = getDb(env);
 	const now = deps.now ?? new Date();
 	const dropRaw = () => env.BUCKET.delete(input.rawR2Key).catch((error) => console.error(`Report raw cleanup failed for ${input.rawR2Key}`, error));

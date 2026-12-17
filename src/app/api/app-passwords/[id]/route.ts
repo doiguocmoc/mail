@@ -1,4 +1,4 @@
-﻿// Disabled — uncomment to re-enable
+// Disabled — uncomment to re-enable
 // import { NextResponse } from "next/server";
 // import { and, eq } from "drizzle-orm";
 // import { getDb } from "@/db";
@@ -7,7 +7,7 @@
 // import { recordAuthActivity } from "@/lib/auth/activity";
 // import { isListedAsAppPassword } from "@/lib/auth/app-password-utils";
 // import { hasValidSessionMutationOrigin } from "@/lib/auth/origin";
-// import { getEnv } from "@/lib/cloudflare";
+// import { getEnv } from "@/lib/env";
 // 
 // type Params = { params: Promise<{ id: string }> };
 // 

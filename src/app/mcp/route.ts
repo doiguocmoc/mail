@@ -1,5 +1,5 @@
 /* MCP disabled — uncomment to re-enable
-import { getEnv } from "@/lib/cloudflare";
+import { getEnv } from "@/lib/env";
 import { authenticateMcpRequest } from "@/lib/mcp/auth";
 import { createLbkmailMcpHandler } from "@/lib/mcp/server";
 import { allowAgentRequest } from "@/lib/agent/rate-limit";

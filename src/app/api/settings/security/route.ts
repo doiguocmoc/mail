@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getEnv } from "@/lib/cloudflare";
+import { getEnv } from "@/lib/env";
 import { requireSessionUser } from "@/lib/api/auth";
 import { hasPasswordHash } from "@/lib/auth/password";
 import { countUnusedRecoveryCodes } from "@/lib/auth/recovery-codes";

@@ -19,7 +19,7 @@ function storedMx(value: string | null): string[] | null {
  * `none` while the removal period runs). Anything else, including the app's own host name, is a 404. The body is built
  * from stored, re-validated values; nothing from the request is echoed. Never redirects (RFC 8461 forbids it).
  */
-export async function serveMtaStsPolicy(env: Pick<CloudflareEnv, "DB">, request: Request): Promise<Response> {
+export async function serveMtaStsPolicy(env: Pick<AppEnv, "DB">, request: Request): Promise<Response> {
 	// The Host header, as the host guards read it: on Node the URL's host is the bind address, not what the sender asked for.
 	const domain = mtaStsHostDomain(hostnameOf(request.headers.get("host") ?? new URL(request.url).hostname));
 	if (!domain) return notFound();

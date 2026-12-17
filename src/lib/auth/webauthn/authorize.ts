@@ -12,7 +12,7 @@ import type { StepUpAction } from "./step-up-types";
  * bump the target's security version after a successful change.
  */
 export async function authorizeSecurityChange(
-	env: CloudflareEnv,
+	env: AppEnv,
 	user: { id: string; passwordHash: string; requireSecondFactor: boolean; totpSecret: string | null; totpEnabled: boolean },
 	sessionToken: string | undefined,
 	input: { password?: string; stepUpToken?: string; code?: string },

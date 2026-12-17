@@ -1,10 +1,10 @@
 import { createPluginStorage } from "@/lib/plugins/storage";
 import { videoProviders } from "@/plugins/generated-video";
 
-const store = (env: CloudflareEnv) => createPluginStorage(env, "app-calls");
+const store = (env: AppEnv) => createPluginStorage(env, "app-calls");
 
 /** The video provider an admin chose in Admin → System → Calls; null until one is chosen. */
-export async function getChosenVideoProvider(env: CloudflareEnv): Promise<string | null> {
+export async function getChosenVideoProvider(env: AppEnv): Promise<string | null> {
 	try {
 		return (await store(env).get<{ provider: string | null }>("settings", "provider"))?.data.provider ?? null;
 	} catch {
@@ -13,7 +13,7 @@ export async function getChosenVideoProvider(env: CloudflareEnv): Promise<string
 	}
 }
 
-export async function setChosenVideoProvider(env: CloudflareEnv, provider: string | null): Promise<void> {
+export async function setChosenVideoProvider(env: AppEnv, provider: string | null): Promise<void> {
 	await store(env).put("settings", "provider", { provider });
 }
 

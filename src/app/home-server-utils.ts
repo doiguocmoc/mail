@@ -1,6 +1,6 @@
 import { cache } from "react";
 import { getBranding } from "@/lib/branding/service";
-import { getEnv } from "@/lib/cloudflare";
+import { getEnv } from "@/lib/env";
 import { DEFAULT_BRANDING } from "@/components/branding-provider-utils";
 
 export const getHomeBranding = cache(async () => {

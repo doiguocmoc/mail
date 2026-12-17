@@ -1,8 +1,7 @@
 import { NextResponse } from "next/server";
 import { hasAdminAccount } from "@/lib/auth/setup";
-import { getEnv } from "@/lib/cloudflare";
+import { getEnv } from "@/lib/env";
 import { getDomainPlatform } from "@/lib/domains/platform";
-import { hasCloudflareCredentials } from "@/lib/runtime";
 import { getPrimaryDomain } from "@/lib/user";
 
 export async function GET() {
@@ -14,7 +13,7 @@ export async function GET() {
 		]);
 		return NextResponse.json({
 			hasAdminAccount: adminAccountExists,
-			managesDns: hasCloudflareCredentials(env),
+			managesDns: false,
 			// Only first-run setup needs it, so it is not published once an account exists.
 			platform: adminAccountExists ? undefined : getDomainPlatform(env),
 			hasPrimaryDomain: !!domain,

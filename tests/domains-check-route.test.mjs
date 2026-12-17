@@ -10,7 +10,7 @@ const temporary = mkdtempSync(join(project, "tests", ".tmp-domains-check-"));
 const realFetch = globalThis.fetch;
 after(() => { rmSync(temporary, { recursive: true, force: true }); delete globalThis.checkEnv; globalThis.fetch = realFetch; });
 const mocks = {
-	"@/lib/cloudflare": "export function getEnv(){return globalThis.checkEnv}",
+	"@/lib/env": "export function getEnv(){return globalThis.checkEnv}",
 	"@/lib/auth/cookies": "export async function requireUser(){return {id:'user',role:'admin',isPrimaryAdmin:true}}",
 	"next/server": "export const NextResponse = { json: (body, init) => Response.json(body, init) }",
 };

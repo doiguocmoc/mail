@@ -93,7 +93,7 @@ function toRecipientList(value: string | string[] | undefined): string[] {
 }
 
 export async function sendEmail(
-	env: CloudflareEnv,
+	env: AppEnv,
 	input: SendEmailInput,
 ): Promise<{ messageId: string; scheduled?: boolean; undoSeconds?: number; undoRemainingMs?: number; scheduledAt?: string }> {
 	const db = getDb(env);
@@ -215,7 +215,7 @@ export async function sendEmail(
 	return { messageId };
 }
 
-async function deliverEmail(env: CloudflareEnv, delivery: PreparedDelivery): Promise<void> {
+async function deliverEmail(env: AppEnv, delivery: PreparedDelivery): Promise<void> {
 	const { input, messageId, jobId, from, mailboxId, headers, attachments } = delivery;
 	const db = getDb(env);
 	let { to, cc, bcc } = delivery;
@@ -378,7 +378,7 @@ export type OutboundQueueMessage = {
 
 /** Wakes the outbound queue when a job is due; runs again at the delay cap for later times. */
 export async function enqueueOutboundJob(
-	env: CloudflareEnv,
+	env: AppEnv,
 	jobId: string,
 	messageId: string,
 	scheduledAt: Date,
@@ -399,7 +399,7 @@ export async function enqueueOutboundJob(
 }
 
 async function enqueueScheduledDelivery(
-	env: CloudflareEnv,
+	env: AppEnv,
 	delivery: PreparedDelivery,
 	scheduledAt: Date,
 ): Promise<void> {
@@ -451,7 +451,7 @@ function claimJob(db: ReturnType<typeof getDb>, jobId: string, dueAt?: Date | nu
  * the queue consumer claims it, so send-now and the queued delivery cannot both send.
  * Returns false when the message has already left the queue.
  */
-export async function sendScheduledMessageNow(env: CloudflareEnv, messageId: string): Promise<boolean> {
+export async function sendScheduledMessageNow(env: AppEnv, messageId: string): Promise<boolean> {
 	const db = getDb(env);
 	const [job] = await db
 		.select({ id: outboundJobs.id, payload: outboundJobs.payload })
@@ -469,7 +469,7 @@ export async function sendScheduledMessageNow(env: CloudflareEnv, messageId: str
 }
 
 export async function processOutboundQueue(
-	env: CloudflareEnv,
+	env: AppEnv,
 	payload: OutboundQueueMessage,
 ): Promise<void> {
 	const db = getDb(env);

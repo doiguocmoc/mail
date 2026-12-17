@@ -3,11 +3,11 @@ import { auditLogs } from "@/db/schema";
 import { newId } from "@/lib/ids";
 import type { AuditLogInput } from "./types";
 
-export async function createAuditLog(env: CloudflareEnv, input: AuditLogInput): Promise<void> {
+export async function createAuditLog(env: AppEnv, input: AuditLogInput): Promise<void> {
 	await createAuditLogs(env, [input]);
 }
 
-export async function createAuditLogs(env: CloudflareEnv, inputs: AuditLogInput[]): Promise<void> {
+export async function createAuditLogs(env: AppEnv, inputs: AuditLogInput[]): Promise<void> {
 	if (inputs.length === 0) return;
 	const db = getDb(env);
 	// Keep each insert well under the dialects' bound-parameter limits.

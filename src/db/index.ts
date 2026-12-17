@@ -19,7 +19,7 @@ export function createDb(d1: D1Database): AppDatabase {
 	return createD1Db(d1);
 }
 
-export function getDb(env: Pick<CloudflareEnv, "DB">) {
+export function getDb(env: Pick<AppEnv, "DB">) {
 	if (!env.DB) {
 		throw new Error("No database binding configured");
 	}

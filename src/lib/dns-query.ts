@@ -12,7 +12,7 @@ type DohResponse = {
 	Answer?: DohAnswer[];
 };
 
-const DOH_ENDPOINT = "https://cloudflare-dns.com/dns-query";
+const DOH_ENDPOINT = "https://dns.google/resolve";
 const DOH_TIMEOUT_MS = 5000;
 
 const DNS_RECORD_TYPES: Record<DnsQueryType, number> = {
@@ -64,10 +64,9 @@ function decodeTxt(data: string): string {
 }
 
 /**
- * Resolves a name over DNS-over-HTTPS so the same code path works on Workers
- * (no Node `dns` module) and in the self-hosted runtime. `NXDOMAIN` and an
- * empty `NOERROR` answer both map to an empty list; any other failure throws so
- * callers can tell "missing" apart from "could not check".
+ * Resolves a name over DNS-over-HTTPS. `NXDOMAIN` and an empty `NOERROR`
+ * answer both map to an empty list; any other failure throws so callers can
+ * tell "missing" apart from "could not check".
  */
 export async function queryDns(name: string, type: DnsQueryType): Promise<string[]> {
 	const controller = new AbortController();

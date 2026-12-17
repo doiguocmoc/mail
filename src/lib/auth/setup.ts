@@ -3,7 +3,7 @@ import { getDb } from "@/db";
 import { users } from "@/db/schema";
 import { isMissingUsersTableError } from "@/lib/auth/setup-utils";
 
-export async function hasAdminAccount(env: CloudflareEnv): Promise<boolean> {
+export async function hasAdminAccount(env: AppEnv): Promise<boolean> {
 	if (!env.DB) return false;
 
 	try {

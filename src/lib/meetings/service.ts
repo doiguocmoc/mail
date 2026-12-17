@@ -24,7 +24,7 @@ export type EnsureLinkInput = {
 	video?: boolean;
 };
 
-function hostFor(env: CloudflareEnv, provider: VideoProvider): VideoHost {
+function hostFor(env: AppEnv, provider: VideoProvider): VideoHost {
 	const source = env as unknown as Record<string, string | undefined>;
 	const plugin = provider.pluginId ? findPlugin(provider.pluginId) : undefined;
 	return {
@@ -35,7 +35,7 @@ function hostFor(env: CloudflareEnv, provider: VideoProvider): VideoHost {
 }
 
 /** Whether Calendar may offer "Add video call": the app is on and a provider in this build was chosen. */
-export async function videoCallsReady(env: CloudflareEnv): Promise<boolean> {
+export async function videoCallsReady(env: AppEnv): Promise<boolean> {
 	if (!(await isAppAvailable(env, "app-calls"))) return false;
 	return !!chosenProvider(videoProviders, await getChosenVideoProvider(env));
 }
@@ -45,7 +45,7 @@ export async function videoCallsReady(env: CloudflareEnv): Promise<boolean> {
  * even when the first call timed out after the provider made it. Throws `MeetingError`; on a provider failure the
  * row stays `failed` and the same call may be repeated.
  */
-export async function ensureMeetingLink(env: CloudflareEnv, input: EnsureLinkInput): Promise<MeetingLink> {
+export async function ensureMeetingLink(env: AppEnv, input: EnsureLinkInput): Promise<MeetingLink> {
 	if (!MEETING_REQUEST_ID.test(input.requestId)) throw new MeetingError("requestId must be 8 to 100 letters, digits, - or _", "bad_request");
 	if (!(await isAppAvailable(env, "app-calls"))) throw new MeetingError("Calls are not available", "unavailable");
 	const provider = chosenProvider(videoProviders, await getChosenVideoProvider(env));
@@ -73,19 +73,19 @@ export async function ensureMeetingLink(env: CloudflareEnv, input: EnsureLinkInp
 }
 
 /** The meeting made for an event, if any. */
-export async function findMeetingForEvent(env: CloudflareEnv, userId: string, eventId: string): Promise<{ meetingId: string; joinUrl: string | null; status: string } | null> {
+export async function findMeetingForEvent(env: AppEnv, userId: string, eventId: string): Promise<{ meetingId: string; joinUrl: string | null; status: string } | null> {
 	const [row] = await getDb(env).select().from(meetingLinks).where(and(eq(meetingLinks.userId, userId), eq(meetingLinks.eventId, eventId))).limit(1);
 	return row ? { meetingId: row.id, joinUrl: row.joinUrl, status: row.status } : null;
 }
 
 /** The meeting a request already made, so a retried event creation can find the event it made first. */
-export async function findMeetingByRequest(env: CloudflareEnv, userId: string, requestId: string): Promise<{ meetingId: string; eventId: string; joinUrl: string | null; status: string } | null> {
+export async function findMeetingByRequest(env: AppEnv, userId: string, requestId: string): Promise<{ meetingId: string; eventId: string; joinUrl: string | null; status: string } | null> {
 	const [row] = await getDb(env).select().from(meetingLinks).where(and(eq(meetingLinks.userId, userId), eq(meetingLinks.requestId, requestId))).limit(1);
 	return row ? { meetingId: row.id, eventId: row.eventId, joinUrl: row.joinUrl, status: row.status } : null;
 }
 
 /** Cancels an event's meeting. Safe to repeat; a failing provider leaves the row `cancelled` and is only logged. */
-export async function cancelMeetingForEvent(env: CloudflareEnv, userId: string, eventId: string): Promise<void> {
+export async function cancelMeetingForEvent(env: AppEnv, userId: string, eventId: string): Promise<void> {
 	const db = getDb(env);
 	const rows = await db.select().from(meetingLinks).where(and(eq(meetingLinks.userId, userId), eq(meetingLinks.eventId, eventId)));
 	for (const row of rows) {
@@ -97,13 +97,13 @@ export async function cancelMeetingForEvent(env: CloudflareEnv, userId: string, 
 }
 
 /** The provider closes a room: everyone inside leaves and the link stops working. A failing provider is only logged. */
-async function closeRoom(env: CloudflareEnv, row: { provider: string; providerRoomId: string | null }): Promise<void> {
+async function closeRoom(env: AppEnv, row: { provider: string; providerRoomId: string | null }): Promise<void> {
 	const provider = videoProviders.find((candidate) => candidate.provider === row.provider);
 	if (provider?.cancelRoom && row.providerRoomId) await provider.cancelRoom(hostFor(env, provider), { providerRoomId: row.providerRoomId }).catch((error) => console.error("Closing a call room failed", error));
 }
 
 /** Deletes one of the account's rooms: the row is kept as `cancelled` (so the history stays) and the link stops working. False when it is not theirs. */
-export async function deleteMeeting(env: CloudflareEnv, userId: string, meetingId: string): Promise<boolean> {
+export async function deleteMeeting(env: AppEnv, userId: string, meetingId: string): Promise<boolean> {
 	const db = getDb(env);
 	const [row] = await db.select().from(meetingLinks).where(and(eq(meetingLinks.id, meetingId), eq(meetingLinks.userId, userId))).limit(1);
 	if (!row) return false;
@@ -118,7 +118,7 @@ export async function deleteMeeting(env: CloudflareEnv, userId: string, meetingI
 export const INSTANT_ROOM_DAYS = 7;
 
 /** Deletes the account's instant rooms older than `INSTANT_ROOM_DAYS`. Called when the list is read, so no job is needed. At most 20 per call. */
-export async function expireInstantRooms(env: CloudflareEnv, userId: string, now = new Date()): Promise<number> {
+export async function expireInstantRooms(env: AppEnv, userId: string, now = new Date()): Promise<number> {
 	const db = getDb(env);
 	const limit = new Date(now.getTime() - INSTANT_ROOM_DAYS * 24 * 60 * 60 * 1000);
 	const rows = await db.select().from(meetingLinks).where(and(eq(meetingLinks.userId, userId), ne(meetingLinks.status, "cancelled"), like(meetingLinks.eventId, "instant:%"), lt(meetingLinks.createdAt, limit))).limit(20);
@@ -130,6 +130,6 @@ export async function expireInstantRooms(env: CloudflareEnv, userId: string, now
 }
 
 /** Marks that an event's invitations wait for its room (or no longer do). */
-export async function holdMeetingInvites(env: CloudflareEnv, userId: string, requestId: string, held: boolean): Promise<void> {
+export async function holdMeetingInvites(env: AppEnv, userId: string, requestId: string, held: boolean): Promise<void> {
 	await getDb(env).update(meetingLinks).set({ invitesHeld: held, updatedAt: new Date() }).where(and(eq(meetingLinks.userId, userId), eq(meetingLinks.requestId, requestId)));
 }

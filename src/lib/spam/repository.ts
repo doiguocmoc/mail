@@ -3,7 +3,7 @@ import { getDb } from "@/db";
 import { spamReputation } from "@/db/schema";
 import type { ReputationKey } from "./types";
 
-export async function recordReputationObservation(env: CloudflareEnv, mailboxId: string, keys: ReputationKey[]): Promise<void> {
+export async function recordReputationObservation(env: AppEnv, mailboxId: string, keys: ReputationKey[]): Promise<void> {
 	if (keys.length === 0) return;
 	const db = getDb(env);
 	const now = new Date();

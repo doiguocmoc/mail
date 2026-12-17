@@ -29,8 +29,7 @@ if (!origin.startsWith("https://") && !origin.startsWith("http://localhost")) {
 	process.exit(1);
 }
 
-// The default deployment has no DATABASE_URL. Rather than pretending this
-// script can reach D1, print the exact statement for `wrangler d1 execute`.
+// Without DATABASE_URL, print SQL statements to run directly against the local SQLite database.
 if (!process.env.DATABASE_URL?.trim()) {
 	const token = newId("peg");
 	const tokenHash = await hashSessionToken(token);
@@ -39,9 +38,9 @@ if (!process.env.DATABASE_URL?.trim()) {
 	const target = `(SELECT id FROM users WHERE email = '${emailSql}' AND is_primary_admin = 1)`;
 	const revoke = `UPDATE passkey_enrollment_grants SET used_at = strftime('%s','now') WHERE used_at IS NULL AND user_id IN ${target};`;
 	const insert = `INSERT INTO passkey_enrollment_grants (id, user_id, token_hash, kind, created_by_user_id, expires_at, used_at, created_at) SELECT '${id}', id, '${tokenHash}', 'admin', NULL, strftime('%s','now') + 1800, NULL, strftime('%s','now') FROM users WHERE email = '${emailSql}' AND is_primary_admin = 1;`;
-	console.log("No DATABASE_URL: run these two statements against the D1 database, in order, then send the link below.");
-	console.log(`npx wrangler d1 execute DB --remote --command "${revoke}"`);
-	console.log(`npx wrangler d1 execute DB --remote --command "${insert}"`);
+	console.log("No DATABASE_URL: run these two statements against your SQLite database (e.g. /data/lbkmail.sqlite), in order, then send the link below.");
+	console.log(`sqlite3 /data/lbkmail.sqlite "${revoke}"`);
+	console.log(`sqlite3 /data/lbkmail.sqlite "${insert}"`);
 	console.log("The insert affects 0 rows if the address is not the primary administrator.");
 	console.log(`Recovery link (valid 30 minutes, single use): ${origin}/setup/passkey?token=${encodeURIComponent(token)}`);
 	process.exit(0);
@@ -63,7 +62,7 @@ try {
 		console.error("That account is disabled or deleted.");
 		process.exitCode = 1;
 	} else {
-		const token = await createEnrollmentGrant({ DB: d1 } as CloudflareEnv, { userId: user.id, kind: "admin" });
+		const token = await createEnrollmentGrant({ DB: d1 } as AppEnv, { userId: user.id, kind: "admin" });
 		console.log(`Recovery link for ${user.email} (valid 30 minutes, single use):`);
 		console.log(`${origin}/setup/passkey?token=${encodeURIComponent(token)}`);
 		console.log("Send it through a trusted channel. It can enrol a passkey but cannot read mail.");

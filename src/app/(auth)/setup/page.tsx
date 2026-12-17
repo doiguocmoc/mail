@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { AuthGuard } from "@/components/auth/auth-guard";
 import { SESSION_COOKIE, getUserFromSession } from "@/lib/auth/session";
 import { hasAdminAccount } from "@/lib/auth/setup";
-import { getEnv } from "@/lib/cloudflare";
+import { getEnv } from "@/lib/env";
 import { getLandingPath } from "@/lib/apps/landing";
 import { getPrimaryDomain } from "@/lib/user";
 import { OnboardingClient } from "@/app/(auth)/onboarding/onboarding-client";

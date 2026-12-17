@@ -48,7 +48,7 @@ function parseJson<T>(value: string, fallback: T): T {
 	}
 }
 
-async function enqueue(env: CloudflareEnv, message: ImportJobMessage, delaySeconds?: number): Promise<void> {
+async function enqueue(env: AppEnv, message: ImportJobMessage, delaySeconds?: number): Promise<void> {
 	await env.OUTBOUND_QUEUE.send(message, delaySeconds ? { delaySeconds } : undefined);
 }
 
@@ -79,7 +79,7 @@ export function toImportJobSummary(row: JobRow): ImportJobSummary {
 	};
 }
 
-export async function listImportJobs(env: CloudflareEnv, userId: string, limit = 20): Promise<ImportJobSummary[]> {
+export async function listImportJobs(env: AppEnv, userId: string, limit = 20): Promise<ImportJobSummary[]> {
 	const rows = await getDb(env)
 		.select()
 		.from(importJobs)
@@ -90,7 +90,7 @@ export async function listImportJobs(env: CloudflareEnv, userId: string, limit =
 }
 
 export async function createFileImportJob(
-	env: CloudflareEnv,
+	env: AppEnv,
 	input: { userId: string; mailboxId: string; label: string; destination: string; messages: ImportMessageInput[] },
 ): Promise<ImportJobSummary> {
 	const db = getDb(env);
@@ -122,7 +122,7 @@ export async function createFileImportJob(
 }
 
 export async function createImapImportJob(
-	env: CloudflareEnv,
+	env: AppEnv,
 	input: {
 		userId: string;
 		mailboxId: string;
@@ -154,14 +154,14 @@ export async function createImapImportJob(
 	}
 }
 
-async function cleanupJob(env: CloudflareEnv, row: JobRow): Promise<void> {
+async function cleanupJob(env: AppEnv, row: JobRow): Promise<void> {
 	if (row.kind !== "file") return;
 	const spec = parseJson<FileImportSpec>(row.spec, { destination: "", batches: 0 });
 	await deleteStagedImport(env, row.id, spec.batches);
 }
 
 /** Cancels a running job, or removes the record of a finished one. Returns false when it is not the user's. */
-export async function cancelOrDismissImportJob(env: CloudflareEnv, userId: string, jobId: string): Promise<boolean> {
+export async function cancelOrDismissImportJob(env: AppEnv, userId: string, jobId: string): Promise<boolean> {
 	const db = getDb(env);
 	const [row] = await db
 		.select()
@@ -189,7 +189,7 @@ const ACCESS_LOST = "You no longer have access to this mailbox";
  * Access was proven when the job was created, but jobs run for a long time. Re-check on resume and on every
  * chunk that the owner is still enabled and still manages the destination mailbox.
  */
-async function ownerMayImport(env: CloudflareEnv, job: Pick<JobRow, "userId" | "mailboxId">): Promise<boolean> {
+async function ownerMayImport(env: AppEnv, job: Pick<JobRow, "userId" | "mailboxId">): Promise<boolean> {
 	const db = getDb(env);
 	const [owner] = await db
 		.select({ id: users.id, role: users.role, disabled: users.disabled, deletedAt: users.deletedAt })
@@ -209,7 +209,7 @@ export type ResumeImportResult =
  * it again; file jobs continue from their staged batches when those still exist.
  */
 export async function resumeImportJob(
-	env: CloudflareEnv,
+	env: AppEnv,
 	userId: string,
 	jobId: string,
 	password?: string,
@@ -248,7 +248,7 @@ export async function resumeImportJob(
 }
 
 /** Runs one chunk of a job and queues the next. Never throws for import failures; they land on the job. */
-export async function processImportJob(env: CloudflareEnv, delivered: ImportJobMessage): Promise<void> {
+export async function processImportJob(env: AppEnv, delivered: ImportJobMessage): Promise<void> {
 	const { attempt, ...message } = delivered;
 	const db = getDb(env);
 	const [job] = await db.select().from(importJobs).where(eq(importJobs.id, message.jobId)).limit(1);
@@ -315,7 +315,7 @@ export async function processImportJob(env: CloudflareEnv, delivered: ImportJobM
 
 /** Records the failure, halves the chunk size and queues the same chunk again. False when the job should fail instead. */
 async function retryImapChunkSmaller(
-	env: CloudflareEnv,
+	env: AppEnv,
 	job: JobRow,
 	message: ImportJobMessage,
 	reason: string,
@@ -346,7 +346,7 @@ function imapBaseChunkSize(spec: ImapImportSpec, cursor: ImapImportCursor): numb
 	return Math.min(IMAP_CHUNK_SIZE, spec.importAll ? spec.limit : spec.limit - cursor.done);
 }
 
-async function getImportUserId(env: CloudflareEnv, job: JobRow, destinationValue: string): Promise<string> {
+async function getImportUserId(env: AppEnv, job: JobRow, destinationValue: string): Promise<string> {
 	const [mailbox] = await getDb(env)
 		.select({ userId: mailboxes.userId })
 		.from(mailboxes)
@@ -356,7 +356,7 @@ async function getImportUserId(env: CloudflareEnv, job: JobRow, destinationValue
 	return getImportMessageUserId(parseImportDestination(destinationValue), job.userId, mailbox.userId);
 }
 
-async function runFileChunk(env: CloudflareEnv, job: JobRow): Promise<Chunk> {
+async function runFileChunk(env: AppEnv, job: JobRow): Promise<Chunk> {
 	const spec = parseJson<FileImportSpec>(job.spec, { destination: "", batches: 0 });
 	const cursor = parseJson<FileImportCursor>(job.cursor, { batch: 0 });
 	const key = importBatchKey(job.id, cursor.batch);
@@ -374,7 +374,7 @@ async function runFileChunk(env: CloudflareEnv, job: JobRow): Promise<Chunk> {
 }
 
 async function runImapChunk(
-	env: CloudflareEnv,
+	env: AppEnv,
 	job: JobRow,
 	password: string | undefined,
 	attempt?: number,
@@ -442,7 +442,7 @@ async function runImapChunk(
 }
 
 /** Fails jobs whose queue messages were lost, and drops old finished records. Safe to run on every cron tick. */
-export async function sweepImportJobs(env: CloudflareEnv, now = new Date()): Promise<void> {
+export async function sweepImportJobs(env: AppEnv, now = new Date()): Promise<void> {
 	const db = getDb(env);
 	const stale = await db
 		.select()

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { getEnv } from "@/lib/cloudflare";
+import { getEnv } from "@/lib/env";
 import { requireUser } from "@/lib/auth/cookies";
 import { canManageDomains } from "@/lib/auth/admin";
 import { hasValidSessionMutationOrigin } from "@/lib/auth/origin";
@@ -16,7 +16,7 @@ type Params = { params: Promise<{ id: string; provider: string }> };
 const noStore = { "Cache-Control": "no-store" };
 const providerSchema = z.string().refine((value) => value !== "none" && isMailProvider(value, "receiving"));
 
-const originOf = (env: CloudflareEnv, request: Request) => env.APP_URL?.trim() || new URL(request.url).origin;
+const originOf = (env: AppEnv, request: Request) => env.APP_URL?.trim() || new URL(request.url).origin;
 
 /** Setup status for a receiving provider: a checklist of what exists and what is missing. Saved until `?recheck=true`. */
 export async function GET(request: Request, { params }: Params) {

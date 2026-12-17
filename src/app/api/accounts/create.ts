@@ -5,8 +5,6 @@ import { getDb } from "@/db";
 import { domains, mailboxAliases, mailboxes, users } from "@/db/schema";
 import { hashPassword } from "@/lib/auth/password";
 import { ensureBookingUsername } from "@/lib/booking/username";
-import { rollbackEmailRoutingRuleChanges } from "@/lib/cloudflare-api";
-import type { CfEmailRoutingRuleChange } from "@/lib/cloudflare-api.types";
 import { normalizeRecipientLocalPart } from "@/lib/email/recipient-address";
 import { newId } from "@/lib/ids";
 import { isReportAddressReserved } from "@/lib/deliverability/report-address";
@@ -22,7 +20,7 @@ type AccountAdminActor = {
 };
 
 /** Shared by dashboard and admin API/MCP account creation. */
-export async function createAccountResponse(env: CloudflareEnv, actor: AccountAdminActor, input: CreateUserAccountInput) {
+export async function createAccountResponse(env: AppEnv, actor: AccountAdminActor, input: CreateUserAccountInput) {
 	const db = getDb(env);
 	const adminUserId = actor.id;
 	const ownedDomains = await domainsForAccountAdmin(db, actor);
@@ -65,7 +63,6 @@ export async function createAccountResponse(env: CloudflareEnv, actor: AccountAd
 	const userId = newId("usr");
 	const mailboxId = newId("mbx");
 	const mailbox = { id: mailboxId, userId, domainId: primaryDomain.id, localPart: username, displayName: username, useAllDomains: input.useAllDomains };
-	const changes: CfEmailRoutingRuleChange[] = [];
 	let inserted = false;
 	try {
 		const accountInsert = db.insert(users).values({
@@ -84,7 +81,7 @@ export async function createAccountResponse(env: CloudflareEnv, actor: AccountAd
 		const [accounts] = await db.batch([accountInsert, mailboxInsert, ...aliasInserts]);
 		inserted = true;
 		await ensureBookingUsername(env, userId, email);
-		await ensureMailboxDomainRouting(env, db, mailbox, changes);
+		await ensureMailboxDomainRouting(env, db, mailbox);
 		// An admin account created on a domain manages that domain: grant the permissions and assign it when free.
 		if (input.role === "admin") {
 			await db.update(users).set({ canManageDomains: true, canManageUsers: true }).where(eq(users.id, userId));
@@ -93,11 +90,10 @@ export async function createAccountResponse(env: CloudflareEnv, actor: AccountAd
 		return NextResponse.json({ account: accountListItemFromUser(accounts[0]) }, { status: 201 });
 	} catch (error) {
 		const cleanup = await Promise.allSettled([
-			rollbackEmailRoutingRuleChanges(env, changes),
 			...(inserted ? [db.delete(users).where(eq(users.id, userId))] : []),
 		]);
 		if (cleanup.some((result) => result.status === "rejected")) {
-			return NextResponse.json({ error: "Account creation failed and cleanup could not finish. Check the account and Cloudflare routing before retrying." }, { status: 502 });
+			return NextResponse.json({ error: "Account creation failed and cleanup could not finish. Check the account before retrying." }, { status: 502 });
 		}
 		if (isUniqueConstraintError(error)) {
 			return NextResponse.json({ error: "An email address is already assigned" }, { status: 409 });

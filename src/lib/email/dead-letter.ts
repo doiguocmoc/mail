@@ -9,7 +9,7 @@ export const DEAD_INBOUND_PREFIX = "dead/";
  * (R2 allows 2 KB in total), enough to re-inject it by hand. Returns the new key, or null when the raw object
  * is already gone.
  */
-export async function deadLetterInboundMail(env: Pick<CloudflareEnv, "BUCKET">, payload: InboundQueueMessage, error: unknown): Promise<string | null> {
+export async function deadLetterInboundMail(env: Pick<AppEnv, "BUCKET">, payload: InboundQueueMessage, error: unknown): Promise<string | null> {
 	const raw = await env.BUCKET.get(payload.rawR2Key);
 	if (!raw) return null;
 	const key = `${DEAD_INBOUND_PREFIX}${payload.rawR2Key.replace(/^inbound\//, "")}`;

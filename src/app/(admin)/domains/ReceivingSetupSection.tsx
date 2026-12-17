@@ -10,7 +10,6 @@ import ReceivingProviderConfig from "./ReceivingProviderConfig";
 import EnvProviderStatus from "./EnvProviderStatus";
 import ConnectorProviderPanel from "./ConnectorProviderPanel";
 import { pluginProviders, useMailProviders } from "./use-mail-providers";
-import { canReceiveByDefault, defaultReceivingCopy } from "./platform-utils";
 import type { Domain, DomainPlatform, ReceivingProvider } from "./types";
 
 type Option = Exclude<ReceivingProvider, "none">;
@@ -18,7 +17,6 @@ type Present = Record<Option, boolean | null>;
 
 const OPTIONS: { id: Option; titleKey: TranslationKey; descriptionKey: TranslationKey }[] = [
 	{ id: "smtp", titleKey: "domains.opt.smtpReceive", descriptionKey: "domains.opt.smtpReceiveDesc" },
-	{ id: "cloudflare", titleKey: "domains.opt.cfRouting", descriptionKey: "domains.opt.cfRoutingDesc" },
 	{ id: "resend", titleKey: "domains.providerResend", descriptionKey: "domains.opt.resendReceiveDesc" },
 	{ id: "ses", titleKey: "domains.providerSes", descriptionKey: "domains.opt.sesReceiveDesc" },
 	{ id: "imap", titleKey: "domains.providerImap", descriptionKey: "domains.opt.imapReceiveDesc" },
@@ -30,15 +28,14 @@ type Props = {
 	onChange?: (provider: ReceivingProvider) => void;
 	busy?: boolean;
 	message?: string | null;
-	/** Cloudflare routing status and setup, rendered by the parent that owns the DNS view. */
-	cloudflareConfig: ReactNode;
-	cloudflareOk: boolean;
+	defaultConfig: ReactNode;
+	defaultOk: boolean;
 };
 
-export default function ReceivingSetupSection({ domain, platform, onChange, busy, message, cloudflareConfig, cloudflareOk }: Props) {
+export default function ReceivingSetupSection({ domain, onChange, busy, message, defaultConfig, defaultOk }: Props) {
 	const { t } = useLanguage();
 	const mailProviders = useMailProviders();
-	const [present, setPresent] = useState<Present>({ smtp: null, cloudflare: null, resend: null, ses: null, imap: null });
+	const [present, setPresent] = useState<Present>({ smtp: null, resend: null, ses: null, imap: null });
 	const [ready, setReady] = useState<Record<string, boolean | null>>({ resend: null, ses: null, imap: null });
 	const extras = pluginProviders(mailProviders, "receiving");
 	const [reload, setReload] = useState(0);
@@ -48,8 +45,8 @@ export default function ReceivingSetupSection({ domain, platform, onChange, busy
 	useEffect(() => {
 		let active = true;
 		requestJson<Present>(`/api/domains/${domain.id}/receiving`, "GET")
-			.then((data) => { if (active) setPresent({ ...data, smtp: data.smtp ?? null, cloudflare: data.cloudflare ?? null, resend: data.resend ?? null, ses: data.ses ?? null, imap: data.imap ?? null }); })
-			.catch(() => { if (active) setPresent({ smtp: null, cloudflare: null, resend: null, ses: null, imap: null }); });
+			.then((data) => { if (active) setPresent({ ...data, smtp: data.smtp ?? null, resend: data.resend ?? null, ses: data.ses ?? null, imap: data.imap ?? null }); })
+			.catch(() => { if (active) setPresent({ smtp: null, resend: null, ses: null, imap: null }); });
 		return () => { active = false; };
 	}, [domain.id, domain.receivingProvider, reload]);
 
@@ -68,20 +65,13 @@ export default function ReceivingSetupSection({ domain, platform, onChange, busy
 	const extra = extras.find((provider) => provider.id === domain.receivingProvider);
 	const selected: Option | undefined = OPTIONS.find((option) => option.id === domain.receivingProvider)?.id ?? extra?.id;
 	const availableBuiltin = new Set(mailProviders.map((provider) => provider.id));
-	// Offer the built-in SMTP listener on the Node runtime, Email Routing on Workers, and only providers in this build.
-	const choices = OPTIONS
-		.filter((option) => {
-			if (option.id === "smtp") return platform.runtime === "node" || selected === "smtp";
-			if (option.id === "cloudflare") return selected === "cloudflare" || (platform.runtime !== "node" && canReceiveByDefault(platform));
-			return availableBuiltin.has(option.id) || selected === option.id;
-		})
-		.map((option) => (option.id === "cloudflare" ? { ...option, ...defaultReceivingCopy(platform) } : option));
+	const choices = OPTIONS.filter((option) => option.id === "smtp" || availableBuiltin.has(option.id) || selected === option.id);
 
 	return (
 		<ProviderSection<Option>
 			title={t("domains.receivingEmail")}
 			hint={selected ? t("domains.setupReceivingDescription") : t("domains.noReceiving")}
-			ok={!selected ? null : selected === "cloudflare" || selected === "smtp" ? cloudflareOk : ready[selected]}
+			ok={!selected ? null : selected === "smtp" ? defaultOk : ready[selected]}
 			value={domain.receivingProvider}
 			options={[
 				...choices.map((option) => ({ id: option.id, title: t(option.titleKey), description: t(option.descriptionKey) })),
@@ -102,7 +92,7 @@ export default function ReceivingSetupSection({ domain, platform, onChange, busy
 				onClick: () => void cleanUp(option.id, option.title),
 			}))}
 		>
-			{selected === "cloudflare" || selected === "smtp" ? cloudflareConfig
+			{selected === "smtp" ? defaultConfig
 				: selected === "imap" ? <EnvProviderStatus key="imap" url={`/api/domains/${domain.id}/imap-check`} hint={t("domains.imapHint")} onStatus={(value) => setReady((current) => current.imap === value ? current : { ...current, imap: value })} />
 				: extra ? <ConnectorProviderPanel key={`${domain.id}:${extra.id}`} domainId={domain.id} provider={extra.id} direction="receiving" hint={extra.description ?? extra.name} onStatus={(value) => setReady((current) => current[extra.id] === value ? current : { ...current, [extra.id]: value })} />
 				: selected === "resend" || selected === "ses" ? <ReceivingProviderConfig key={selected} domainId={domain.id} provider={selected} onReady={(value) => setReady((current) => current[selected] === value ? current : { ...current, [selected]: value })} />

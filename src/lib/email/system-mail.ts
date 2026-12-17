@@ -18,7 +18,7 @@ import { mailConnectors } from "@/plugins/generated-mail";
  * domain that can send; if no domain has sending enabled there is nothing to
  * send from, and the caller decides what to tell the user.
  */
-export async function sendSystemEmail(env: CloudflareEnv, input: SystemMailInput): Promise<boolean> {
+export async function sendSystemEmail(env: AppEnv, input: SystemMailInput): Promise<boolean> {
 	const sender = await pickSystemSender(env, input.hostname);
 	if (!sender) return false;
 
@@ -43,10 +43,10 @@ type DomainSendingState = { provider: string; cloudflareSending: boolean; zoneId
  * Cloudflare sending only works once the zone's sending subdomain is enabled (a server mailer needs none);
  * Resend is verified per domain in Resend itself.
  */
-export function canDomainSend(env: CloudflareEnv, domain: DomainSendingState): boolean {
+export function canDomainSend(env: AppEnv, domain: DomainSendingState): boolean {
 	if (domain.provider === "none") return false;
 	const mailer = getPlatformMailer(env);
-	return domain.provider !== "cloudflare" || domain.cloudflareSending || mailer === "smtp" || (mailer === "api" && domain.zoneId === "manual");
+	return domain.provider !== "smtp" || mailer === "smtp" || !!env.SMTP_HOST?.trim();
 }
 
 /** Providers in this build that registered a system mail sender. */
@@ -55,7 +55,7 @@ export function registeredSystemSenders(): { provider: string; variable: string 
 }
 
 /** The configured sender (SYSTEM_EMAIL_FROM and the per-provider variables), when a domain can send from it. */
-export async function pickConfiguredSystemSender(env: CloudflareEnv, hostname?: string): Promise<{ address: string; name: string } | null> {
+export async function pickConfiguredSystemSender(env: AppEnv, hostname?: string): Promise<{ address: string; name: string } | null> {
 	const candidates = systemSenderCandidates(env as unknown as Record<string, string | undefined>, registeredSystemSenders());
 	if (!candidates.length) return null;
 	const rows = await getDb(env)
@@ -68,7 +68,7 @@ export async function pickConfiguredSystemSender(env: CloudflareEnv, hostname?: 
 }
 
 export async function pickSystemSender(
-	env: CloudflareEnv,
+	env: AppEnv,
 	hostname?: string,
 ): Promise<{ address: string; name: string } | null> {
 	// A configured sender wins; without one (or when its domain cannot send) today's guess keeps reset mail working.

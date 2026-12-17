@@ -1,23 +1,21 @@
-import { hasCloudflareCredentials, isNodeRuntime, isVercelRuntime } from "@/lib/runtime";
 import type { DomainPlatform, PlatformMailer } from "@/lib/domains/platform-types";
 
-/** What carries the "cloudflare" sending choice: the Workers binding, or off Workers whatever the server mailer uses. */
-export function getPlatformMailer(env: CloudflareEnv): PlatformMailer {
-	if (!isNodeRuntime(env) && !isVercelRuntime(env)) return "binding";
-	const kind = (env.EMAIL as unknown as { kind?: "smtp" | "cloudflare" | "none" } | undefined)?.kind;
-	return kind === "smtp" ? "smtp" : kind === "cloudflare" ? "api" : "none";
+/** Returns the outbound mailer mode configured for this installation. */
+export function getPlatformMailer(env: AppEnv): PlatformMailer {
+	const kind = (env.EMAIL as unknown as { kind?: "smtp" | "none" } | undefined)?.kind;
+	return kind === "smtp" ? "smtp" : "none";
 }
 
-/** Whether the "cloudflare" receiving choice can receive here: Vercel has no mail listener, only the relay Worker. */
-export function canPlatformReceiveByDefault(env: CloudflareEnv): boolean {
-	return !isVercelRuntime(env) || !!(env as { INBOUND_WEBHOOK_SECRET?: string }).INBOUND_WEBHOOK_SECRET?.trim();
+/** Self-hosted Node receives mail via its built-in SMTP listener. */
+export function canPlatformReceiveByDefault(_env: AppEnv): boolean {
+	return true;
 }
 
 /** What the Domains and setup pages need to know to offer only what this installation can do. */
-export function getDomainPlatform(env: CloudflareEnv): DomainPlatform {
+export function getDomainPlatform(env: AppEnv): DomainPlatform {
 	return {
-		runtime: isNodeRuntime(env) ? "node" : isVercelRuntime(env) ? "vercel" : "cloudflare",
-		managesDns: hasCloudflareCredentials(env),
+		runtime: "node",
+		managesDns: false,
 		mailer: getPlatformMailer(env),
 		relay: !!(env as { INBOUND_WEBHOOK_SECRET?: string }).INBOUND_WEBHOOK_SECRET?.trim(),
 	};

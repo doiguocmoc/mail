@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import { getEnv } from "@/lib/cloudflare";
+import { getEnv } from "@/lib/env";
 import { LOCALE_COOKIE, createTranslator, loadMessages, resolveLocale } from "./utils";
 import type { Locale, Messages } from "./types";
 

@@ -13,7 +13,7 @@ import { isRelayHandle, relayBaseUrl, sendViaRelay } from "./relay";
  */
 type ApnsConfig = { keyId: string; teamId: string; privateKey: string };
 
-function apnsConfig(env: CloudflareEnv): ApnsConfig | null {
+function apnsConfig(env: AppEnv): ApnsConfig | null {
 	const keyId = env.APNS_KEY_ID?.trim();
 	const teamId = env.APNS_TEAM_ID?.trim();
 	const privateKey = env.APNS_PRIVATE_KEY?.trim();
@@ -21,12 +21,12 @@ function apnsConfig(env: CloudflareEnv): ApnsConfig | null {
 }
 
 /** Whether this server can deliver a push at all: with its own APNs key or through a relay. */
-export function isNativePushConfigured(env: CloudflareEnv): boolean {
+export function isNativePushConfigured(env: AppEnv): boolean {
 	return apnsConfig(env) !== null || relayBaseUrl(env) !== null;
 }
 
 /** Whether a registration with this token can be delivered: a relay handle needs the relay, an APNs token needs a key. */
-export function canDeliverTo(env: CloudflareEnv, token: string): boolean {
+export function canDeliverTo(env: AppEnv, token: string): boolean {
 	return isRelayHandle(token) ? relayBaseUrl(env) !== null : apnsConfig(env) !== null;
 }
 
@@ -54,7 +54,7 @@ export type PushRegistration = {
 };
 
 /** Registers a device token for the user (and key) that authenticated; other accounts on the same device keep theirs. */
-export async function registerPushDevice(env: CloudflareEnv, userId: string, apiKeyId: string, registration: PushRegistration): Promise<void> {
+export async function registerPushDevice(env: AppEnv, userId: string, apiKeyId: string, registration: PushRegistration): Promise<void> {
 	const now = new Date();
 	// One registration per device key: a token (or relay handle) replaces the one it superseded.
 	await getDb(env).delete(pushDevices).where(and(eq(pushDevices.apiKeyId, apiKeyId), ne(pushDevices.token, registration.token)));
@@ -67,7 +67,7 @@ export async function registerPushDevice(env: CloudflareEnv, userId: string, api
 		});
 }
 
-export async function unregisterPushDevice(env: CloudflareEnv, apiKeyId: string): Promise<void> {
+export async function unregisterPushDevice(env: AppEnv, apiKeyId: string): Promise<void> {
 	await getDb(env).delete(pushDevices).where(eq(pushDevices.apiKeyId, apiKeyId));
 }
 
@@ -88,7 +88,7 @@ export async function buildApnsPayload(device: { publicKey: string | null; previ
 }
 
 /** Sends a new-message push to every registered device of `userIds`. Expired tokens are dropped. */
-export async function sendNativePush(env: CloudflareEnv, userIds: string[], message: NewMessageNotification): Promise<void> {
+export async function sendNativePush(env: AppEnv, userIds: string[], message: NewMessageNotification): Promise<void> {
 	if (userIds.length === 0) return;
 	const db = getDb(env);
 	const registered = await db

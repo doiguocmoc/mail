@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { AuthGuard } from "@/components/auth/auth-guard";
 import { hasAdminAccount } from "@/lib/auth/setup";
 import { getUserFromSession, SESSION_COOKIE } from "@/lib/auth/session";
-import { getEnv } from "@/lib/cloudflare";
+import { getEnv } from "@/lib/env";
 import { authPageMetadata } from "../auth-metadata";
 import { LoginClient } from "./login-client";
 

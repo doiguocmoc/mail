@@ -354,7 +354,7 @@ export const seedMessages: SeedMessageDefinition[] = [
 	},
 ];
 
-export async function ensureDemoUser(env: CloudflareEnv) {
+export async function ensureDemoUser(env: AppEnv) {
 	const db = getDb(env);
 	const [existing] = await db
 		.select()
@@ -395,7 +395,7 @@ export async function ensureDemoUser(env: CloudflareEnv) {
 	return created!;
 }
 
-export async function ensureDemoDomain(env: CloudflareEnv, userId: string) {
+export async function ensureDemoDomain(env: AppEnv, userId: string) {
 	const db = getDb(env);
 	const [existing] = await db
 		.select()
@@ -422,7 +422,7 @@ export async function ensureDemoDomain(env: CloudflareEnv, userId: string) {
 }
 
 export async function ensureDemoMailboxes(
-	env: CloudflareEnv,
+	env: AppEnv,
 	userId: string,
 	domainId: string,
 ): Promise<SeedMailboxMap> {
@@ -463,7 +463,7 @@ export async function ensureDemoMailboxes(
 }
 
 export async function insertDemoMessages(
-	env: CloudflareEnv,
+	env: AppEnv,
 	userId: string,
 	mailboxMap: SeedMailboxMap,
 ): Promise<number> {

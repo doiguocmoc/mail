@@ -1,4 +1,4 @@
-import { getEnv } from "@/lib/cloudflare";
+import { getEnv } from "@/lib/env";
 import { connectorRoute } from "@/lib/mail-connectors/registry";
 
 export const dynamic = "force-dynamic";

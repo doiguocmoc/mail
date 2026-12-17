@@ -9,6 +9,9 @@ export const REBRAND_PROTECT = [
 ];
 
 const REBRAND_PAIRS = [
+	["@mailflare/plugin-sdk/host/lib/cloudflare", "@lbkmail/plugin-sdk/host/lib/env"],
+	["@lbkmail/plugin-sdk/host/lib/env", "@lbkmail/plugin-sdk/host/lib/env"],
+	["AppEnv", "AppEnv"],
 	["X-Mailflare-", "X-LBKMAIL-"],
 	["MailflareClient", "LbkmailClient"],
 	["registerMailflareServiceWorker", "registerLbkmailServiceWorker"],

@@ -12,7 +12,7 @@ function getBearerToken(request?: Request): string | undefined {
 	return token || undefined;
 }
 
-export async function getCurrentUser(env: CloudflareEnv, request?: Request) {
+export async function getCurrentUser(env: AppEnv, request?: Request) {
 	const bearerToken = getBearerToken(request);
 	if (bearerToken) {
 		const user = await getUserFromSession(env, bearerToken);
@@ -30,7 +30,7 @@ export async function getCurrentUser(env: CloudflareEnv, request?: Request) {
 	return user?.disabled || user?.deletedAt ? null : user;
 }
 
-export async function requireUser(env: CloudflareEnv, request?: Request) {
+export async function requireUser(env: AppEnv, request?: Request) {
 	const user = await getCurrentUser(env, request);
 	if (!user) throw new UnauthorizedError();
 	return user;

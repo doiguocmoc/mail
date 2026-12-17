@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getDb } from "@/db";
 import { requireUser } from "@/lib/auth/cookies";
-import { getEnv } from "@/lib/cloudflare";
+import { getEnv } from "@/lib/env";
 import { exportMailboxToMbox } from "@/lib/export/mbox";
 import { getMailboxAccessLevel } from "@/lib/mailboxes/access";
 

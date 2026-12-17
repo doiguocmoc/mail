@@ -208,7 +208,16 @@ export class FileBucket {
 			uploadId,
 			uploadPart: async (partNumber: number, value: ReadableStream | ArrayBuffer | ArrayBufferView | string | Blob) => {
 				if (!Number.isInteger(partNumber) || partNumber < 1) throw new Error("Invalid part number");
-				const source = value instanceof ReadableStream ? Readable.fromWeb(value as never) : Readable.from(Buffer.from(value instanceof Blob ? await value.arrayBuffer() : typeof value === "string" ? value : value instanceof ArrayBuffer ? value : (value as ArrayBufferView).buffer));
+				const buf = value instanceof Blob
+					? Buffer.from(await value.arrayBuffer())
+					: typeof value === "string"
+						? Buffer.from(value)
+						: value instanceof ArrayBuffer
+							? Buffer.from(new Uint8Array(value))
+							: ArrayBuffer.isView(value)
+								? Buffer.from(value.buffer, value.byteOffset, value.byteLength)
+								: null;
+				const source = value instanceof ReadableStream ? Readable.fromWeb(value as never) : Readable.from(buf!);
 				await pipeline(source, createWriteStream(partPath(partNumber)));
 				const { size } = await stat(partPath(partNumber));
 				return { partNumber, etag: `${partNumber}-${size.toString(16)}` };

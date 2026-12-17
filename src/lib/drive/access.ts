@@ -102,7 +102,7 @@ export async function collectDriveDescendants(db: Db, rootIds: string[]): Promis
 }
 
 /** Permanently removes items, their descendants and the stored objects. */
-export async function deleteDriveItems(env: CloudflareEnv, roots: DriveRow[]): Promise<void> {
+export async function deleteDriveItems(env: AppEnv, roots: DriveRow[]): Promise<void> {
 	const db = getDb(env);
 	const descendants = await collectDriveDescendants(db, roots.filter((row) => row.kind === "folder").map((row) => row.id));
 	const all = [...roots, ...descendants];

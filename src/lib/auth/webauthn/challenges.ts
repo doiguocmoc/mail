@@ -84,7 +84,7 @@ export function clearCeremonyCookie(headers: Headers): void {
  * a bearer value; it is hashed at rest and paired with a browser binding.
  */
 export async function createWebAuthnChallenge(
-	env: CloudflareEnv,
+	env: AppEnv,
 	input: {
 		challenge: string;
 		purpose: WebAuthnPurpose;
@@ -114,7 +114,7 @@ export async function createWebAuthnChallenge(
  * token from producing a second session, even under concurrent requests.
  */
 export async function consumeWebAuthnChallenge(
-	env: CloudflareEnv,
+	env: AppEnv,
 	input: { ceremonyToken: string; purpose: WebAuthnPurpose; bindings: string[] },
 ): Promise<WebAuthnChallenge | null> {
 	if (input.bindings.length === 0) return null;

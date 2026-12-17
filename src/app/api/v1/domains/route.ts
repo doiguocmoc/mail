@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { unknownProviderMessage } from "@/lib/mail-connectors/providers";
-import { getEnv } from "@/lib/cloudflare";
+import { getEnv } from "@/lib/env";
 import { authenticateAdminApiKey } from "@/lib/api/admin-auth";
 import { addDomainSchema } from "@/lib/validators";
 import { addDomainForUser } from "@/lib/domains/service";

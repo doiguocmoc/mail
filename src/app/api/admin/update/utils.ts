@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { assertPrimaryAdmin } from "@/lib/auth/admin";
 import { requireUser } from "@/lib/auth/cookies";
-import { getEnv } from "@/lib/cloudflare";
+import { getEnv } from "@/lib/env";
 import { isNodeRuntime } from "@/lib/runtime";
 import type {
   GitHubReleaseResponse,
@@ -43,7 +43,7 @@ export async function authorizeAdminRequest(request: Request) {
   return { env };
 }
 
-function getDispatchConfig(env: CloudflareEnv): UpdateDispatchConfig {
+function getDispatchConfig(env: AppEnv): UpdateDispatchConfig {
   const token = env.GITHUB_UPDATE_TOKEN?.trim();
   const repository = env.GITHUB_UPDATE_REPO?.trim();
   const ref = env.GITHUB_UPDATE_REF?.trim();
@@ -61,7 +61,7 @@ function getDispatchConfig(env: CloudflareEnv): UpdateDispatchConfig {
   return { token, repository, ref: ref || undefined };
 }
 
-function getUpdateConfiguration(env: CloudflareEnv): UpdateConfigurationItem[] {
+function getUpdateConfiguration(env: AppEnv): UpdateConfigurationItem[] {
   return [
     {
       name: "GITHUB_UPDATE_TOKEN",
@@ -164,7 +164,7 @@ async function getLatestReleaseTag(): Promise<string | null> {
   return data.tag_name;
 }
 
-async function getCommitStatus(env: CloudflareEnv) {
+async function getCommitStatus(env: AppEnv) {
   const config = getDispatchConfig(env);
   const ref = await getDispatchRef(config);
   const owner = config.repository.split("/")[0];
@@ -184,7 +184,7 @@ async function getCommitStatus(env: CloudflareEnv) {
 }
 
 export async function getUpdateStatus(
-  env: CloudflareEnv,
+  env: AppEnv,
   channel: UpdateChannel = "release",
 ): Promise<UpdateStatus> {
   const currentVersion = packageMetadata.version;

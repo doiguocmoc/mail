@@ -477,18 +477,10 @@ export function buildDatabaseDriver(env, resolve) {
 }
 
 /**
- * The storage connector the build cannot do without: `storage-r2` for a Worker build, unless another storage is
- * named at build time (secrets are usually only set at runtime, so LBKMAIL_STORAGE says so; `r2` itself needs it). The self-hosted
- * and Vercel builds bring their own bucket and need no connector.
+ * Self-hosted Node builds bring their own local file storage and need no storage connector plugin.
  */
-export function storageRequired(env) {
-	if (env.LBKMAIL_RUNTIME === "node" || env.LBKMAIL_RUNTIME === "vercel" || env.VERCEL) return null;
-	const named = env.LBKMAIL_STORAGE?.trim().toLowerCase();
-	// A named storage is the only one used. R2 needs its connector; every other name is served by something else
-	// (B2, S3, or a storage plugin in the build, which fails at start-up when it is missing).
-	if (named) return named === "r2" ? "storage-r2" : null;
-	if (env.B2_BUCKET || env.S3_BUCKET) return null;
-	return "storage-r2";
+export function storageRequired(_env) {
+	return null;
 }
 
 /** Every plugin the list names with a version must be present at exactly that version (shipped, or put there by the fetch step). */

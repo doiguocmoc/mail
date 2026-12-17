@@ -6,7 +6,7 @@ import { isMissingTableError } from "@/lib/database-errors";
 const ROW_ID = "default";
 
 /** The domain chosen as primary, or null when none was chosen (or the migration is not applied yet). */
-export async function getStoredPrimaryDomainId(env: CloudflareEnv): Promise<string | null> {
+export async function getStoredPrimaryDomainId(env: AppEnv): Promise<string | null> {
 	try {
 		const [row] = await getDb(env).select({ domainId: primaryDomain.domainId }).from(primaryDomain).where(eq(primaryDomain.id, ROW_ID)).limit(1);
 		return row?.domainId ?? null;
@@ -16,7 +16,7 @@ export async function getStoredPrimaryDomainId(env: CloudflareEnv): Promise<stri
 	}
 }
 
-export async function setPrimaryDomain(env: CloudflareEnv, domainId: string): Promise<void> {
+export async function setPrimaryDomain(env: AppEnv, domainId: string): Promise<void> {
 	const updatedAt = new Date();
 	await getDb(env)
 		.insert(primaryDomain)

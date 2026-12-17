@@ -11,7 +11,7 @@ import type { IntakeActions, IntakeInput, IntakeResult } from "@/lib/email/intak
  * resolve domain rules, act on reject and forward through the supplied
  * callbacks, then store the raw MIME and enqueue it for parsing.
  */
-export async function intakeIncomingMail(env: CloudflareEnv, input: IntakeInput, actions: IntakeActions): Promise<IntakeResult> {
+export async function intakeIncomingMail(env: AppEnv, input: IntakeInput, actions: IntakeActions): Promise<IntakeResult> {
 	if (!(await isEmailAppOn(env))) {
 		await actions.reject?.(EMAIL_APP_OFF_REASON);
 		return { action: "reject", reason: EMAIL_APP_OFF_REASON };

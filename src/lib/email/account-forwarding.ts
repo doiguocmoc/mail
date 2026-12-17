@@ -7,8 +7,8 @@ import { resolveInboundAddress } from "@/lib/email/routing";
 export const LBKMAIL_FORWARDED_HEADER = "X-LBKMAIL-Forwarded";
 
 /** Server-only secrets the loop-guard marker can be keyed with, in order of preference. */
-function markerSecret(env: CloudflareEnv): string | null {
-	return env.CF_TOKEN || env.CF_API_KEY || env.INBOUND_WEBHOOK_SECRET || null;
+function markerSecret(env: AppEnv): string | null {
+	return env.LBKMAIL_ENCRYPTION_KEY || env.INBOUND_WEBHOOK_SECRET || null;
 }
 
 async function markerMac(secret: string, message: string): Promise<string> {
@@ -29,12 +29,12 @@ function markerSubject(headers: Record<string, string>): string {
  * switch forwarding off. It is not bound to a recipient, so a forward that comes back through another mailbox
  * or an outside server is still recognised. Without any server secret it falls back to the unsigned "1".
  */
-export async function forwardedMarker(env: CloudflareEnv, headers: Record<string, string>): Promise<string> {
+export async function forwardedMarker(env: AppEnv, headers: Record<string, string>): Promise<string> {
 	const secret = markerSecret(env);
 	return secret ? `v2.${await markerMac(secret, markerSubject(headers))}` : "1";
 }
 
-export async function isForwardedMarkerValid(env: CloudflareEnv, value: string | null | undefined, headers: Record<string, string>): Promise<boolean> {
+export async function isForwardedMarkerValid(env: AppEnv, value: string | null | undefined, headers: Record<string, string>): Promise<boolean> {
 	if (!value) return false;
 	const secret = markerSecret(env);
 	if (!secret) return value === "1";
@@ -46,7 +46,7 @@ export async function isForwardedMarkerValid(env: CloudflareEnv, value: string |
 }
 
 export async function getAccountForwardingDestination(
-	env: CloudflareEnv,
+	env: AppEnv,
 	recipient: string,
 ): Promise<string | null> {
 	const db = getDb(env);

@@ -59,7 +59,7 @@ export function getGuestCallHeaders() {
 	});
 }
 
-/** `uploadSources`: where the browser may also send large uploads (Vercel only; see next.config.ts). */
+/** `uploadSources`: additional origins where the browser may send uploads. */
 export function getSecurityHeaders(uploadSources: string[] = []) {
 	return [
 		{ key: "X-Robots-Tag", value: "noindex, nofollow, noarchive, nosnippet, noimageindex" },

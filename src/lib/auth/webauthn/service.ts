@@ -39,7 +39,7 @@ function transportsOf(passkey: StoredPasskey): string[] | undefined {
 
 /** Discoverable credentials plus mandatory user verification make a passkey a complete sign-in. */
 export async function createRegistrationOptions(
-	env: CloudflareEnv,
+	env: AppEnv,
 	request: Request,
 	user: User,
 	existing: StoredPasskey[],
@@ -63,7 +63,7 @@ export async function createRegistrationOptions(
 
 /** `allowCredentials` is omitted for discoverable passwordless sign-in. */
 export async function createAuthenticationOptions(
-	env: CloudflareEnv,
+	env: AppEnv,
 	request: Request,
 	passkeys: StoredPasskey[] | null,
 	options: { discoverable?: boolean } = {},
@@ -79,7 +79,7 @@ export async function createAuthenticationOptions(
 
 /** Verifies only; the caller decides whether and when to persist the credential. */
 export async function verifyPasskeyRegistrationResponse(
-	env: CloudflareEnv,
+	env: AppEnv,
 	request: Request,
 	response: RegistrationResponseJSON,
 	expectedChallenge: string,
@@ -107,7 +107,7 @@ export async function verifyPasskeyRegistrationResponse(
 }
 
 export async function savePasskeyRegistration(
-	env: CloudflareEnv,
+	env: AppEnv,
 	userId: string,
 	verified: VerifiedPasskeyRegistration,
 	name: string,
@@ -126,7 +126,7 @@ export async function savePasskeyRegistration(
 }
 
 export async function verifyPasskeyRegistration(
-	env: CloudflareEnv,
+	env: AppEnv,
 	request: Request,
 	response: RegistrationResponseJSON,
 	expectedChallenge: string,
@@ -139,7 +139,7 @@ export async function verifyPasskeyRegistration(
 }
 
 export async function verifyPasskeyAuthentication(
-	env: CloudflareEnv,
+	env: AppEnv,
 	request: Request,
 	response: AuthenticationResponseJSON,
 	expectedChallenge: string,

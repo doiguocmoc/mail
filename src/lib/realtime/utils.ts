@@ -22,7 +22,7 @@ export function getSessionTokenFromRequest(request: Request): string | undefined
 }
 
 export async function getMailboxNotificationUserIds(
-	env: CloudflareEnv,
+	env: AppEnv,
 	mailboxId: string,
 	ownerUserId: string,
 ): Promise<string[]> {
@@ -45,7 +45,7 @@ export async function getMailboxNotificationUserIds(
 }
 
 export async function notifyUsersOfNewMessage(
-	env: CloudflareEnv,
+	env: AppEnv,
 	userIds: string[],
 	payload: NewMessageNotification | AgentDraftNotification,
 	options: { silent?: boolean } = {},
@@ -70,7 +70,7 @@ export async function notifyUsersOfNewMessage(
 }
 
 /** No popup and no push: tells open sessions their lists changed through the same revision message the heartbeat uses. */
-async function refreshUsersSilently(env: CloudflareEnv, userIds: string[]): Promise<void> {
+async function refreshUsersSilently(env: AppEnv, userIds: string[]): Promise<void> {
 	const results = await Promise.allSettled(userIds.map(async (userId) => {
 		const notification: RevisionNotification = { type: "revision", revision: await getUserMailRevision(env, userId), changed: true };
 		await env.REALTIME.getByName(userId).fetch("https://lbkmail-realtime/notify", {

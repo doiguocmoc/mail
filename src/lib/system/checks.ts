@@ -20,7 +20,7 @@ import type { CheckRow } from "./types";
 const ok = (message: string): SetupCheckResult => ({ status: "ok", message });
 
 /** The system's own entries in the setup checks register. Each is read only and time limited. */
-async function systemChecks(env: CloudflareEnv): Promise<CheckRow[]> {
+async function systemChecks(env: AppEnv): Promise<CheckRow[]> {
 	const rows: CheckRow[] = [];
 	const add = (id: string, title: string, owner: string, run: () => Promise<SetupCheckResult>) => rows.push({ id, title, owner, result: null, run });
 
@@ -63,7 +63,7 @@ async function systemChecks(env: CloudflareEnv): Promise<CheckRow[]> {
 }
 
 /** The system's entries plus every enabled plugin's. Each result is filled in by `runChecks`. */
-export async function collectChecks(env: CloudflareEnv): Promise<CheckRow[]> {
+export async function collectChecks(env: AppEnv): Promise<CheckRow[]> {
 	const states = await getPluginStates(env);
 	const rows = await systemChecks(env);
 	for (const plugin of buildPlugins()) {
@@ -81,7 +81,7 @@ export async function collectChecks(env: CloudflareEnv): Promise<CheckRow[]> {
  * Whether each mail provider in the build can be configured, from variables or saved keys. One with its own check
  * that already fails has said it.
  */
-function addConnectorChecks(env: CloudflareEnv, rows: CheckRow[], states: Awaited<ReturnType<typeof getPluginStates>>): void {
+function addConnectorChecks(env: AppEnv, rows: CheckRow[], states: Awaited<ReturnType<typeof getPluginStates>>): void {
 	for (const connector of mailConnectors) {
 		const owner = `email-${connector.provider}`;
 		if (!isEnabledIn(states, owner)) continue;

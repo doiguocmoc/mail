@@ -17,7 +17,7 @@ export async function hashSessionToken(token: string): Promise<string> {
 		.join("");
 }
 
-export async function createSession(env: CloudflareEnv, userId: string): Promise<string> {
+export async function createSession(env: AppEnv, userId: string): Promise<string> {
 	const db = getDb(env);
 	const token = generateSessionToken();
 	const tokenHash = await hashSessionToken(token);
@@ -35,13 +35,13 @@ export async function createSession(env: CloudflareEnv, userId: string): Promise
 }
 
 export async function getUserFromSession(
-	env: CloudflareEnv,
+	env: AppEnv,
 	token: string | undefined,
 ): Promise<typeof users.$inferSelect | null> {
 	if (!token) return null;
 	// Read the session and current account together on the primary so revocation and
 	// account changes are visible immediately.
-	const db = getDb({ DB: env.DB_PRIMARY ?? env.DB });
+	const db = getDb({ DB: env.DB });
 	const tokenHash = await hashSessionToken(token);
 	const [result] = await db.select({ user: users })
 		.from(sessions)
@@ -53,13 +53,13 @@ export async function getUserFromSession(
 
 /** The account and session id a realtime socket is opened with, in one read of the primary. */
 export async function getUserAndSessionId(
-	env: CloudflareEnv,
+	env: AppEnv,
 	token: string | undefined,
 ): Promise<{ user: typeof users.$inferSelect; sessionId: string } | null> {
 	if (!token) return null;
 	// Authentication always reads the primary: a read-replica session could still honor a
 	// session another device just revoked — no bookmark covers other clients' writes.
-	const db = getDb({ DB: env.DB_PRIMARY ?? env.DB });
+	const db = getDb({ DB: env.DB });
 	const tokenHash = await hashSessionToken(token);
 	const [result] = await db.select({ user: users, sessionId: sessions.id })
 		.from(sessions)
@@ -70,13 +70,13 @@ export async function getUserAndSessionId(
 }
 
 export async function getSessionFromToken(
-	env: CloudflareEnv,
+	env: AppEnv,
 	token: string | undefined,
 ): Promise<typeof sessions.$inferSelect | null> {
 	if (!token) return null;
 	// Authentication always reads the primary: a read-replica session could still honor a
 	// session another device just revoked — no bookmark covers other clients' writes.
-	const db = getDb({ DB: env.DB_PRIMARY ?? env.DB });
+	const db = getDb({ DB: env.DB });
 	const tokenHash = await hashSessionToken(token);
 	const [session] = await db
 		.select()
@@ -86,7 +86,7 @@ export async function getSessionFromToken(
 	return session ?? null;
 }
 
-export async function deleteSession(env: CloudflareEnv, token: string): Promise<void> {
+export async function deleteSession(env: AppEnv, token: string): Promise<void> {
 	const db = getDb(env);
 	const tokenHash = await hashSessionToken(token);
 	await db.delete(sessions).where(eq(sessions.tokenHash, tokenHash));
@@ -96,7 +96,7 @@ export async function deleteSession(env: CloudflareEnv, token: string): Promise<
  * Deletes every key the user holds (API, MCP, admin, device and app passwords) and cancels the sends those
  * keys were waiting to have approved. A key outlives the sign-in that made it, so a security change ends it.
  */
-export async function revokeAllUserKeys(env: CloudflareEnv, userId: string): Promise<void> {
+export async function revokeAllUserKeys(env: AppEnv, userId: string): Promise<void> {
 	const db = getDb(env);
 	await db.update(agentSendApprovals).set({ status: "cancelled" }).where(and(eq(agentSendApprovals.userId, userId), eq(agentSendApprovals.status, "pending"), isNotNull(agentSendApprovals.requestKeyId)));
 	await db.delete(apiKeys).where(eq(apiKeys.userId, userId));
@@ -106,7 +106,7 @@ export async function revokeAllUserKeys(env: CloudflareEnv, userId: string): Pro
  * Signs the user out everywhere: every session (but `keepToken`'s) and every key, so a password change or
  * reset, or switching on a second step, also disconnects apps and scripts.
  */
-export async function deleteUserSessions(env: CloudflareEnv, userId: string, keepToken?: string): Promise<void> {
+export async function deleteUserSessions(env: AppEnv, userId: string, keepToken?: string): Promise<void> {
 	const db = getDb(env);
 	await revokeAllUserKeys(env, userId);
 	if (keepToken) {

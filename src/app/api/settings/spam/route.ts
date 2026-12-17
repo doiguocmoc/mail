@@ -4,7 +4,7 @@ import { ZodError } from "zod";
 import { getDb } from "@/db";
 import { users } from "@/db/schema";
 import { requireSessionUser } from "@/lib/api/auth";
-import { getEnv } from "@/lib/cloudflare";
+import { getEnv } from "@/lib/env";
 import type { UpdateSpamSettingsInput } from "./types";
 import { parseUpdateSpamSettingsRequest } from "./utils";
 

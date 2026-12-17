@@ -12,7 +12,7 @@ after(() => rmSync(directory, { recursive: true, force: true }));
 
 // Intake asks for two forwards, like a keep-copy forward rule followed by account forwarding.
 const mocks = {
-	"@/lib/cloudflare": `export function getEnv() { return { INBOUND_WEBHOOK_SECRET: "secret" }; }`,
+	"@/lib/env": `export function getEnv() { return { INBOUND_WEBHOOK_SECRET: "secret" }; }`,
 	"@/lib/email/intake": `export async function intakeIncomingMail(env, input, actions) {
 		const marker = { "X-LBKMAIL-Forwarded": "v1.marker" };
 		await actions.forward("team@elsewhere.test", marker);

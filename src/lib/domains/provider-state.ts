@@ -12,7 +12,7 @@ const settingsOf = (domain: DomainRow) => `${domain.zoneId}:${domain.receivingPr
  * caller asks to recheck. A null answer means "could not tell" and is never saved; a failed load saves nothing.
  * Before the migration every call asks the provider.
  */
-export async function readProviderState<T>(env: CloudflareEnv, domain: DomainRow, kind: ProviderStateKind, load: () => Promise<T>, options: ProviderStateOptions = {}): Promise<T> {
+export async function readProviderState<T>(env: AppEnv, domain: DomainRow, kind: ProviderStateKind, load: () => Promise<T>, options: ProviderStateOptions = {}): Promise<T> {
 	if (!options.recheck) {
 		try {
 			const [row] = await getDb(env).select({ value: domainProviderStates.value }).from(domainProviderStates)
@@ -30,7 +30,7 @@ export async function readProviderState<T>(env: CloudflareEnv, domain: DomainRow
 	return value;
 }
 
-export async function saveProviderState(env: CloudflareEnv, domain: DomainRow, kind: ProviderStateKind, value: unknown): Promise<void> {
+export async function saveProviderState(env: AppEnv, domain: DomainRow, kind: ProviderStateKind, value: unknown): Promise<void> {
 	const values = { domainId: domain.id, value: JSON.stringify({ settings: settingsOf(domain), value }), checkedAt: new Date() };
 	try {
 		await getDb(env).insert(domainProviderStates).values({ id: `${domain.id}:${kind}`, ...values })
@@ -41,7 +41,7 @@ export async function saveProviderState(env: CloudflareEnv, domain: DomainRow, k
 }
 
 /** Every saved answer still valid for the domain's settings, without asking any provider. */
-export async function readSavedProviderStates(env: CloudflareEnv, domain: DomainRow): Promise<SavedProviderStates> {
+export async function readSavedProviderStates(env: AppEnv, domain: DomainRow): Promise<SavedProviderStates> {
 	const states: SavedProviderStates = {};
 	try {
 		const rows = await getDb(env).select({ id: domainProviderStates.id, value: domainProviderStates.value }).from(domainProviderStates)
@@ -57,7 +57,7 @@ export async function readSavedProviderStates(env: CloudflareEnv, domain: Domain
 }
 
 /** Forgets saved answers after a change: one domain's, or every domain's when shared credentials changed. */
-export async function clearProviderStates(env: CloudflareEnv, domainId?: string): Promise<void> {
+export async function clearProviderStates(env: AppEnv, domainId?: string): Promise<void> {
 	try {
 		await getDb(env).delete(domainProviderStates).where(domainId ? eq(domainProviderStates.domainId, domainId) : undefined);
 	} catch (error) {

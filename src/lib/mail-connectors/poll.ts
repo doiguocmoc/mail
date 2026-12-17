@@ -8,7 +8,7 @@ import { createMailHost } from "./host";
  * Runs the `poll` of every connector that has a domain receiving through it (IMAP, which has no webhook).
  * One connector failing does not stop the others; each one's own cursor decides what it fetches next.
  */
-export async function runMailPolling(env: CloudflareEnv): Promise<void> {
+export async function runMailPolling(env: AppEnv): Promise<void> {
 	for (const connector of mailConnectors) {
 		if (!connector.poll) continue;
 		const [row] = await getDb(env).select({ id: domains.id }).from(domains).where(eq(domains.receivingProvider, connector.provider as "imap")).limit(1);

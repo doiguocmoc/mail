@@ -16,7 +16,7 @@ export const spamBrandSchema = z.object({
 type StoredSettings = { spamhausDqsKey: string | null; abusechAuthKey: string | null; spamDomainAgeCheck: boolean; spamBrands: string | null };
 
 /** Null until migration 0070 adds the columns, so spam analysis keeps running on env vars alone. */
-async function readStoredSettings(env: CloudflareEnv): Promise<StoredSettings | null> {
+async function readStoredSettings(env: AppEnv): Promise<StoredSettings | null> {
 	try {
 		const [row] = await getDb(env).select({
 			spamhausDqsKey: appSettings.spamhausDqsKey,
@@ -44,7 +44,7 @@ function envFlagOff(value: string | undefined) {
 	return value?.trim().toLowerCase() === "off";
 }
 
-export async function getSpamIntelligenceConfig(env: CloudflareEnv): Promise<SpamIntelligenceConfig> {
+export async function getSpamIntelligenceConfig(env: AppEnv): Promise<SpamIntelligenceConfig> {
 	const stored = await readStoredSettings(env);
 	return {
 		spamhausDqsKey: stored?.spamhausDqsKey || env.SPAMHAUS_DQS_KEY?.trim() || undefined,
@@ -54,7 +54,7 @@ export async function getSpamIntelligenceConfig(env: CloudflareEnv): Promise<Spa
 	};
 }
 
-export async function getSpamIntelligenceStatus(env: CloudflareEnv): Promise<SpamIntelligenceStatus> {
+export async function getSpamIntelligenceStatus(env: AppEnv): Promise<SpamIntelligenceStatus> {
 	const stored = await readStoredSettings(env);
 	const source = (saved: string | null | undefined, fromEnv: string | undefined) => saved ? "settings" as const : fromEnv?.trim() ? "env" as const : null;
 	return {
@@ -67,7 +67,7 @@ export async function getSpamIntelligenceStatus(env: CloudflareEnv): Promise<Spa
 	};
 }
 
-export async function saveSpamIntelligenceSettings(env: CloudflareEnv, values: Partial<Omit<StoredSettings, "spamBrands">> & { spamBrands?: SpamBrand[] }) {
+export async function saveSpamIntelligenceSettings(env: AppEnv, values: Partial<Omit<StoredSettings, "spamBrands">> & { spamBrands?: SpamBrand[] }) {
 	const set: Partial<typeof appSettings.$inferInsert> = { updatedAt: new Date() };
 	if (values.spamhausDqsKey !== undefined) set.spamhausDqsKey = values.spamhausDqsKey;
 	if (values.abusechAuthKey !== undefined) set.abusechAuthKey = values.abusechAuthKey;

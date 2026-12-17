@@ -21,7 +21,7 @@ import { List } from "@/components/ui/list";
 import { CheckCircle2, LoaderCircle, Plus } from "@/components/icons";
 import { authFetch } from "@/lib/auth/client";
 import type { DnsAuthRecord, DnsStatusSummary, Domain, DomainDnsCache, DomainDnsView, DomainPreflight, ReceivingProvider, SendingProvider, LoginEmailOffer, SetPrimaryOffer, SetPrimaryPreview, DomainPlatform } from "./types";
-import { canReceiveByDefault, canSendByDefault, defaultPlatform, defaultReceivingCopy, defaultReceivingHint, defaultReceivingProvider, defaultSendingCopy, defaultSendingHint, defaultSendingProvider, sendsThroughCloudflare } from "./platform-utils";
+import { canReceiveByDefault, canSendByDefault, defaultPlatform, defaultReceivingCopy, defaultReceivingHint, defaultReceivingProvider, defaultSendingCopy, defaultSendingHint, defaultSendingProvider } from "./platform-utils";
 import DomainItemCard from "./DomainItemCard";
 import SetPrimaryDialog from "./SetPrimaryDialog";
 import RemoveDomainDialog from "./RemoveDomainDialog";
@@ -387,11 +387,7 @@ export default function DomainsPage() {
         <div>
           <h1 className="text-2xl md:text-3xl font-medium">{t("domains.title")}</h1>
           <p className="mt-1 text-sm text-neutral-500">
-            {platform.runtime === "vercel" && !managesDns
-              ? t("domains.addDescriptionServer")
-              : managesDns
-                ? t("domains.descriptionManaged")
-                : t("domains.descriptionManual")}
+            {managesDns ? t("domains.descriptionManaged") : t("domains.descriptionManual")}
           </p>
         </div>
         {canCreateDomain && (
@@ -462,7 +458,7 @@ export default function DomainsPage() {
                   className="px-3 text-sm"
                 >
                   {canReceiveByDefault(platform) && (
-                    <option value={defaultReceivingProvider(platform)}>{platform.runtime === "node" ? t("domains.opt.smtpReceive") : platform.runtime === "cloudflare" ? t("domains.cloudflareRouting") : t(defaultReceivingCopy(platform).titleKey)}</option>
+                    <option value={defaultReceivingProvider(platform)}>{t(defaultReceivingCopy(platform).titleKey)}</option>
                   )}
                   {mailProviders.filter((provider) => provider.receives && provider.id !== defaultReceivingProvider(platform)).map((provider) => <option key={provider.id} value={provider.id}>{provider.name}</option>)}
                   <option value="none">{t("domains.notSelected")}</option>
@@ -473,7 +469,7 @@ export default function DomainsPage() {
                   <Label htmlFor="sending-provider">{t("domains.sendWith")}</Label>
                   <p className="mt-1 text-xs leading-5 text-neutral-500">
                     {domainChecking
-                      ? t("setup.checkingCloudflare")
+                      ? t("domains.checking")
                       : sendingChoice === "none"
                         ? t("domains.sendHintNone")
                         : sendingChoice === defaultSending
@@ -490,7 +486,7 @@ export default function DomainsPage() {
                   className="px-3 text-sm"
                 >
                   {canSendByDefault(platform) && (
-                    <option value={defaultSendingProvider(platform)}>{sendsThroughCloudflare(platform) ? t("domains.cloudflareSending") : t(defaultSendingCopy(platform).titleKey)}</option>
+                    <option value={defaultSendingProvider(platform)}>{t(defaultSendingCopy(platform).titleKey)}</option>
                   )}
                   {mailProviders.filter((provider) => provider.sends && provider.id !== defaultSendingProvider(platform)).map((provider) => <option key={provider.id} value={provider.id}>{provider.name}</option>)}
                   <option value="none">{t("domains.notSelected")}</option>

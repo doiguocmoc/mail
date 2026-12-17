@@ -1,7 +1,7 @@
 import { requireSessionUser } from "@/lib/api/auth";
 import { getVisibleApps } from "@/lib/apps/availability";
 import { activePlugins } from "@/lib/apps/registers";
-import { getEnv } from "@/lib/cloudflare";
+import { getEnv } from "@/lib/env";
 
 /** The number each app reports for this account, by app id. Kept apart from the app list so icons never wait for it. */
 export async function GET(request: Request) {

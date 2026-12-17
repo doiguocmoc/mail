@@ -43,12 +43,12 @@ export type DavAreaAdapter = {
 	/** calendar-query / addressbook-query. */
 	query(ctx: DavContext, root: DavElement, wanted: DavElement | undefined): Promise<Response>;
 	/** For sync-collection: the live rows among these object keys, and the names of hidden ones that left the collection. */
-	liveNames(env: CloudflareEnv, userId: string, keys: string[]): Promise<Map<string, { name: string; updatedAt: Date }>>;
-	hiddenNames(env: CloudflareEnv, userId: string, keys: string[]): Promise<Map<string, string>>;
+	liveNames(env: AppEnv, userId: string, keys: string[]): Promise<Map<string, { name: string; updatedAt: Date }>>;
+	hiddenNames(env: AppEnv, userId: string, keys: string[]): Promise<Map<string, string>>;
 	put(ctx: DavContext, name: string, request: Request, own: { addresses: () => Promise<string[]> }): Promise<Response>;
 	remove(ctx: DavContext, name: string, request: Request): Promise<Response>;
 	/** Before a read of the collection (the address book seeds itself from existing contacts). */
-	beforeRead?(env: CloudflareEnv, userId: string): Promise<void>;
+	beforeRead?(env: AppEnv, userId: string): Promise<void>;
 };
 
 const APP_OF: Record<Area, string> = { calendars: "app-calendar", addressbooks: "app-contacts" };
@@ -58,7 +58,7 @@ const loaded = new Map<Area, DavAreaAdapter>();
 export const davAreaLoaded = (area: Area): DavAreaAdapter | null => loaded.get(area) ?? null;
 
 /** Looks the area's adapter up among the built apps. Null when its app is not built or not on. Call before using the area. */
-export async function loadDavArea(env: CloudflareEnv, area: Area): Promise<DavAreaAdapter | null> {
+export async function loadDavArea(env: AppEnv, area: Area): Promise<DavAreaAdapter | null> {
 	if (!(await isAppAvailable(env, APP_OF[area]))) return null;
 	const entry = buildPlugins().find((plugin) => plugin.id === APP_OF[area])?.registers?.["dav.areas"]?.find((item) => item.area === area);
 	if (!entry) return null;

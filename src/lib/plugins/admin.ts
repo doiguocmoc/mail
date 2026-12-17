@@ -15,7 +15,7 @@ import { catalog, getSyncStatus, pluginChoices } from "./sync";
 import { detectUsage } from "./usage";
 
 /** Every plugin this release knows, with what this build, the installation and the admin say about it. */
-export async function getPluginOverview(env: CloudflareEnv): Promise<PluginOverview> {
+export async function getPluginOverview(env: AppEnv): Promise<PluginOverview> {
 	const states = await getPluginStates(env);
 	const usage = await detectUsage(env, catalog.available);
 	const wanted = wantedPlugins(catalog.available, usage, await pluginChoices(env));
@@ -51,7 +51,7 @@ export async function getPluginOverview(env: CloudflareEnv): Promise<PluginOverv
 	};
 }
 
-export async function auditPluginChange(env: CloudflareEnv, userId: string, action: string, metadata: Record<string, unknown>): Promise<void> {
+export async function auditPluginChange(env: AppEnv, userId: string, action: string, metadata: Record<string, unknown>): Promise<void> {
 	await getDb(env).insert(auditLogs).values({ id: newId("audit"), actorUserId: userId, action: `plugin.${action}`, metadata: JSON.stringify(metadata) });
 }
 
@@ -65,7 +65,7 @@ export class PluginChangeError extends Error {
  * Switches an app or feature on or off without rebuilding. Providers and database connectors have no switch (they
  * work by being selected). Something others need, the last app, and a required app stay on.
  */
-export async function setPluginEnabled(env: CloudflareEnv, actor: { userId: string; surface: string }, id: string, enabled: boolean): Promise<void> {
+export async function setPluginEnabled(env: AppEnv, actor: { userId: string; surface: string }, id: string, enabled: boolean): Promise<void> {
 	const plugin = buildPlugins().find((candidate) => candidate.id === id);
 	const entry = catalog.available.find((candidate) => candidate.id === id);
 	if (!plugin || !entry) throw new PluginChangeError("This plugin is not in the current build", 404);
@@ -111,7 +111,7 @@ const CHOICES_PER_MINUTE = 4;
  * Records that an admin wants a plugin in or out of the build. The five-minute job commits the resulting list,
  * so several changes make one rebuild. Removing keeps the plugin's data.
  */
-export async function setPluginChoice(env: CloudflareEnv, actor: { userId: string; surface: string; keyId?: string }, id: string, choice: "install" | "remove", options: { keepData?: boolean } = {}): Promise<void> {
+export async function setPluginChoice(env: AppEnv, actor: { userId: string; surface: string; keyId?: string }, id: string, choice: "install" | "remove", options: { keepData?: boolean } = {}): Promise<void> {
 	const plugin = catalog.available.find((candidate) => candidate.id === id);
 	if (!plugin) throw new PluginChangeError("Only plugins from the LBK Mail catalog can be installed", 404);
 	if (choice === "remove") {
@@ -147,7 +147,7 @@ function withoutUsage(usage: Map<string, PluginUsage>, id: string): Map<string, 
 export type PluginAction = "install" | "remove" | "enable" | "disable";
 
 /** The one entry point of every surface that changes plugins. */
-export async function changePlugin(env: CloudflareEnv, actor: { userId: string; surface: string; keyId?: string }, id: string, action: PluginAction, options: { keepData?: boolean } = {}): Promise<PluginOverview> {
+export async function changePlugin(env: AppEnv, actor: { userId: string; surface: string; keyId?: string }, id: string, action: PluginAction, options: { keepData?: boolean } = {}): Promise<PluginOverview> {
 	if (action === "enable" || action === "disable") await setPluginEnabled(env, actor, id, action === "enable");
 	else await setPluginChoice(env, actor, id, action, options);
 	return getPluginOverview(env);

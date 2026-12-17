@@ -14,7 +14,7 @@ const MAX_BATCHES_PER_TABLE = 50;
  * Deleting a session also removes its push subscription (cascade), as logout does.
  * Runs from the daily scheduled handler; one table failing does not stop the rest.
  */
-export async function purgeExpiredAuthRows(env: CloudflareEnv, now = new Date()): Promise<void> {
+export async function purgeExpiredAuthRows(env: AppEnv, now = new Date()): Promise<void> {
 	const db = getDb(env);
 	const tables = [
 		["sessions", sessions],

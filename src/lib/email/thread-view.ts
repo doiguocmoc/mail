@@ -25,7 +25,7 @@ function withoutRawKey<T extends { rawR2Key: string | null }>(row: T): Omit<T, "
 	return copy as Omit<T, "rawR2Key">;
 }
 
-export async function getMessageThreadForUser(env: CloudflareEnv, user: SessionUser, messageId: string) {
+export async function getMessageThreadForUser(env: AppEnv, user: SessionUser, messageId: string) {
 	const db = getDb(env);
 	const [message] = await db
 		.select({ mailboxId: messages.mailboxId, userId: messages.userId, threadId: messages.threadId, status: messages.status, privateDraft: messages.privateDraft, fromAddr: messages.fromAddr, toAddr: messages.toAddr })
@@ -42,7 +42,7 @@ export async function getMessageThreadForUser(env: CloudflareEnv, user: SessionU
 }
 
 /** The reader has already authorized its anchor. Share its contact and attachment lookups with the thread. */
-export async function getMessageThreadForAnchor(env: CloudflareEnv, message: ThreadAnchor, summaryOnly: boolean) {
+export async function getMessageThreadForAnchor(env: AppEnv, message: ThreadAnchor, summaryOnly: boolean) {
 	const db = getDb(env);
 	const messageId = message.id;
 	const rows = message.threadId

@@ -1,6 +1,6 @@
-﻿// Disabled — uncomment to re-enable
+// Disabled — uncomment to re-enable
 // import { NextResponse } from "next/server";
-// import { getEnv } from "@/lib/cloudflare";
+// import { getEnv } from "@/lib/env";
 // import { requireSessionUser } from "@/lib/api/auth";
 // import { listPasskeys } from "@/lib/auth/webauthn/credentials";
 // import { createAuthenticationOptions } from "@/lib/auth/webauthn/service";

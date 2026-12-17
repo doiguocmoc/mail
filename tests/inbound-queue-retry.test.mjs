@@ -10,7 +10,7 @@ const outDir = mkdtempSync(join(root, "tests", ".tmp-inbound-queue-retry-"));
 after(() => rmSync(outDir, { recursive: true, force: true }));
 
 await build({
-	entryPoints: { utils: join(root, "worker-utils.ts") },
+	entryPoints: { utils: join(root, "server/runtime/queue-utils.ts") },
 	outdir: outDir,
 	outExtension: { ".js": ".mjs" },
 	bundle: true,
@@ -138,10 +138,4 @@ test("a schema mismatch on the final attempt is still dead-lettered, not retried
 	await settleInboundFailure(msg, { BUCKET }, wrapped("no such column: x"));
 	assert.deepEqual(msg.calls, [["ack"]]);
 	assert.ok(BUCKET.objects.has("dead/abc"));
-});
-
-test("the queue handler in worker.ts routes failed inbound mail through settleInboundFailure", () => {
-	const source = readFileSync(join(root, "worker.ts"), "utf8");
-	assert.match(source, /await settleInboundFailure\(/);
-	assert.doesNotMatch(source, /settleFailedInboundMessage\(/);
 });

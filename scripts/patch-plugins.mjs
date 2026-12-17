@@ -418,7 +418,7 @@ const patches = [
                         {t("label.delete")}
                       </Button>
                     </div>
-                  ) : (
+					) : (
                     <Button
                       type="submit"
                       disabled={addingFolder || !newFolderName.trim()}
@@ -426,6 +426,93 @@ const patches = [
                       {t(addingFolder ? "navigation.creating" : "navigation.createFolder")}
                     </Button>
                   )}`,
+			},
+		],
+	},
+
+	// Cloudflare and Vercel removal in downloaded plugins.
+	{
+		file: "plugin-app-drive/src/routes/drive/upload/route.ts",
+		edits: [
+			{ from: 'import { isVercelRuntime } from "@lbkmail/plugin-sdk/host/lib/runtime";\n', to: "" },
+			{ from: "const newPartBytes = isVercelRuntime(env) ? DRIVE_VERCEL_PART_BYTES : DRIVE_PART_BYTES;", to: "const newPartBytes = DRIVE_PART_BYTES;" },
+		],
+	},
+	{
+		file: "plugin-app-email/src/system/lib/email/raw-sweeper.ts",
+		edits: [
+			{ from: 'import { isNodeRuntime, isVercelRuntime } from "@lbkmail/plugin-sdk/host/lib/runtime";', to: 'import { isNodeRuntime } from "@lbkmail/plugin-sdk/host/lib/runtime";' },
+			{ from: "const minAgeMs = isNodeRuntime(env) || isVercelRuntime(env) ? DAY_MS : QUEUE_RECOVERY_AGE_MS;", to: "const minAgeMs = isNodeRuntime(env) ? DAY_MS : QUEUE_RECOVERY_AGE_MS;" },
+		],
+	},
+	{
+		file: "plugin-app-email/src/routes/mailboxes/utils.ts",
+		edits: [
+			{ from: 'import { ensureEmailRoutingRuleToWorker } from "@lbkmail/plugin-sdk/host/lib/cloudflare-api";\n', to: "" },
+			{
+				from: `\ttry {
+\t\tawait ensureEmailRoutingRuleToWorker(env, domain.zoneId, user.email);
+\t} catch {
+\t\t// Mailbox visibility should not depend on routing API availability.
+\t}
+`,
+				to: "",
+			},
+		],
+	},
+	{
+		file: "plugin-app-email/src/routes/mailboxes/[id]/aliases/route.ts",
+		edits: [
+			{ from: 'import { deleteEmailRoutingRuleForAddress, ensureEmailRoutingRuleToWorker } from "@lbkmail/plugin-sdk/host/lib/cloudflare-api";\n', to: "" },
+			{
+				from: `\t// Worker routes only matter when Cloudflare is what receives this domain's
+\t// mail; for Resend/SES domains the alias resolves inside provider intake.
+\tif (domain.receivingProvider === "cloudflare") {
+\t\ttry {
+\t\t\tawait ensureEmailRoutingRuleToWorker(env, domain.zoneId, \`\${createdLocalPart}@\${domain.hostname}\`);
+\t\t} catch (error) {
+\t\t\tconsole.error("ensureEmailRoutingRuleToWorker", error);
+\t\t\tawait db.delete(mailboxAliases).where(eq(mailboxAliases.id, createdId));
+\t\t\treturn NextResponse.json(
+\t\t\t\t{ error: "Failed to create the Cloudflare Email Routing rule for this alias. Please try again." },
+\t\t\t\t{ status: 502 },
+\t\t\t);
+\t\t}
+\t}
+`,
+				to: "",
+			},
+			{
+				from: `\tif (updates.enabled === true && alias.receivingProvider === "cloudflare") {
+\t\t// Re-enabling must restore delivery too: make sure the Cloudflare rule is
+\t\t// there before the worker starts accepting the address again.
+\t\ttry {
+\t\t\tawait ensureEmailRoutingRuleToWorker(env, alias.zoneId, \`\${alias.localPart}@\${alias.hostname}\`);
+\t\t} catch (error) {
+\t\t\tconsole.error("ensureEmailRoutingRuleToWorker", error);
+\t\t\treturn NextResponse.json(
+\t\t\t\t{ error: "Failed to restore the Cloudflare Email Routing rule for this alias. Please try again." },
+\t\t\t\t{ status: 502 },
+\t\t\t);
+\t\t}
+\t}
+`,
+				to: "",
+			},
+			{
+				from: `\tif (!domainAliasMailbox && alias.receivingProvider === "cloudflare") {
+\t\ttry {
+\t\t\tawait deleteEmailRoutingRuleForAddress(env, alias.zoneId, \`\${alias.localPart}@\${alias.hostname}\`);
+\t\t} catch (error) {
+\t\t\tconsole.error("deleteEmailRoutingRuleForAddress", error);
+\t\t\treturn NextResponse.json(
+\t\t\t\t{ error: "Failed to remove the Cloudflare Email Routing rule for this alias. Please try again." },
+\t\t\t\t{ status: 502 },
+\t\t\t);
+\t\t}
+\t}
+`,
+				to: "",
 			},
 		],
 	},

@@ -4,7 +4,7 @@ import { getDb } from "@/db";
 import { users } from "@/db/schema";
 import { bookingUsernameFromEmail } from "./utils";
 
-export async function ensureBookingUsername(env: CloudflareEnv, userId: string, email: string): Promise<string> {
+export async function ensureBookingUsername(env: AppEnv, userId: string, email: string): Promise<string> {
 	const db = getDb(env);
 	const [current] = await db.select({ bookingUsername: users.bookingUsername }).from(users).where(eq(users.id, userId)).limit(1);
 	if (!current) throw new Error("User not found");

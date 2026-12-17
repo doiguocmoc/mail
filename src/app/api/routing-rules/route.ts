@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { and, eq } from "drizzle-orm";
-import { getEnv } from "@/lib/cloudflare";
+import { getEnv } from "@/lib/env";
 import { getDb } from "@/db";
 import { routingRules } from "@/db/schema";
 import { requireUser } from "@/lib/auth/cookies";

@@ -1,7 +1,7 @@
 import { requireSessionUser } from "@/lib/api/auth";
 import { isPrimaryAdmin } from "@/lib/auth/admin";
 import { hasValidSessionMutationOrigin } from "@/lib/auth/origin";
-import { getEnv } from "@/lib/cloudflare";
+import { getEnv } from "@/lib/env";
 import { changePlugin, getPluginOverview } from "@/lib/plugins/admin";
 import { pluginChangeSchema } from "@/lib/plugins/change-request";
 import { pluginChangeFailure } from "@/lib/plugins/change-response";

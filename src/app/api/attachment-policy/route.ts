@@ -1,4 +1,4 @@
-import { getEnv } from "@/lib/cloudflare";
+import { getEnv } from "@/lib/env";
 import { requireSessionUser } from "@/lib/api/auth";
 import { ATTACHMENT_MULTIPART_THRESHOLD_BYTES, getDirectAttachMb, getOutboundAttachmentMaxMb, maxMimeAttachmentRawBytes } from "@/lib/email/attachment-policy";
 

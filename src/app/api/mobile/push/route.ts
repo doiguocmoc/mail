@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { getEnv } from "@/lib/cloudflare";
+import { getEnv } from "@/lib/env";
 import { authenticateApiRequest, hasScope } from "@/lib/api/key-auth";
 import { readJsonBody } from "@/lib/http/request";
 import { canDeliverTo, registerPushDevice, unregisterPushDevice } from "@/lib/push/native";
@@ -18,7 +18,7 @@ const registrationSchema = z.object({
 	accountRef: z.string().min(1).max(100).optional(),
 });
 
-async function authenticate(env: CloudflareEnv, request: Request) {
+async function authenticate(env: AppEnv, request: Request) {
 	const auth = await authenticateApiRequest(env, request);
 	if (!auth) return { auth: null, error: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) } as const;
 	if (!hasScope(auth.scopes, "jmap")) return { auth: null, error: NextResponse.json({ error: "This key does not have the jmap scope" }, { status: 403 }) } as const;

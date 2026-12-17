@@ -2,13 +2,19 @@
  * The contract between LBK Mail and a mail provider connector. Core keeps the URLs, permission checks, DNS,
  * suppression rules and intake; a connector holds everything that talks to its provider.
  */
-import type { DomainRow } from "../../lib/domains/types";
+import type { DnsRecord, DomainRow } from "../../lib/domains/types";
 import type { OutboundProviderMessage } from "../../lib/email/outbound-provider-types";
 import type { ProviderVerdicts } from "../../lib/spam/types";
 import type { SuppressionEntry, SuppressionSource } from "../../lib/deliverability/suppression-utils";
-import type { CfDnsRecord } from "../../lib/cloudflare-api.types";
-import type { CloudflareDnsRecordCreate } from "../../lib/cloudflare-dns.types";
 import type { SystemMailInput } from "../../lib/email/system-mail-types";
+
+export type DnsRecordCreate = {
+	type: string;
+	name: string;
+	content: string;
+	ttl?: number;
+	priority?: number;
+};
 
 /**
  * A provider's id: the name saved on a domain (`sending_provider`, `receiving_provider`). The five that ship with
@@ -61,11 +67,11 @@ export type MailHost = {
 		get<K extends string>(...keys: K[]): Promise<Record<K, string | null>>;
 		set(values: Record<string, string | null>): Promise<void>;
 	};
-	/** DNS changes go through core; a connector never sees Cloudflare credentials. */
+	/** DNS changes go through core. */
 	dns: {
 		isManaged(domain: ConnectorDomain): boolean;
-		list(domain: ConnectorDomain, query: { type: string; name: string }): Promise<CfDnsRecord[]>;
-		create(domain: ConnectorDomain, record: CloudflareDnsRecordCreate): Promise<void>;
+		list(domain: ConnectorDomain, query: { type: string; name: string }): Promise<DnsRecord[]>;
+		create(domain: ConnectorDomain, record: DnsRecordCreate): Promise<void>;
 		delete(domain: ConnectorDomain, recordId: string): Promise<void>;
 		/** Throws core's MX conflict error unless `replace` is set. */
 		publishMx(domain: ConnectorDomain, content: string, options: { replace: boolean; priority?: number | null }): Promise<void>;

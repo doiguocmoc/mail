@@ -4,11 +4,11 @@
  */
 const MIN_KEY_LENGTH = 16;
 
-export function sendAsEncryptionReady(env: CloudflareEnv): boolean {
+export function sendAsEncryptionReady(env: AppEnv): boolean {
 	return (env.LBKMAIL_ENCRYPTION_KEY?.length ?? 0) >= MIN_KEY_LENGTH;
 }
 
-async function key(env: CloudflareEnv): Promise<CryptoKey> {
+async function key(env: AppEnv): Promise<CryptoKey> {
 	if (!sendAsEncryptionReady(env)) throw new Error(`Set LBKMAIL_ENCRYPTION_KEY (at least ${MIN_KEY_LENGTH} characters) on the server first`);
 	const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(env.LBKMAIL_ENCRYPTION_KEY));
 	return crypto.subtle.importKey("raw", digest, "AES-GCM", false, ["encrypt", "decrypt"]);
@@ -18,13 +18,13 @@ const toBase64 = (bytes: Uint8Array) => btoa(Array.from(bytes, (byte) => String.
 const fromBase64 = (value: string) => Uint8Array.from(atob(value), (char) => char.charCodeAt(0));
 
 /** `context` ties the value to one address and server, so a copied value cannot be moved to another server. */
-export async function sealSendAsSecret(env: CloudflareEnv, secret: string, context: string): Promise<string> {
+export async function sealSendAsSecret(env: AppEnv, secret: string, context: string): Promise<string> {
 	const iv = crypto.getRandomValues(new Uint8Array(12));
 	const data = await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: new TextEncoder().encode(context) }, await key(env), new TextEncoder().encode(secret));
 	return `v1.${toBase64(iv)}.${toBase64(new Uint8Array(data))}`;
 }
 
-export async function unsealSendAsSecret(env: CloudflareEnv, stored: string, context: string): Promise<string> {
+export async function unsealSendAsSecret(env: AppEnv, stored: string, context: string): Promise<string> {
 	const [version, iv, data] = stored.split(".");
 	const cryptoKey = await key(env);
 	try {

@@ -1,4 +1,4 @@
-import type { CfDnsRecord } from "@/lib/cloudflare-api.types";
+import type { DnsRecord } from "@/lib/domains/types";
 import { queryDns, type DnsQueryType } from "@/lib/dns-query";
 import { evaluateSpf } from "./spf";
 
@@ -21,12 +21,12 @@ export type DomainDnsAudit = {
 };
 
 type AuditInput = {
-	routing: { records: CfDnsRecord[]; missing: CfDnsRecord[]; status?: string };
-	sending: CfDnsRecord[];
+	routing: { records: DnsRecord[]; missing: DnsRecord[]; status?: string };
+	sending: DnsRecord[];
 	dkimSelector?: string;
 };
 
-function isTxt(record: CfDnsRecord) {
+function isTxt(record: DnsRecord) {
 	return record.type?.toUpperCase() === "TXT";
 }
 
@@ -76,7 +76,7 @@ function isLocalAddress(address: string): boolean {
  * reference than the domain's currently published mail-host record, which may
  * still point at the old mail provider.
  */
-export async function resolveSenderAddresses(env: Pick<CloudflareEnv, "APP_URL">): Promise<string[] | undefined> {
+export async function resolveSenderAddresses(env: Pick<AppEnv, "APP_URL">): Promise<string[] | undefined> {
 	const configured = env.APP_URL?.trim();
 	if (!configured) return undefined;
 	let hostname: string;

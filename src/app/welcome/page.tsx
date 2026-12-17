@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/design-system";
 import { getCurrentUser } from "@/lib/auth/cookies";
-import { getEnv } from "@/lib/cloudflare";
+import { getEnv } from "@/lib/env";
 import { getLandingPath } from "@/lib/apps/landing";
 import { getServerTranslator } from "@/lib/i18n/server";
 import { WelcomeSignOut } from "./welcome-sign-out";

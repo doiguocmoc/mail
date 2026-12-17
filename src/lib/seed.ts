@@ -7,7 +7,7 @@ import {
 } from "@/lib/seed-utils";
 
 /** Dev-only seed without Cloudflare API (domain must be onboarded separately). */
-export async function seedDemoData(env: CloudflareEnv): Promise<{ messageCount: number }> {
+export async function seedDemoData(env: AppEnv): Promise<{ messageCount: number }> {
 	const user = await ensureDemoUser(env);
 	const domain = await ensureDemoDomain(env, user.id);
 	const mailboxMap = await ensureDemoMailboxes(env, user.id, domain.id);

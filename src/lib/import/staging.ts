@@ -47,7 +47,7 @@ export function unpackImportMessages(bytes: Uint8Array): ImportMessageInput[] {
 
 /** Stages messages in batches and returns how many objects were written. */
 export async function stageImportMessages(
-	env: CloudflareEnv,
+	env: AppEnv,
 	jobId: string,
 	messages: ImportMessageInput[],
 ): Promise<number> {
@@ -67,7 +67,7 @@ export async function stageImportMessages(
 	return batches;
 }
 
-export async function deleteStagedImport(env: CloudflareEnv, jobId: string, batches: number): Promise<void> {
+export async function deleteStagedImport(env: AppEnv, jobId: string, batches: number): Promise<void> {
 	for (let batch = 0; batch < batches; batch += 1) {
 		await env.BUCKET.delete(importBatchKey(jobId, batch)).catch(() => undefined);
 	}

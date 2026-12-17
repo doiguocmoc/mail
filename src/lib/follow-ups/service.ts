@@ -19,13 +19,13 @@ export const hasReply = sql<number>`exists (
 		and reply.created_at > ${messages.createdAt}
 )`;
 
-async function markReplied(env: CloudflareEnv, ids: string[]): Promise<void> {
+async function markReplied(env: AppEnv, ids: string[]): Promise<void> {
 	if (ids.length === 0) return;
 	await getDb(env).update(followUps).set({ status: "replied" }).where(inArray(followUps.id, ids));
 }
 
 /** Arms (or re-arms) the reminder on a sent message. */
-export async function setFollowUp(env: CloudflareEnv, input: { messageId: string; userId: string; days: number; from?: Date }): Promise<MessageFollowUp> {
+export async function setFollowUp(env: AppEnv, input: { messageId: string; userId: string; days: number; from?: Date }): Promise<MessageFollowUp> {
 	const dueAt = followUpDueAt(input.from ?? new Date(), input.days);
 	const [row] = await getDb(env)
 		.insert(followUps)
@@ -36,7 +36,7 @@ export async function setFollowUp(env: CloudflareEnv, input: { messageId: string
 }
 
 /** Five-minute cron: due reminders without a reply surface, the rest are closed as replied. */
-export async function runFollowUpReminders(env: CloudflareEnv, now: Date): Promise<void> {
+export async function runFollowUpReminders(env: AppEnv, now: Date): Promise<void> {
 	try {
 		const db = getDb(env);
 		const rows = await db
@@ -54,7 +54,7 @@ export async function runFollowUpReminders(env: CloudflareEnv, now: Date): Promi
 }
 
 /** The user's reminders that came due without a reply, newest first. A reply that arrived since closes them. */
-export async function listDueFollowUps(env: CloudflareEnv, userId: string, mailboxId?: string | null): Promise<DueFollowUp[]> {
+export async function listDueFollowUps(env: AppEnv, userId: string, mailboxId?: string | null): Promise<DueFollowUp[]> {
 	try {
 		const rows = await getDb(env)
 			.select({
@@ -92,7 +92,7 @@ export async function listDueFollowUps(env: CloudflareEnv, userId: string, mailb
 	}
 }
 
-export async function getMessageFollowUp(env: CloudflareEnv, userId: string, messageId: string): Promise<MessageFollowUp | null> {
+export async function getMessageFollowUp(env: AppEnv, userId: string, messageId: string): Promise<MessageFollowUp | null> {
 	try {
 		const [row] = await getDb(env)
 			.select({ id: followUps.id, status: followUps.status, dueAt: followUps.dueAt, replied: hasReply })
@@ -112,7 +112,7 @@ export async function getMessageFollowUp(env: CloudflareEnv, userId: string, mes
 
 /** Dismisses the user's reminder, or pushes it back by `snoozeDays`. Returns false when it is not theirs. */
 export async function updateFollowUp(
-	env: CloudflareEnv,
+	env: AppEnv,
 	userId: string,
 	id: string,
 	change: { action: "dismiss" } | { action: "snooze"; days: number },

@@ -49,7 +49,7 @@ export async function findReferencedKeys(
 
 /** Deletes the objects no remaining row references. Returns the keys it deleted. */
 export async function deleteUnreferencedObjects(
-	env: CloudflareEnv,
+	env: AppEnv,
 	db: AppDatabase,
 	keys: string[],
 	exclude: SharedObjectExclusions = {},

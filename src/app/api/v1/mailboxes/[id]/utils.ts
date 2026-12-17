@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { and, eq, or } from "drizzle-orm";
-import { getEnv } from "@/lib/cloudflare";
+import { getEnv } from "@/lib/env";
 import { getDb } from "@/db";
 import { mailboxes, users } from "@/db/schema";
 import { authenticateAdminApiKey } from "@/lib/api/admin-auth";

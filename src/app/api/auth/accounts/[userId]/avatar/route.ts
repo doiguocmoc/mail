@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import { getEnv } from "@/lib/cloudflare";
+import { getEnv } from "@/lib/env";
 import { getAvatarImageResponse } from "@/lib/avatar-images";
 import { ACCOUNTS_COOKIE, parseAccountTokens, resolveAccounts } from "@/lib/auth/accounts";
 import { getSessionTokenFromRequestHeaders } from "@/lib/auth/session";

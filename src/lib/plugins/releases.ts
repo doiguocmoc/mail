@@ -29,7 +29,7 @@ export type PluginReleases = {
 };
 export type ReleaseSnapshot = { checkedAt: string; plugins: Record<string, PluginReleases> };
 
-const store = (env: CloudflareEnv) => createPluginStorage(env, "$core");
+const store = (env: AppEnv) => createPluginStorage(env, "$core");
 
 async function getJson<T>(url: string, fetcher: typeof fetch): Promise<T | null> {
 	try {
@@ -72,7 +72,7 @@ export async function fetchPluginReleases(repository: string, fetcher: typeof fe
 /** Plugins that publish releases: those whose manifest names a repository. */
 export const releasePlugins = (): (CatalogPlugin & { repository: string })[] => catalog.available.filter((plugin): plugin is CatalogPlugin & { repository: string } => !!plugin.repository);
 
-export async function readReleases(env: CloudflareEnv): Promise<ReleaseSnapshot | null> {
+export async function readReleases(env: AppEnv): Promise<ReleaseSnapshot | null> {
 	return (await store(env).get<ReleaseSnapshot>("releases", "latest").catch(() => null))?.data ?? null;
 }
 
@@ -87,7 +87,7 @@ function listedReleases(entry: PluginIndexEntry, installedVersion: string): Plug
 }
 
 /** Reads one plugin's releases from its repository and keeps them: the older releases, when the admin asks. */
-export async function loadOlderReleases(env: CloudflareEnv, id: string, fetcher: typeof fetch = fetch): Promise<PluginReleases> {
+export async function loadOlderReleases(env: AppEnv, id: string, fetcher: typeof fetch = fetch): Promise<PluginReleases> {
 	const plugin = releasePlugins().find((candidate) => candidate.id === id);
 	if (!plugin) throw new ReleaseError("This plugin does not publish releases", 404);
 	const read = await fetchPluginReleases(plugin.repository, fetcher);
@@ -98,7 +98,7 @@ export async function loadOlderReleases(env: CloudflareEnv, id: string, fetcher:
 }
 
 /** Reads every plugin's releases and keeps the answer; the daily job calls this, and the admin's refresh button. */
-export async function refreshReleases(env: CloudflareEnv, now: Date = new Date(), fetcher: typeof fetch = fetch): Promise<ReleaseSnapshot> {
+export async function refreshReleases(env: AppEnv, now: Date = new Date(), fetcher: typeof fetch = fetch): Promise<ReleaseSnapshot> {
 	const [saved, index] = await Promise.all([readReleases(env), fetchPluginIndex(fetcher)]);
 	const plugins: ReleaseSnapshot["plugins"] = {};
 	for (const plugin of releasePlugins()) {
@@ -118,7 +118,7 @@ export async function refreshReleases(env: CloudflareEnv, now: Date = new Date()
 }
 
 /** Daily job: refresh when the saved answer is a day old. Reading releases never changes anything. */
-export async function refreshReleasesIfDue(env: CloudflareEnv, now: Date = new Date()): Promise<void> {
+export async function refreshReleasesIfDue(env: AppEnv, now: Date = new Date()): Promise<void> {
 	if (!releasePlugins().length) return;
 	const saved = await readReleases(env);
 	if (saved && now.getTime() - Date.parse(saved.checkedAt) < DAY_MS) return;
@@ -136,7 +136,7 @@ export async function newestAppliedMigration(db: D1Database, pluginId: string): 
 	}
 }
 
-export async function assessPluginRelease(env: CloudflareEnv, id: string, version: string, snapshot?: ReleaseSnapshot | null, fetcher: typeof fetch = fetch): Promise<ReleaseAssessment> {
+export async function assessPluginRelease(env: AppEnv, id: string, version: string, snapshot?: ReleaseSnapshot | null, fetcher: typeof fetch = fetch): Promise<ReleaseAssessment> {
 	const installed = catalog.available.find((plugin) => plugin.id === id);
 	if (!installed?.repository) throw new ReleaseError("This plugin does not publish releases", 404);
 	const saved = snapshot ?? (await readReleases(env)) ?? (await refreshReleases(env));
@@ -144,7 +144,7 @@ export async function assessPluginRelease(env: CloudflareEnv, id: string, versio
 	// The daily check may have replaced older releases the admin had loaded with the listed one.
 	if (!release && saved.plugins[id]?.fromList) release = (await fetchPluginReleases(installed.repository, fetcher)).releases.find((candidate) => candidate.version === version);
 	if (!release) throw new ReleaseError(`Release ${version} of ${installed.name} was not found; refresh the releases`, 404);
-	return assessRelease({ release, installed, appliedMigration: await newestAppliedMigration(env.DB_PRIMARY ?? env.DB, id), all: catalog.available, coreVersion: catalog.coreVersion, sdkVersion: SDK_VERSION, taken: takenAddresses(catalog) });
+	return assessRelease({ release, installed, appliedMigration: await newestAppliedMigration(env.DB, id), all: catalog.available, coreVersion: catalog.coreVersion, sdkVersion: SDK_VERSION, taken: takenAddresses(catalog) });
 }
 
 export class ReleaseError extends Error {
@@ -159,7 +159,7 @@ export type ReleaseChange = { pinned: { repo: string; version: string }; state: 
  * Sets a plugin to a release in the list file. The next build downloads exactly that release and its new migrations run
  * after the deploy (only while the plugin is on). Refuses, changing nothing, unless the admin picked an option that goes ahead.
  */
-export async function changeReleasePin(env: CloudflareEnv, id: string, version: string, decision: ReleaseOptionId | undefined, fetcher: typeof fetch = fetch): Promise<ReleaseChange> {
+export async function changeReleasePin(env: AppEnv, id: string, version: string, decision: ReleaseOptionId | undefined, fetcher: typeof fetch = fetch): Promise<ReleaseChange> {
 	const assessment = await assessPluginRelease(env, id, version, undefined, fetcher);
 	if (assessment.direction === "same") throw new ReleaseError(`${version} is already installed`, 409, assessment);
 	if (!assessment.fits) throw new ReleaseError("This release does not fit this installation. See the options.", 409, assessment);

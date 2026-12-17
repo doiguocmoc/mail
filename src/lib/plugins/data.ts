@@ -28,7 +28,7 @@ export type PluginDataSummary = {
 const entryOf = (id: string): CatalogPlugin | undefined => catalog.available.find((plugin) => plugin.id === id);
 
 /** Why "Remove data" is refused right now, or null. A plugin that is not built cannot run, so it counts as off. */
-export async function dataCleanupBlocker(env: CloudflareEnv, entry: CatalogPlugin): Promise<string | null> {
+export async function dataCleanupBlocker(env: AppEnv, entry: CatalogPlugin): Promise<string | null> {
 	const states = await getPluginStates(env);
 	return cleanupRefusal(entry, catalog.available, { built: (id) => !!findPlugin(id), on: (id) => isEnabledIn(states, id) });
 }
@@ -44,7 +44,7 @@ async function countRows(db: D1Database, table: string): Promise<number | null> 
 }
 
 /** The owned tables of an app with their row counts, and whether "Remove data" is allowed now. */
-export async function describePluginData(env: CloudflareEnv, id: string): Promise<PluginDataSummary> {
+export async function describePluginData(env: AppEnv, id: string): Promise<PluginDataSummary> {
 	const entry = entryOf(id);
 	if (!entry?.tables?.length) throw new PluginChangeError("This plugin keeps no data of its own", 404);
 	const tables: PluginDataTable[] = [];
@@ -60,7 +60,7 @@ export async function describePluginData(env: CloudflareEnv, id: string): Promis
  * needs it is on. Refuses for an app whose data other code still reads (`cleanupBlocked`).
  */
 /** Email: every row goes, the tables stay (core and Calendar keep foreign keys into them), so nothing outside the app can hit a missing table. */
-async function emptyAppData(env: CloudflareEnv, actor: { userId: string; surface: string }, id: string, entry: CatalogPlugin, before: PluginDataSummary): Promise<PluginDataSummary & { dropped: string[] }> {
+async function emptyAppData(env: AppEnv, actor: { userId: string; surface: string }, id: string, entry: CatalogPlugin, before: PluginDataSummary): Promise<PluginDataSummary & { dropped: string[] }> {
 	const { emptied, remaining, failed } = await emptyOwnedTables(env.DB, entry.tables ?? []);
 	await getDb(env).delete(pluginRecords).where(eq(pluginRecords.pluginId, id));
 	await clearSharedSyncRows(env, id);
@@ -73,7 +73,7 @@ async function emptyAppData(env: CloudflareEnv, actor: { userId: string; surface
 	return { ...before, tables: before.tables.map((table) => ({ ...table, rows: 0 })), dropped: [] };
 }
 
-export async function cleanupPluginData(env: CloudflareEnv, actor: { userId: string; surface: string }, id: string): Promise<PluginDataSummary & { dropped: string[] }> {
+export async function cleanupPluginData(env: AppEnv, actor: { userId: string; surface: string }, id: string): Promise<PluginDataSummary & { dropped: string[] }> {
 	const entry = entryOf(id);
 	if (!entry?.tables?.length) throw new PluginChangeError("This plugin keeps no data of its own", 404);
 	const blocked = await dataCleanupBlocker(env, entry);

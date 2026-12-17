@@ -1,4 +1,4 @@
-import { getEnv } from "@/lib/cloudflare";
+import { getEnv } from "@/lib/env";
 import { getCurrentUser } from "@/lib/auth/cookies";
 import { getAgentEnabled } from "@/lib/agent/provider";
 

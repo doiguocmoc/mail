@@ -8,7 +8,7 @@ const fixture = await loadFixture({
 	mocks: {
 		"next/server": "export const NextResponse={json:(data,init)=>Response.json(data,init)};",
 		"@/db": "export function getDb(){return globalThis.passwordTest.db}",
-		"@/lib/cloudflare": "export function getEnv(){return {}}",
+		"@/lib/env": "export function getEnv(){return {}}",
 		"@/lib/auth/cookies": "export async function requireUser(){return globalThis.passwordTest.user}",
 		"@/lib/auth/session": "export function getSessionTokenFromRequestHeaders(){return 'session'} export async function deleteUserSessions(){}",
 		"@/lib/auth/password": "export const PASSWORDLESS_PASSWORD_HASH='!passkey-only'; export function hasPasswordHash(value){return value!=='!passkey-only'} export function hashPassword(value){return 'hashed-'+value} export function verifyPassword(){return false}",

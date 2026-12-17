@@ -9,7 +9,7 @@ import { isNodeRuntime } from "@/lib/runtime";
  * SMTP relay expect. Only the self-hosted server has a mail listener, so
  * elsewhere only DMARC is listed: MX and SPF come from the providers.
  */
-export async function getManualDomainDns(env: CloudflareEnv, hostname: string): Promise<DomainDnsView> {
+export async function getManualDomainDns(env: AppEnv, hostname: string): Promise<DomainDnsView> {
 	const nodeRuntime = isNodeRuntime(env);
 	const mailHost = process.env.MAIL_HOSTNAME?.trim() || `mail.${hostname}`;
 	const selector = process.env.DKIM_SELECTOR?.trim() || "mail";

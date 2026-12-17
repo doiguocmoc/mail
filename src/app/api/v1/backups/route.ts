@@ -1,7 +1,7 @@
 import { authenticateAdminApiKey } from "@/lib/api/admin-auth";
 import { isPrimaryAdmin } from "@/lib/auth/admin";
 import type { SessionUser } from "@/lib/auth/types";
-import { getEnv } from "@/lib/cloudflare";
+import { getEnv } from "@/lib/env";
 import { listBackups } from "@/lib/backups/service";
 
 /** The backups this installation made and kept. */

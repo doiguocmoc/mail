@@ -30,7 +30,7 @@ const toItem = (checks: CheckRow[]): SystemItem["checks"] =>
  * version exists and whether the installed versions work together. Checks run now; upstream versions come from
  * the last time an admin asked (`refresh`).
  */
-export async function getSystemOverview(env: CloudflareEnv, options: { refresh?: boolean } = {}): Promise<SystemOverview> {
+export async function getSystemOverview(env: AppEnv, options: { refresh?: boolean } = {}): Promise<SystemOverview> {
 	const built = new Set(buildPlugins().map((plugin) => plugin.id));
 	const states = await getPluginStates(env);
 	const rows = await runChecks(await collectChecks(env));
@@ -42,7 +42,7 @@ export async function getSystemOverview(env: CloudflareEnv, options: { refresh?:
 	}
 
 	const releaseSnapshot = options.refresh && releasePlugins().length ? await refreshReleases(env).catch(() => null) : await readReleases(env).catch(() => null);
-	const db = env.DB_PRIMARY ?? env.DB;
+	const db = env.DB;
 	const items: SystemItem[] = await Promise.all(catalog.available.map(async (plugin) => {
 		const checks = rows.filter((row) => row.owner === plugin.id);
 		const inBuild = built.has(plugin.id);

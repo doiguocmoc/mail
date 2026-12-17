@@ -1,5 +1,5 @@
 import { requireSessionUser } from "@/lib/api/auth";
-import { getEnv } from "@/lib/cloudflare";
+import { getEnv } from "@/lib/env";
 import { fetchRemoteImage, RemoteImageError } from "@/lib/remote-images/fetch";
 import { allowRemoteImageRequest } from "@/lib/remote-images/rate-limit";
 

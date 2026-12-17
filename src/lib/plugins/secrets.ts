@@ -6,7 +6,7 @@
 const PREFIX = "enc1.";
 const MIN_KEY_LENGTH = 16;
 
-function secretKey(env: CloudflareEnv): string | null {
+function secretKey(env: AppEnv): string | null {
 	const key = env.PLUGIN_ENCRYPTION_KEY || env.MCP_ENCRYPTION_KEY;
 	return key && key.length >= MIN_KEY_LENGTH ? key : null;
 }
@@ -19,7 +19,7 @@ async function cryptoKey(secret: string): Promise<CryptoKey> {
 const toBase64 = (bytes: Uint8Array) => btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join(""));
 const fromBase64 = (value: string) => Uint8Array.from(atob(value), (char) => char.charCodeAt(0));
 
-export async function sealSecret(env: CloudflareEnv, value: string, context: string): Promise<string> {
+export async function sealSecret(env: AppEnv, value: string, context: string): Promise<string> {
 	const secret = secretKey(env);
 	if (!secret) return value;
 	const iv = crypto.getRandomValues(new Uint8Array(12));
@@ -27,7 +27,7 @@ export async function sealSecret(env: CloudflareEnv, value: string, context: str
 	return `${PREFIX}${toBase64(iv)}.${toBase64(new Uint8Array(data))}`;
 }
 
-export async function openSecret(env: CloudflareEnv, stored: string, context: string): Promise<string> {
+export async function openSecret(env: AppEnv, stored: string, context: string): Promise<string> {
 	if (!stored.startsWith(PREFIX)) return stored;
 	const secret = secretKey(env);
 	if (!secret) throw new Error("This setting is encrypted, but PLUGIN_ENCRYPTION_KEY is not set.");

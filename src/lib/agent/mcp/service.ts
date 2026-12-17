@@ -27,7 +27,7 @@ function allowedTools(row: Row): string[] {
 }
 
 /** Empty before the migration is applied, so the rest of the assistant keeps working. */
-async function savedRows(env: CloudflareEnv, userId: string): Promise<Row[]> {
+async function savedRows(env: AppEnv, userId: string): Promise<Row[]> {
 	try {
 		return await getDb(env).select().from(mcpCredentials).where(eq(mcpCredentials.userId, userId)).orderBy(asc(mcpCredentials.createdAt));
 	} catch (error) {
@@ -36,7 +36,7 @@ async function savedRows(env: CloudflareEnv, userId: string): Promise<Row[]> {
 	}
 }
 
-export async function listMcpCredentials(env: CloudflareEnv, userId: string): Promise<McpCredentialList> {
+export async function listMcpCredentials(env: AppEnv, userId: string): Promise<McpCredentialList> {
 	const rows = await savedRows(env, userId);
 	return {
 		encryptionAvailable: isMcpEncryptionAvailable(env),
@@ -55,7 +55,7 @@ function uniqueName(name: string, taken: string[]): string {
  * The details to use for a saved server being tested. An empty secret keeps the stored one, but only while the
  * address is unchanged, so a stored token is never sent somewhere new.
  */
-export async function withStoredMcpSecret(env: CloudflareEnv, userId: string, id: string | undefined, input: McpServerInput): Promise<McpServerInput> {
+export async function withStoredMcpSecret(env: AppEnv, userId: string, id: string | undefined, input: McpServerInput): Promise<McpServerInput> {
 	if (!id || input.auth === "none" || input.secret?.trim()) return input;
 	const server = (await listUsableMcpServers(env, userId)).find((item) => item.id === id);
 	if (!server || server.url !== input.url) throw new Error("Enter the token again for this address");
@@ -66,7 +66,7 @@ export async function withStoredMcpSecret(env: CloudflareEnv, userId: string, id
  * Saves a new server, or replaces the one with `editingId`. Without it, a server already saved at the same
  * address is the one replaced.
  */
-export async function saveMcpCredential(env: CloudflareEnv, userId: string, input: McpServerInput, allowPlaintext: boolean, editingId?: string): Promise<string> {
+export async function saveMcpCredential(env: AppEnv, userId: string, input: McpServerInput, allowPlaintext: boolean, editingId?: string): Promise<string> {
 	if (!isPublicHttpsUrl(input.url)) throw new Error(MCP_URL_MESSAGE);
 	const db = getDb(env);
 	const rows = await db.select().from(mcpCredentials).where(eq(mcpCredentials.userId, userId));
@@ -98,11 +98,11 @@ export async function saveMcpCredential(env: CloudflareEnv, userId: string, inpu
 	return id;
 }
 
-export async function deleteMcpCredential(env: CloudflareEnv, userId: string, id: string): Promise<void> {
+export async function deleteMcpCredential(env: AppEnv, userId: string, id: string): Promise<void> {
 	await getDb(env).delete(mcpCredentials).where(and(eq(mcpCredentials.id, id), eq(mcpCredentials.userId, userId)));
 }
 
-export async function setMcpAllowedTools(env: CloudflareEnv, userId: string, id: string, tools: string[]): Promise<void> {
+export async function setMcpAllowedTools(env: AppEnv, userId: string, id: string, tools: string[]): Promise<void> {
 	await getDb(env).update(mcpCredentials).set({ allowedTools: JSON.stringify(tools) }).where(and(eq(mcpCredentials.id, id), eq(mcpCredentials.userId, userId)));
 }
 
@@ -110,7 +110,7 @@ export async function setMcpAllowedTools(env: CloudflareEnv, userId: string, id:
  * The servers the assistant may use: the user's saved ones, then those pasted into this chat. Secrets are only
  * decrypted by `resolveMcpSecret`, for the one server being called.
  */
-export async function listUsableMcpServers(env: CloudflareEnv, userId: string, temporary: McpTemporaryServer[] = []): Promise<McpServer[]> {
+export async function listUsableMcpServers(env: AppEnv, userId: string, temporary: McpTemporaryServer[] = []): Promise<McpServer[]> {
 	const saved: McpServer[] = (await savedRows(env, userId)).map((row) => ({ id: row.id, name: row.name, url: row.url, auth: row.auth, headerName: row.headerName, secret: null, saved: true, allowedTools: allowedTools(row) }));
 	const extra = temporary.filter((item) => !saved.some((server) => server.url === item.url));
 	const servers = [...saved];
@@ -119,7 +119,7 @@ export async function listUsableMcpServers(env: CloudflareEnv, userId: string, t
 	return servers;
 }
 
-export async function resolveMcpSecret(env: CloudflareEnv, userId: string, server: McpServer): Promise<McpServer> {
+export async function resolveMcpSecret(env: AppEnv, userId: string, server: McpServer): Promise<McpServer> {
 	if (!server.saved) return server;
 	const [row] = await getDb(env).select().from(mcpCredentials).where(and(eq(mcpCredentials.id, server.id), eq(mcpCredentials.userId, userId))).limit(1);
 	if (!row) throw new Error("This MCP server was removed");

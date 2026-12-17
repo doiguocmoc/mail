@@ -42,7 +42,7 @@ export type AccountSummary = {
 };
 
 /** Resolve tokens to live, enabled users; dead tokens are dropped. */
-export async function resolveAccounts(env: CloudflareEnv, tokens: string[]): Promise<AccountSummary[]> {
+export async function resolveAccounts(env: AppEnv, tokens: string[]): Promise<AccountSummary[]> {
 	if (tokens.length === 0) return [];
 	const db = getDb(env);
 	const hashes = await Promise.all(tokens.map((token) => hashSessionToken(token)));
@@ -70,7 +70,7 @@ export async function resolveAccounts(env: CloudflareEnv, tokens: string[]): Pro
 
 /** Add `token` to the set, replacing older entries for the same user. */
 export async function addAccountToken(
-	env: CloudflareEnv,
+	env: AppEnv,
 	existing: string | undefined,
 	token: string,
 	previousActive?: string,
@@ -87,7 +87,7 @@ export async function addAccountToken(
  * convenience, so a failure here must never block the login itself.
  */
 export async function rememberLogin(
-	env: CloudflareEnv,
+	env: AppEnv,
 	response: { cookies: { set: (name: string, value: string, options: ReturnType<typeof cookieOptions>) => unknown } },
 	existing: string | undefined,
 	token: string,

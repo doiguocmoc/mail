@@ -26,9 +26,9 @@ const SOURCE_LIMIT = 2000;
 const REPORTER_LIMIT = 20;
 const isoDay = (date: Date) => date.toISOString().slice(0, 10);
 
-type SendMail = (env: CloudflareEnv, input: SystemMailInput) => Promise<boolean>;
+type SendMail = (env: AppEnv, input: SystemMailInput) => Promise<boolean>;
 
-async function defaultSendMail(env: CloudflareEnv, input: SystemMailInput) {
+async function defaultSendMail(env: AppEnv, input: SystemMailInput) {
 	return (await import("@/lib/email/system-mail")).sendSystemEmail(env, input);
 }
 
@@ -37,7 +37,7 @@ async function defaultSendMail(env: CloudflareEnv, input: SystemMailInput) {
  * in the 30 days before yesterday, most first) always come first, so a verified attacker claiming huge volumes from
  * many fresh domains cannot push an established reporter out; new reporters, busiest first, fill the slots left.
  */
-async function yesterdaysReporters(env: CloudflareEnv, domainId: string, day: string, priorFrom: string): Promise<string[]> {
+async function yesterdaysReporters(env: AppEnv, domainId: string, day: string, priorFrom: string): Promise<string[]> {
 	const volume = sql<number>`coalesce(sum(case when ${stats.day} = ${day} then ${stats.messageCount} else 0 end), 0)`;
 	const history = sql<number>`count(distinct case when ${stats.day} < ${day} then ${stats.day} end)`;
 	const rows = await getDb(env).select({ reporter: stats.reporterOrg, volume, history }).from(stats)
@@ -54,7 +54,7 @@ async function yesterdaysReporters(env: CloudflareEnv, domainId: string, day: st
  * One reporter's per-source totals for yesterday and for the 30 days before it. The limit is per reporter, so a
  * reporter with thousands of sources cannot push another's out, and only that reporter's own history is consulted.
  */
-async function reporterTotals(env: CloudflareEnv, domainId: string, reporter: string, yesterday: string, priorFrom: string): Promise<{ yesterday: SourceTotals[]; prior30: SourceTotals[] }> {
+async function reporterTotals(env: AppEnv, domainId: string, reporter: string, yesterday: string, priorFrom: string): Promise<{ yesterday: SourceTotals[]; prior30: SourceTotals[] }> {
 	const passed = sql`(${stats.dkimAligned} or ${stats.spfAligned})`;
 	const sumWhen = (condition: ReturnType<typeof sql>, onlyPassed: boolean) => sql<number>`coalesce(sum(case when ${condition}${onlyPassed ? sql` and ${passed}` : sql``} then ${stats.messageCount} else 0 end), 0)`;
 	const isYesterday = sql`${stats.day} = ${yesterday}`;
@@ -93,7 +93,7 @@ function alertText(hostname: string, alert: EvaluatedAlert): string {
 	return lines.join("\n");
 }
 
-async function runAlerts(env: CloudflareEnv, now: Date, sendMail: SendMail) {
+async function runAlerts(env: AppEnv, now: Date, sendMail: SendMail) {
 	const db = getDb(env);
 	const enabled = await db.select({
 		domainId: domainDeliverability.domainId,
@@ -147,7 +147,7 @@ async function purge(db: ReturnType<typeof getDb>, budget: number, select: (limi
 	return used;
 }
 
-async function runRetention(env: CloudflareEnv, now: Date) {
+async function runRetention(env: AppEnv, now: Date) {
 	const db = getDb(env);
 	const cutoff = new Date(now.getTime() - RETENTION.days * DAY_MS);
 	await purge(db, RETENTION.batches.reports,
@@ -168,7 +168,7 @@ async function runRetention(env: CloudflareEnv, now: Date) {
  * The daily deliverability job (02:00 UTC): DMARC alerts for domains with reporting on, retention, and the end of MTA-STS removal periods. Alerts are deduplicated by
  * (domain, kind, day), so a re-run never repeats one or its email. Does nothing before the migration is applied.
  */
-export async function runDeliverabilityDaily(env: CloudflareEnv, now: Date = new Date(), deps: { sendMail?: SendMail; mtaStsDeps?: MtaStsDeps } = {}): Promise<void> {
+export async function runDeliverabilityDaily(env: AppEnv, now: Date = new Date(), deps: { sendMail?: SendMail; mtaStsDeps?: MtaStsDeps } = {}): Promise<void> {
 	// Independent steps: one failing (or one whose migration is not applied yet) never skips the others.
 	let failure: unknown;
 	for (const step of [

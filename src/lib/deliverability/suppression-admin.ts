@@ -21,7 +21,7 @@ export type SuppressionItem = {
 };
 
 export async function listSuppressions(
-	env: CloudflareEnv,
+	env: AppEnv,
 	domainId: string,
 	query: { q?: string; reason?: string; offset?: number; limit?: number },
 ): Promise<{ items: SuppressionItem[]; total: number }> {
@@ -47,7 +47,7 @@ export async function listSuppressions(
 }
 
 /** The removed address, or null when the id is not an entry of this domain. */
-export async function removeSuppression(env: CloudflareEnv, domainId: string, id: string): Promise<{ email: string } | null> {
+export async function removeSuppression(env: AppEnv, domainId: string, id: string): Promise<{ email: string } | null> {
 	const [removed] = await getDb(env).delete(emailSuppressions)
 		.where(and(eq(emailSuppressions.id, id), eq(emailSuppressions.domainId, domainId)))
 		.returning({ email: emailSuppressions.email });
@@ -55,7 +55,7 @@ export async function removeSuppression(env: CloudflareEnv, domainId: string, id
 }
 
 /** Makes an entry of this domain enforceable; the address, or null when the id is not an entry of this domain. */
-export async function confirmSuppression(env: CloudflareEnv, domainId: string, id: string): Promise<{ email: string } | null> {
+export async function confirmSuppression(env: AppEnv, domainId: string, id: string): Promise<{ email: string } | null> {
 	const [confirmed] = await getDb(env).update(emailSuppressions).set({ confirmed: true })
 		.where(and(eq(emailSuppressions.id, id), eq(emailSuppressions.domainId, domainId)))
 		.returning({ email: emailSuppressions.email });

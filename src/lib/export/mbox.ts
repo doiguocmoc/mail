@@ -18,7 +18,7 @@ function getMboxFromLine(date: Date): string {
 }
 
 /** `userId` is the exporting user: other users' drafts in a shared mailbox are left out. */
-export async function exportMailboxToMbox(env: CloudflareEnv, mailboxId: string, userId: string): Promise<string> {
+export async function exportMailboxToMbox(env: AppEnv, mailboxId: string, userId: string): Promise<string> {
 	const db = getDb(env);
 	const rows = await db
 		.select({

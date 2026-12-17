@@ -9,7 +9,7 @@ import { isMultiPartSuffix, isSharedMailDomain, registrableDomain } from "@/lib/
 import { getContactId, getContactNameFromAddress, getPartyDisplayName } from "@/lib/contacts/utils";
 import { importGravatarAvatar } from "@/lib/contacts/gravatar";
 
-export async function upsertContactFromAddress(env: CloudflareEnv, input: ContactInput) {
+export async function upsertContactFromAddress(env: AppEnv, input: ContactInput) {
 	const email = normalizeEmailAddress(input.address);
 	if (!email) return null;
 
@@ -60,7 +60,7 @@ export async function upsertContactFromAddress(env: CloudflareEnv, input: Contac
 const MAX_AVATAR_LOOKUPS = 20;
 
 export async function upsertContactsFromAddresses(
-	env: CloudflareEnv,
+	env: AppEnv,
 	userId: string,
 	addresses: string[],
 	source: ContactSource = "outbound",
@@ -128,7 +128,7 @@ export async function upsertContactsFromAddresses(
 	}
 }
 
-export async function getContactDisplayNameMap(env: CloudflareEnv, userId: string, addresses: string[]) {
+export async function getContactDisplayNameMap(env: AppEnv, userId: string, addresses: string[]) {
 	const emails = Array.from(new Set(addresses.map(normalizeEmailAddress).filter(Boolean)));
 	if (emails.length === 0) return new Map<string, ContactDisplayName>();
 
@@ -149,7 +149,7 @@ export async function getContactDisplayNameMap(env: CloudflareEnv, userId: strin
 
 const CONTACT_EMAIL_CHUNK = 90;
 
-export async function getContactCardMap(env: CloudflareEnv, userId: string, addresses: string[]) {
+export async function getContactCardMap(env: AppEnv, userId: string, addresses: string[]) {
 	const emails = Array.from(new Set(addresses.map(normalizeEmailAddress).filter(Boolean)));
 	if (emails.length === 0) return new Map<string, ContactCard>();
 
@@ -170,7 +170,7 @@ export async function getContactCardMap(env: CloudflareEnv, userId: string, addr
 }
 
 export async function getMessageContactNames(
-	env: CloudflareEnv,
+	env: AppEnv,
 	userId: string,
 	fromAddr: string,
 	toAddr: string,
@@ -185,7 +185,7 @@ export async function getMessageContactNames(
 	};
 }
 
-export async function blockContact(env: CloudflareEnv, input: BlockContactInput) {
+export async function blockContact(env: AppEnv, input: BlockContactInput) {
 	const email = normalizeEmailAddress(input.address);
 	if (!email) throw new Error("Contact email is required");
 
@@ -270,7 +270,7 @@ function toAsciiHost(host: string): string | null {
  * same kind of rule `blockContact` adds for one address. Refused for domains hosted on this installation (or
  * containing one) and for shared mailbox providers, where one address says nothing about the rest.
  */
-export async function blockSenderDomain(env: CloudflareEnv, input: BlockContactInput) {
+export async function blockSenderDomain(env: AppEnv, input: BlockContactInput) {
 	const address = normalizeEmailAddress(input.address);
 	const sender = address.includes("@") ? address.slice(address.lastIndexOf("@") + 1) : "";
 	const host = toAsciiHost(sender);

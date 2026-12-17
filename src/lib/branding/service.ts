@@ -7,7 +7,7 @@ export const APP_SETTINGS_ID = "default";
 export const DEFAULT_APP_NAME = "LBK Mail";
 export const BRANDING_ICON_KEY = "branding/app-icon";
 
-export async function getBranding(env: CloudflareEnv): Promise<Branding> {
+export async function getBranding(env: AppEnv): Promise<Branding> {
 	try {
 		const [settings] = await getDb(env)
 			.select()
@@ -24,7 +24,7 @@ export async function getBranding(env: CloudflareEnv): Promise<Branding> {
 }
 
 export async function updateBranding(
-	env: CloudflareEnv,
+	env: AppEnv,
 	input: { appName: string; icon?: File | null },
 ): Promise<Branding> {
 	let iconKey: string | undefined;

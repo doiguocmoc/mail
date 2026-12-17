@@ -14,7 +14,7 @@ const allow = createRateLimiter();
 
 const failure = (error: string, status: number) => Response.json({ error }, { status });
 
-async function authorize(env: CloudflareEnv, request: Request, route: PluginRoute): Promise<{ user: PluginUser | null } | { error: Response }> {
+async function authorize(env: AppEnv, request: Request, route: PluginRoute): Promise<{ user: PluginUser | null } | { error: Response }> {
 	let user: SessionUser | null = null;
 	const key = await authenticateApiKey(env, request.headers.get("authorization"));
 	if (key) {
@@ -35,7 +35,7 @@ async function authorize(env: CloudflareEnv, request: Request, route: PluginRout
  * Serves one plugin route. `fallback` answers for legacy paths that external systems call: they must keep
  * responding even when the plugin is switched off or missing.
  */
-export async function dispatchPluginRoute(env: CloudflareEnv, request: Request, pluginId: string, segments: string[], fallback?: () => Response): Promise<Response> {
+export async function dispatchPluginRoute(env: AppEnv, request: Request, pluginId: string, segments: string[], fallback?: () => Response): Promise<Response> {
 	const missing = fallback ?? (() => failure("Not found", 404));
 	const plugin: PluginDefinition | undefined = findPlugin(pluginId);
 	const match = plugin && matchRoute(plugin.routes, request.method, segments);

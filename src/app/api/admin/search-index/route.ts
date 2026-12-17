@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { assertAdmin } from "@/lib/auth/admin";
 import { requireSessionUser } from "@/lib/api/auth";
-import { getEnv } from "@/lib/cloudflare";
+import { getEnv } from "@/lib/env";
 import { getSearchIndexStatus, rebuildSearchIndex } from "@/lib/search/index-admin";
 import { hasValidSessionMutationOrigin } from "@/lib/auth/origin";
 

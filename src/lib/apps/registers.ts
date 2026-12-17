@@ -12,14 +12,14 @@ import { isAppOn } from "./availability-utils";
  */
 
 /** Whether this build item may act now: an app must be on and have what it requires, anything else just be enabled. */
-async function isActive(env: CloudflareEnv, plugin: PluginDefinition): Promise<boolean> {
+async function isActive(env: AppEnv, plugin: PluginDefinition): Promise<boolean> {
 	const states = await getPluginStates(env);
 	const entry = catalog.available.find((item) => item.id === plugin.id);
 	if (entry?.kind === "app") return isAppOn(catalog.available, new Set(buildPlugins().map((item) => item.id)), states, plugin.id);
 	return isEnabledIn(states, plugin.id);
 }
 
-export async function activePlugins(env: CloudflareEnv, uses: (plugin: PluginDefinition) => boolean): Promise<PluginDefinition[]> {
+export async function activePlugins(env: AppEnv, uses: (plugin: PluginDefinition) => boolean): Promise<PluginDefinition[]> {
 	const found = buildPlugins().filter(uses);
 	const active: PluginDefinition[] = [];
 	for (const plugin of found) if (await isActive(env, plugin)) active.push(plugin);
@@ -27,7 +27,7 @@ export async function activePlugins(env: CloudflareEnv, uses: (plugin: PluginDef
 }
 
 /** Runs the recurring tasks of every active app for one cadence. One failing task is logged and never stops the others. */
-export async function runAppJobs(env: CloudflareEnv, now: Date, schedule: AppJobEntry["schedule"]): Promise<void> {
+export async function runAppJobs(env: AppEnv, now: Date, schedule: AppJobEntry["schedule"]): Promise<void> {
 	for (const plugin of await activePlugins(env, (item) => !!item.registers?.["app.jobs"]?.some((job) => job.schedule === schedule))) {
 		for (const job of plugin.registers?.["app.jobs"] ?? []) {
 			if (job.schedule !== schedule) continue;
@@ -45,10 +45,10 @@ export type CleanupFailure = { owner: string; entry: string; event: AccountEvent
 const FAILURES = "cleanup-failures";
 const MAX_FAILURES = 50;
 
-const failureStore = (env: CloudflareEnv) => createPluginStorage(env, "$core");
+const failureStore = (env: AppEnv) => createPluginStorage(env, "$core");
 
 /** What the apps could not clean up after account events, newest first, for the System page. */
-export async function listCleanupFailures(env: CloudflareEnv): Promise<CleanupFailure[]> {
+export async function listCleanupFailures(env: AppEnv): Promise<CleanupFailure[]> {
 	try {
 		const record = await failureStore(env).get<CleanupFailure[]>(FAILURES, "list");
 		// A failure stays listed for 30 days, long enough for an administrator to look at it.
@@ -59,11 +59,11 @@ export async function listCleanupFailures(env: CloudflareEnv): Promise<CleanupFa
 	}
 }
 
-export async function clearCleanupFailures(env: CloudflareEnv): Promise<void> {
+export async function clearCleanupFailures(env: AppEnv): Promise<void> {
 	await failureStore(env).delete(FAILURES, "list").catch(() => undefined);
 }
 
-async function recordFailure(env: CloudflareEnv, failure: CleanupFailure): Promise<void> {
+async function recordFailure(env: AppEnv, failure: CleanupFailure): Promise<void> {
 	try {
 		const list = [failure, ...(await listCleanupFailures(env))].slice(0, MAX_FAILURES);
 		await failureStore(env).put(FAILURES, "list", list);
@@ -77,7 +77,7 @@ async function recordFailure(env: CloudflareEnv, failure: CleanupFailure): Promi
  * listed on Admin -> System, never thrown, so one broken app cannot stop the deletion or the other apps.
  * Returns how many entries failed.
  */
-export async function emitAccountEvent(env: CloudflareEnv, event: AccountEvent, input: Omit<AccountEventInput, "env">): Promise<number> {
+export async function emitAccountEvent(env: AppEnv, event: AccountEvent, input: Omit<AccountEventInput, "env">): Promise<number> {
 	let failed = 0;
 	for (const plugin of await activePlugins(env, (item) => !!item.registers?.["account.events"]?.some((entry) => entry.event === event))) {
 		for (const entry of plugin.registers?.["account.events"] ?? []) {
@@ -98,7 +98,7 @@ export async function emitAccountEvent(env: CloudflareEnv, event: AccountEvent, 
  * A service another app offers (`calendar.v1`), or null when nothing active offers it. The caller skips its own
  * feature on null; it never needs to know which package answered.
  */
-export async function getService<T>(env: CloudflareEnv, name: string): Promise<T | null> {
+export async function getService<T>(env: AppEnv, name: string): Promise<T | null> {
 	for (const plugin of await activePlugins(env, (item) => !!item.registers?.services?.[name])) return plugin.registers!.services![name] as T;
 	return null;
 }

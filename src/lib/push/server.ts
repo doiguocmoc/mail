@@ -79,7 +79,7 @@ async function hkdf(
 	return block.slice(0, length);
 }
 
-function parseVapidConfig(env: CloudflareEnv): VapidConfig | null {
+function parseVapidConfig(env: AppEnv): VapidConfig | null {
 	const publicKey = env.VAPID_PUBLIC_KEY?.trim();
 	const privateKey = env.VAPID_PRIVATE_KEY?.trim();
 	const subject = env.VAPID_SUBJECT?.trim();
@@ -104,7 +104,7 @@ function parseVapidConfig(env: CloudflareEnv): VapidConfig | null {
 	return { publicKey, privateKey, subject };
 }
 
-export function getVapidPublicKey(env: CloudflareEnv): string | null {
+export function getVapidPublicKey(env: AppEnv): string | null {
 	return parseVapidConfig(env)?.publicKey ?? null;
 }
 
@@ -260,7 +260,7 @@ export function buildNewMessagePushContent(payload: NewMessageNotification): Pus
 }
 
 export async function sendPushNotifications(
-	env: CloudflareEnv,
+	env: AppEnv,
 	userIds: string[],
 	payload: NewMessageNotification,
 ): Promise<void> {
@@ -269,7 +269,7 @@ export async function sendPushNotifications(
 
 /** Delivers an arbitrary notification (title, body, tag, in-app url) to every live Web Push subscription of the users. */
 export async function sendPushContent(
-	env: CloudflareEnv,
+	env: AppEnv,
 	userIds: string[],
 	content: PushContent,
 ): Promise<void> {

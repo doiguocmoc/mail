@@ -4,7 +4,7 @@ import { getDb } from "@/db";
 import { auditLogs, domains, mailboxes, users } from "@/db/schema";
 import { assertPrimaryAdmin } from "@/lib/auth/admin";
 import { requireUser } from "@/lib/auth/cookies";
-import { getEnv } from "@/lib/cloudflare";
+import { getEnv } from "@/lib/env";
 import { parseLimit } from "@/lib/api/query-params";
 
 export async function GET(request: Request) {

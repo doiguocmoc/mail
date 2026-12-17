@@ -6,12 +6,11 @@ import { ROW_GRID, StatusBadge, StatusRow } from "./status-row";
 import DnsRecordTable from "./DnsRecordTable";
 import { toDnsTableRecord } from "./dns-record-utils";
 import { SetupSnapshotContext } from "./setup-snapshot-context";
-import CloudflareReceivingConfig from "./CloudflareReceivingConfig";
 import ReceivingSetupSection from "./ReceivingSetupSection";
 import SendingSetupSection from "./SendingSetupSection";
 import DomainWebmailLink from "./DomainWebmailLink";
 import { PluginSlot } from "@/plugins/plugin-slot";
-import { defaultReceivingCopy, defaultSendingCopy, sendsThroughCloudflare } from "./platform-utils";
+import { defaultReceivingCopy } from "./platform-utils";
 import type { DnsAuthRecord, DomainDnsDetailsProps } from "./types";
 
 export default function DomainDnsDetails({
@@ -27,7 +26,6 @@ export default function DomainDnsDetails({
 	onReceivingProviderChange,
 	receivingProviderBusy,
 	receivingProviderMessage,
-	onDnsChanged,
 	platform,
 	onRecheck,
 	recheckVersion,
@@ -37,36 +35,15 @@ export default function DomainDnsDetails({
 	const [rechecking, setRechecking] = useState(false);
 	async function recheck() {
 		setRechecking(true);
-		// The page reports a failed recheck itself.
 		try { await onRecheck(); } catch { /* reported */ } finally { setRechecking(false); }
 	}
-	const manual = domain.zoneId === "manual" && !domain.dnsSkipped;
-	// Nothing can create records for these, so list them instead of offering a setup button.
-	const byHand = domain.zoneId === "manual" && (!domain.dnsSkipped || !platform.managesDns);
+	const byHand = true;
 	const setupRecords = domainSetupRecords(domain);
-	const manualRecords = domain.zoneId === "manual"
-		? dns.routing.missing.filter((record) => record.type === "MX" ? setupRecords.includes("mx") : !record.content?.startsWith("v=spf1") || setupRecords.includes("spf"))
-		: [];
-	const viaCloudflare = sendsThroughCloudflare(platform);
-	const subdomain = dns.sendingSubdomain;
-	const sendingOk = platform.mailer === "smtp" || (platform.mailer !== "none" && (subdomain ? dns.sendingEnabled : manual && domain.sendingEnabled));
-	const sendingLabel = subdomain
-		? t("domains.sendingFor", { name: subdomain.name, state: dns.sendingEnabled ? t("domains.enabled") : t("domains.disabled") })
-		: manual
-			? domain.sendingEnabled
-				? t("domains.sendingConfigured")
-				: t("domains.sendingNotConfigured")
-			: t("domains.sendingNotSet");
-	// A manual zone has no routing records to read, so the published MX decides.
-	const byMx = domain.zoneId === "manual";
-	const routingOk = byMx ? audit?.mx.status === "ok" : dns.routing.missing.length === 0 && (dns.routing.records.length > 0 || domain.routingEnabled);
-	const routingLabel = byMx
-		? t(audit?.mx.status === "ok" ? "dns.found" : audit?.mx.status === "missing" ? "dns.missing" : "dns.notVerified")
-		: routingOk
-			? t("domains.routingConfigured")
-			: dns.routing.missing.length > 0
-				? t("domains.recordsMissing", { count: dns.routing.missing.length })
-				: t("domains.noRoutingRecords");
+	const manualRecords = dns.routing.missing.filter((record) =>
+		record.type === "MX" ? setupRecords.includes("mx") : !record.content?.startsWith("v=spf1") || setupRecords.includes("spf"),
+	);
+	const routingOk = audit?.mx.status === "ok";
+	const routingLabel = t(audit?.mx.status === "ok" ? "dns.found" : audit?.mx.status === "missing" ? "dns.missing" : "dns.notVerified");
 
 	const auditRow = (record: DnsAuthRecord) => {
 		if (!audit) return null;
@@ -99,35 +76,13 @@ export default function DomainDnsDetails({
 		);
 	};
 
-	// DKIM belongs to Cloudflare's sending subdomain, which only a managed zone has.
-	const needsDkim = viaCloudflare && !byMx;
-	const sendingCopy = defaultSendingCopy(platform);
-
-	const cloudflareConfig = (
-		<ul className="space-y-2">
-			{viaCloudflare ? (
-				<StatusRow ok={!!sendingOk} title={t("domains.emailSending")} hint={t("domains.emailSendingHint")}>{sendingLabel}</StatusRow>
-			) : (
-				<StatusRow ok={!!sendingOk} title={t(sendingCopy.titleKey)} hint={t(sendingCopy.descriptionKey)}>
-					{t(platform.mailer === "smtp" ? "domains.sendingConfigured" : "domains.sendingNotConfigured")}
-				</StatusRow>
-			)}
-			{needsDkim && auditRow("dkim")}
-		</ul>
-	);
-
 	const receivingCopy = defaultReceivingCopy(platform);
-	const ownReceiving = platform.runtime !== "cloudflare";
-	const cloudflareReceiving = (
-		<CloudflareReceivingConfig
-			domainId={domain.id}
-			title={ownReceiving ? t(receivingCopy.titleKey) : t("domains.emailRouting")}
-			hint={ownReceiving ? t(receivingCopy.descriptionKey) : t("domains.emailRoutingHint")}
-			routingOk={routingOk}
-			routingLabel={routingLabel}
-			manual={byHand}
-			onChanged={onDnsChanged}
-		/>
+	const defaultReceiving = (
+		<ul className="space-y-2">
+			<StatusRow ok={routingOk} title={t(receivingCopy.titleKey)} hint={t(receivingCopy.descriptionKey)}>
+				{routingLabel}
+			</StatusRow>
+		</ul>
 	);
 
 	if (mailOff) {
@@ -158,18 +113,15 @@ export default function DomainDnsDetails({
 					<ul className="mt-3 space-y-2">
 						{setupRecords.map(auditRow)}
 					</ul>
-					{byHand && (
-						<p className="mt-3 text-xs text-neutral-500">
-							{t("domains.manualDnsNote")}
-						</p>
-					)}
+					<p className="mt-3 text-xs text-neutral-500">
+						{t("domains.manualDnsNote")}
+					</p>
 					{manualRecords.length > 0 && (
 						<DnsRecordTable className="mt-2" rowClassName="bg-neutral-50" hostname={domain.hostname} records={manualRecords.map(toDnsTableRecord)} />
 					)}
 					{setupMessage && <p role="alert" className="text-xs text-red-600">{setupMessage}</p>}
 				</section>
 			)}
-			{/* A send-as domain only sends: its mail still arrives wherever its MX points, so nothing here touches receiving. */}
 			{!domain.sendAs && <ReceivingSetupSection
 				key={`receiving-${recheckVersion}`}
 				domain={domain}
@@ -177,8 +129,8 @@ export default function DomainDnsDetails({
 				onChange={onReceivingProviderChange}
 				busy={receivingProviderBusy}
 				message={receivingProviderMessage}
-				cloudflareConfig={cloudflareReceiving}
-				cloudflareOk={routingOk}
+				defaultConfig={defaultReceiving}
+				defaultOk={routingOk}
 			/>}
 			<SendingSetupSection
 				key={`sending-${recheckVersion}`}
@@ -187,8 +139,6 @@ export default function DomainDnsDetails({
 				onChange={onSendingProviderChange}
 				busy={sendingProviderBusy}
 				message={sendingProviderMessage}
-				cloudflareConfig={cloudflareConfig}
-				cloudflareOk={!!sendingOk && (!needsDkim || audit?.dkim.status === "ok")}
 			/>
 			<PluginSlot name="domains.detail" domain={domain} runtime={platform.runtime} />
 		</div>

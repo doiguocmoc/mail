@@ -20,7 +20,7 @@ export function normalizeRecoveryCode(code: string): string {
 }
 
 /** Replace the user's codes with a fresh set and return them in the clear, once. */
-export async function issueRecoveryCodes(env: CloudflareEnv, userId: string): Promise<string[]> {
+export async function issueRecoveryCodes(env: AppEnv, userId: string): Promise<string[]> {
 	const db = getDb(env);
 	const codes = Array.from({ length: CODE_COUNT }, generateCode);
 	await db.delete(mfaRecoveryCodes).where(eq(mfaRecoveryCodes.userId, userId));
@@ -33,7 +33,7 @@ export async function issueRecoveryCodes(env: CloudflareEnv, userId: string): Pr
 }
 
 /** Burn a code if it is one of the user's unused ones. */
-export async function consumeRecoveryCode(env: CloudflareEnv, userId: string, code: string): Promise<boolean> {
+export async function consumeRecoveryCode(env: AppEnv, userId: string, code: string): Promise<boolean> {
 	const db = getDb(env);
 	const codeHash = await hashSessionToken(normalizeRecoveryCode(code));
 	const [row] = await db
@@ -50,7 +50,7 @@ export async function consumeRecoveryCode(env: CloudflareEnv, userId: string, co
 	return used.length > 0;
 }
 
-export async function countUnusedRecoveryCodes(env: CloudflareEnv, userId: string): Promise<number> {
+export async function countUnusedRecoveryCodes(env: AppEnv, userId: string): Promise<number> {
 	const db = getDb(env);
 	const rows = await db
 		.select({ id: mfaRecoveryCodes.id })

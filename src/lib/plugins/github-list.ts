@@ -6,7 +6,7 @@ const UPSTREAM_REPOSITORIES = ["coworkinc/mailflare", "hieunc229/mailflare"];
 
 export type RepositoryTarget = { token: string; repository: string; ref: string | null };
 
-export function repositoryTarget(env: CloudflareEnv): RepositoryTarget | { reason: string } {
+export function repositoryTarget(env: AppEnv): RepositoryTarget | { reason: string } {
 	const token = env.GITHUB_UPDATE_TOKEN?.trim();
 	const repository = env.GITHUB_UPDATE_REPO?.trim();
 	if (!token || !repository) return { reason: "Set GITHUB_UPDATE_TOKEN and GITHUB_UPDATE_REPO so LBK Mail can update the plugin list" };

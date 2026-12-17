@@ -6,7 +6,7 @@ const COLLECTION = "$settings";
 const RECORD = "default";
 
 /** Typed settings declared by `settingsSchema`, kept as one record of the plugin's own storage. */
-export function createPluginSettings(env: CloudflareEnv, plugin: PluginDefinition): PluginSettings {
+export function createPluginSettings(env: AppEnv, plugin: PluginDefinition): PluginSettings {
 	const storage = createPluginStorage(env, plugin.id);
 	const schema = plugin.settingsSchema ?? {};
 	const context = (name: string) => `plugin:${plugin.id}:${name}`;

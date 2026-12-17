@@ -13,7 +13,7 @@ const mocks = {
 	"drizzle-orm": "export const eq=()=>({})",
 	"@/db": "export const getDb=()=>({})",
 	"@/db/schema": "export const domains={}",
-	"@/lib/cloudflare": "export const getEnv=()=>({})",
+	"@/lib/env": "export const getEnv=()=>({})",
 	"@/lib/auth/cookies": "export async function requireUser(){return globalThis.__user}",
 	"@/lib/auth/origin": "export const hasValidSessionMutationOrigin=()=>true",
 	"@/lib/deliverability/mta-sts-block-response": "export async function mtaStsBlockedResponse(){return null}",

@@ -1,5 +1,5 @@
 /* MCP disabled — uncomment to re-enable
-import { getEnv } from "@/lib/cloudflare";
+import { getEnv } from "@/lib/env";
 import { getCurrentUser } from "@/lib/auth/cookies";
 import { hasValidSessionMutationOrigin } from "@/lib/auth/origin";
 import { deleteMcpCredential, setMcpAllowedTools } from "@/lib/agent/mcp/service";

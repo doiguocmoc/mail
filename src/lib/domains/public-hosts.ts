@@ -17,7 +17,7 @@ export function webmailHostname(domainHostname: string, custom?: string | null):
  * Caddy asks this list with On-Demand TLS, so adding a domain in Admin is enough to enable HTTPS
  * for it once its DNS points here; no Caddyfile edit is needed.
  */
-export async function allowedPublicHostnames(env: CloudflareEnv): Promise<Set<string>> {
+export async function allowedPublicHostnames(env: AppEnv): Promise<Set<string>> {
 	const db = getDb(env);
 	const allowed = new Set<string>();
 	const rows = await db.select({ hostname: domains.hostname, webmailHostname: domains.webmailHostname }).from(domains);
@@ -48,7 +48,7 @@ export async function allowedPublicHostnames(env: CloudflareEnv): Promise<Set<st
 	return allowed;
 }
 
-export async function isAllowedPublicHostname(env: CloudflareEnv, hostname: string): Promise<boolean> {
+export async function isAllowedPublicHostname(env: AppEnv, hostname: string): Promise<boolean> {
 	const host = normalizePublicHostname(hostname);
 	return !!host && (await allowedPublicHostnames(env)).has(host);
 }

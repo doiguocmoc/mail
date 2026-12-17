@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { getDb } from "@/db";
 import { appSettings } from "@/db/schema";
-import { getEnv } from "@/lib/cloudflare";
+import { getEnv } from "@/lib/env";
 import { applyRuntimePublicUrl, loadStoredPublicUrl } from "@/lib/app-url";
 import { parsePublicUrl, type PublicUrlParse } from "@/lib/public-url";
 import { requireSessionUser } from "@/lib/api/auth";
@@ -44,12 +44,12 @@ const schema = z.object({
 	appUrl: z.string().max(255).nullable().optional(),
 });
 
-async function readDavSwitches(env: CloudflareEnv) {
+async function readDavSwitches(env: AppEnv) {
 	const switches = await getDavSwitches(env);
 	return { davEnabled: switches.calendar, davContactsEnabled: switches.contacts };
 }
 
-async function readSettings(env: CloudflareEnv) {
+async function readSettings(env: AppEnv) {
 	const limit = await getDriveStorageLimit(env);
 	clearDavEnabledCache();
 	const shared = await getSharedFilesSettings(env);

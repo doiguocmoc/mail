@@ -6,7 +6,7 @@ import type { BackupScheduleType, BackupTableGroupId } from "./types";
 import { BACKUP_SETTINGS_ID, getUtcDayBounds, isBackupDue } from "./utils";
 import { parseExcludedBackupTableGroups } from "./table-groups";
 
-export async function getBackupSettings(env: CloudflareEnv) {
+export async function getBackupSettings(env: AppEnv) {
 	const db = getDb(env);
 	const [settings] = await db
 		.select()
@@ -23,20 +23,20 @@ const STUCK_BACKUP_MS = 30 * 60_000;
  * Marks backups that never finished as failed. A run killed mid-way (memory, deploy, timeout) cannot record its own
  * failure, and a `running` row is never reaped by retention nor deletable, so it would stay in progress forever.
  */
-export async function failStuckBackups(env: CloudflareEnv, now = new Date()): Promise<void> {
+export async function failStuckBackups(env: AppEnv, now = new Date()): Promise<void> {
 	await getDb(env)
 		.update(backups)
 		.set({ status: "failed", error: "The backup did not finish (the run was stopped before it could report).", completedAt: now })
 		.where(and(inArray(backups.status, ["queued", "running"]), lt(backups.createdAt, new Date(now.getTime() - STUCK_BACKUP_MS))));
 }
 
-export async function listBackups(env: CloudflareEnv) {
+export async function listBackups(env: AppEnv) {
 	await failStuckBackups(env);
 	return getDb(env).select().from(backups).orderBy(desc(backups.createdAt)).limit(100);
 }
 
 export async function createBackupRecord(
-	env: CloudflareEnv,
+	env: AppEnv,
 	trigger: "manual" | "scheduled",
 	createdByUserId?: string,
 ) {
@@ -49,7 +49,7 @@ export async function createBackupRecord(
 	return id;
 }
 
-export async function createScheduledBackupIfDue(env: CloudflareEnv, now: Date): Promise<string | null> {
+export async function createScheduledBackupIfDue(env: AppEnv, now: Date): Promise<string | null> {
 	const settings = await getBackupSettings(env);
 	if (!settings?.enabled) return null;
 	if (!isBackupDue(settings.scheduleType as BackupScheduleType, settings.scheduleValue, now)) return null;
@@ -72,7 +72,7 @@ export async function createScheduledBackupIfDue(env: CloudflareEnv, now: Date):
 }
 
 export async function updateBackupSettings(
-	env: CloudflareEnv,
+	env: AppEnv,
 	input: {
 		enabled: boolean;
 		scheduleType: BackupScheduleType;
@@ -89,7 +89,7 @@ export async function updateBackupSettings(
 		.where(eq(backupSettings.id, BACKUP_SETTINGS_ID));
 }
 
-export async function deleteBackup(env: CloudflareEnv, id: string): Promise<boolean> {
+export async function deleteBackup(env: AppEnv, id: string): Promise<boolean> {
 	const db = getDb(env);
 	await failStuckBackups(env);
 	const [backup] = await db.select().from(backups).where(eq(backups.id, id)).limit(1);

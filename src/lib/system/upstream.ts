@@ -65,13 +65,13 @@ export async function fetchUpstream(available: Pick<CatalogPlugin, "id" | "packa
 	return { checkedAt: now.toISOString(), systemVersion: systemTag ? versionOfTag(systemTag) : null, items };
 }
 
-const store = (env: CloudflareEnv) => createPluginStorage(env, "$core");
+const store = (env: AppEnv) => createPluginStorage(env, "$core");
 
-export async function readUpstream(env: CloudflareEnv): Promise<UpstreamSnapshot | null> {
+export async function readUpstream(env: AppEnv): Promise<UpstreamSnapshot | null> {
 	return (await store(env).get<UpstreamSnapshot>("upstream", "latest").catch(() => null))?.data ?? null;
 }
 
-export async function refreshUpstream(env: CloudflareEnv, available: Pick<CatalogPlugin, "id" | "package" | "repository">[]): Promise<UpstreamSnapshot> {
+export async function refreshUpstream(env: AppEnv, available: Pick<CatalogPlugin, "id" | "package" | "repository">[]): Promise<UpstreamSnapshot> {
 	const [fetched, previous] = await Promise.all([fetchUpstream(available), readUpstream(env)]);
 	const snapshot = keepLastGood(fetched, previous, available.map((plugin) => plugin.id));
 	await store(env).put("upstream", "latest", snapshot).catch((error) => console.error("Saving the upstream versions failed", error));

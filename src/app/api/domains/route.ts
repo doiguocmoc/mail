@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { unknownProviderMessage } from "@/lib/mail-connectors/providers";
-import { getEnv } from "@/lib/cloudflare";
+import { getEnv } from "@/lib/env";
 import { requireUser } from "@/lib/auth/cookies";
 import { isPrimaryAdmin } from "@/lib/auth/admin";
 import { getStoredPrimaryDomainId } from "@/lib/domains/primary";

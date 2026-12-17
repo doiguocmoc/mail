@@ -10,12 +10,12 @@ import { DEFAULT_DIRECT_ATTACH_MB, DEFAULT_OUTBOUND_ATTACHMENT_MAX_MB, clampDire
 export { ATTACHMENT_MULTIPART_THRESHOLD_BYTES, DEFAULT_DIRECT_ATTACH_MB, DEFAULT_OUTBOUND_ATTACHMENT_MAX_MB, maxMimeAttachmentRawBytes } from "./attachment-limits";
 
 /** This runtime's ceiling for the administrator's limit (100 MB on both Workers and Node/Docker). */
-export function getOutboundAttachmentCeilingMb(env: CloudflareEnv): number {
+export function getOutboundAttachmentCeilingMb(env: AppEnv): number {
 	return outboundAttachmentCeilingMb(isNodeRuntime(env));
 }
 
 /** The administrator's limit, clamped to the runtime's ceiling every time it is used. */
-export async function getOutboundAttachmentMaxMb(env: CloudflareEnv): Promise<number> {
+export async function getOutboundAttachmentMaxMb(env: AppEnv): Promise<number> {
 	const [settings] = await getDb(env)
 		.select({ maxMb: appSettings.outboundAttachmentMaxMb })
 		.from(appSettings)
@@ -28,7 +28,7 @@ export async function getOutboundAttachmentMaxMb(env: CloudflareEnv): Promise<nu
  * Encoded message size (MB) up to which files stay attached; the administrator sets it (20 MB by default). A database
  * without the migration yet gives the default, so a send never fails on it.
  */
-export async function getDirectAttachMb(env: CloudflareEnv): Promise<number> {
+export async function getDirectAttachMb(env: AppEnv): Promise<number> {
 	try {
 		const [settings] = await getDb(env)
 			.select({ mb: appSettings.outboundDirectAttachMb })
@@ -62,7 +62,7 @@ const SHARED_FILES_DEFAULTS: SharedFilesSettings = {
  * The Shared Files settings, clamped every time they are used. A missing row or a database whose migration has not
  * run yet gives the defaults, so a send never fails on them; any other database error is thrown.
  */
-export async function getSharedFilesSettings(env: CloudflareEnv): Promise<SharedFilesSettings> {
+export async function getSharedFilesSettings(env: AppEnv): Promise<SharedFilesSettings> {
 	try {
 		const [settings] = await getDb(env)
 			.select({

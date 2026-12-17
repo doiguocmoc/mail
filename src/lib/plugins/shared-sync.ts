@@ -5,7 +5,7 @@ import { isMissingTableError } from "@/lib/database-errors";
 import { SHARED_SYNC_ROWS } from "./data-utils";
 
 /** Clears the app's rows in the shared DAV tables so a phone resyncs from empty. Tolerates tables that are not there. */
-export async function clearSharedSyncRows(env: CloudflareEnv, id: string): Promise<void> {
+export async function clearSharedSyncRows(env: AppEnv, id: string): Promise<void> {
 	const shared = SHARED_SYNC_ROWS[id];
 	if (!shared) return;
 	const db = getDb(env);

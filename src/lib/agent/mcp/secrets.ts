@@ -6,13 +6,13 @@
 export const MIN_MCP_KEY_LENGTH = 16;
 
 /** Its own key first, else the installation's. */
-const mcpKey = (env: CloudflareEnv) => env.MCP_ENCRYPTION_KEY || env.LBKMAIL_ENCRYPTION_KEY;
+const mcpKey = (env: AppEnv) => env.MCP_ENCRYPTION_KEY || env.LBKMAIL_ENCRYPTION_KEY;
 
-export function isMcpEncryptionAvailable(env: CloudflareEnv): boolean {
+export function isMcpEncryptionAvailable(env: AppEnv): boolean {
 	return (mcpKey(env)?.length ?? 0) >= MIN_MCP_KEY_LENGTH;
 }
 
-async function encryptionKey(env: CloudflareEnv): Promise<CryptoKey> {
+async function encryptionKey(env: AppEnv): Promise<CryptoKey> {
 	if (!isMcpEncryptionAvailable(env)) throw new Error(`MCP_ENCRYPTION_KEY is missing or shorter than ${MIN_MCP_KEY_LENGTH} characters`);
 	const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(mcpKey(env)));
 	return crypto.subtle.importKey("raw", digest, "AES-GCM", false, ["encrypt", "decrypt"]);
@@ -22,13 +22,13 @@ const toBase64 = (bytes: Uint8Array) => btoa(Array.from(bytes, (byte) => String.
 const fromBase64 = (value: string) => Uint8Array.from(atob(value), (char) => char.charCodeAt(0));
 
 /** `context` binds the ciphertext to one row and address, so it cannot be moved to a server that would receive it. */
-export async function encryptMcpSecret(env: CloudflareEnv, secret: string, context: string): Promise<string> {
+export async function encryptMcpSecret(env: AppEnv, secret: string, context: string): Promise<string> {
 	const iv = crypto.getRandomValues(new Uint8Array(12));
 	const data = await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: new TextEncoder().encode(context) }, await encryptionKey(env), new TextEncoder().encode(secret));
 	return `v1.${toBase64(iv)}.${toBase64(new Uint8Array(data))}`;
 }
 
-export async function decryptMcpSecret(env: CloudflareEnv, stored: string, context: string): Promise<string> {
+export async function decryptMcpSecret(env: AppEnv, stored: string, context: string): Promise<string> {
 	const [version, iv, data] = stored.split(".");
 	if (version !== "v1" || !iv || !data) throw new Error("Unreadable MCP credential");
 	const key = await encryptionKey(env);

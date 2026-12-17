@@ -17,7 +17,7 @@ export function getOptimizedAvatarFiles(form: FormData): { full: File; preview: 
 }
 
 export async function storeAvatarImages(
-	bucket: CloudflareEnv["BUCKET"],
+	bucket: AppEnv["BUCKET"],
 	key: string,
 	full: File,
 	preview: File,
@@ -30,13 +30,13 @@ export async function storeAvatarImages(
 	});
 }
 
-export async function deleteAvatarImages(bucket: CloudflareEnv["BUCKET"], key: string): Promise<void> {
+export async function deleteAvatarImages(bucket: AppEnv["BUCKET"], key: string): Promise<void> {
 	await bucket.delete([key, avatarPreviewKeyFor(key)]);
 }
 
 export async function getAvatarImageResponse(
 	request: Request,
-	bucket: CloudflareEnv["BUCKET"],
+	bucket: AppEnv["BUCKET"],
 	key: string,
 ): Promise<Response> {
 	const url = new URL(request.url);

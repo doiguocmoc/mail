@@ -1,40 +1,8 @@
 import type { MailSocket, MailSocketOptions } from "@lbkmail/plugin-sdk/mail";
-import { isOffWorkers } from "@/lib/runtime";
 
 const CONNECT_TIMEOUT_MS = 15_000;
 
-type WorkerSocket = {
-	readable: ReadableStream<Uint8Array>;
-	writable: WritableStream<Uint8Array>;
-	opened: Promise<unknown>;
-	close(): Promise<void>;
-	startTls(): WorkerSocket;
-};
-
-/** Loaded by name so no bundler follows it: `cloudflare:sockets` exists only on Workers, `node:*` only on Node. */
 const load = (name: string): Promise<unknown> => import(/* webpackIgnore: true */ /* @vite-ignore */ name);
-
-function wrapWorker(socket: WorkerSocket): MailSocket {
-	return {
-		readable: socket.readable,
-		writable: socket.writable,
-		startTls: () => wrapWorker(socket.startTls()),
-		close: async () => {
-			try {
-				await socket.close();
-			} catch {
-				// Already closed by the server.
-			}
-		},
-	};
-}
-
-async function openWorkerSocket(options: MailSocketOptions): Promise<MailSocket> {
-	const { connect } = (await load("cloudflare:sockets")) as { connect: (address: { hostname: string; port: number }, options: { secureTransport: "on" | "off" | "starttls"; allowHalfOpen: boolean }) => WorkerSocket };
-	const socket = connect({ hostname: options.hostname, port: options.port }, { secureTransport: options.tls, allowHalfOpen: false });
-	await socket.opened;
-	return wrapWorker(socket);
-}
 
 type NodeSocket = {
 	once(event: string, listener: (...args: unknown[]) => void): NodeSocket;
@@ -54,7 +22,7 @@ function wrapNode(socket: NodeSocket, hostname: string, tls: { connect(options: 
 	};
 }
 
-async function openNodeSocket(options: MailSocketOptions): Promise<MailSocket> {
+export async function openNodeSocket(options: MailSocketOptions): Promise<MailSocket> {
 	const [net, tls, streams] = (await Promise.all([load("node:net"), load("node:tls"), load("node:stream")])) as [
 		{ connect(options: object): NodeSocket },
 		{ connect(options: object): NodeSocket },
@@ -79,7 +47,7 @@ async function openNodeSocket(options: MailSocketOptions): Promise<MailSocket> {
 	return wrapNode(socket, options.hostname, tls, streams);
 }
 
-/** A TCP connection for a mail connector: the Worker's own sockets, or Node's when self-hosted or on Vercel. */
-export function openMailSocket(env: Pick<CloudflareEnv, "LBKMAIL_RUNTIME">, options: MailSocketOptions): Promise<MailSocket> {
-	return isOffWorkers(env) ? openNodeSocket(options) : openWorkerSocket(options);
+/** A TCP connection for a mail connector using Node sockets. */
+export function openMailSocket(_env: Pick<AppEnv, "LBKMAIL_RUNTIME">, options: MailSocketOptions): Promise<MailSocket> {
+	return openNodeSocket(options);
 }

@@ -37,7 +37,7 @@ export class StaleStepUpProofError extends Error {
 }
 
 export async function createEnrollmentGrant(
-	env: CloudflareEnv,
+	env: AppEnv,
 	input: { userId: string; kind: EnrollmentGrantKind; createdByUserId?: string | null },
 ): Promise<string> {
 	const db = getDb(env);
@@ -58,7 +58,7 @@ export async function createEnrollmentGrant(
 	return token;
 }
 
-export async function getEnrollmentGrant(env: CloudflareEnv, token: string): Promise<EnrollmentGrant | null> {
+export async function getEnrollmentGrant(env: AppEnv, token: string): Promise<EnrollmentGrant | null> {
 	const db = getDb(env);
 	const [row] = await db
 		.select()
@@ -83,7 +83,7 @@ export async function getEnrollmentGrant(env: CloudflareEnv, token: string): Pro
 }
 
 /** Burn a grant after the new credential was verified and stored. */
-export async function consumeEnrollmentGrant(env: CloudflareEnv, id: string): Promise<boolean> {
+export async function consumeEnrollmentGrant(env: AppEnv, id: string): Promise<boolean> {
 	const db = getDb(env);
 	const rows = await db
 		.update(passkeyEnrollmentGrants)
@@ -93,13 +93,13 @@ export async function consumeEnrollmentGrant(env: CloudflareEnv, id: string): Pr
 	return rows.length > 0;
 }
 
-async function currentSecurityVersion(env: CloudflareEnv, userId: string): Promise<number | null> {
+async function currentSecurityVersion(env: AppEnv, userId: string): Promise<number | null> {
 	const [row] = await getDb(env).select({ securityVersion: users.securityVersion }).from(users).where(eq(users.id, userId)).limit(1);
 	return row?.securityVersion ?? null;
 }
 
 export async function createStepUpGrant(
-	env: CloudflareEnv,
+	env: AppEnv,
 	input: {
 		userId: string;
 		sessionToken: string;
@@ -176,7 +176,7 @@ async function grantConditions(input: {
  * still consume the grant atomically.
  */
 export async function peekStepUpGrant(
-	env: CloudflareEnv,
+	env: AppEnv,
 	input: { token: string; userId: string; sessionToken: string; action: StepUpAction; targetUserId?: string | null },
 ): Promise<boolean> {
 	const [row] = await getDb(env)
@@ -200,7 +200,7 @@ export async function peekStepUpGrant(
  * UPDATE keeps this single-use under concurrency.
  */
 export async function consumeStepUpGrant(
-	env: CloudflareEnv,
+	env: AppEnv,
 	input: { token: string; userId: string; sessionToken: string; action: StepUpAction; targetUserId?: string | null },
 ): Promise<boolean> {
 	const rows = await getDb(env)

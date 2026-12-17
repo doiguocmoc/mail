@@ -1,6 +1,6 @@
-﻿// Disabled — uncomment to re-enable
+// Disabled — uncomment to re-enable
 // import { eq } from "drizzle-orm";
-// import { getEnv } from "@/lib/cloudflare";
+// import { getEnv } from "@/lib/env";
 // import { getDb } from "@/db";
 // import { users } from "@/db/schema";
 // import { allowLoginAttempt } from "@/lib/auth/rate-limit";

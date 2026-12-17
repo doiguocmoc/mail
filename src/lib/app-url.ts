@@ -12,7 +12,7 @@ const processEnv = (globalThis as { process?: { env?: Record<string, string | un
 const envDefault = processEnv?.APP_URL?.trim().replace(/\/+$/, "") || null;
 
 /** The public address saved in Admin -> General, or null when it has not been set there. */
-export async function loadStoredPublicUrl(env: CloudflareEnv): Promise<string | null> {
+export async function loadStoredPublicUrl(env: AppEnv): Promise<string | null> {
 	try {
 		const [row] = await getDb(env).select({ appUrl: appSettings.appUrl }).from(appSettings).where(eq(appSettings.id, "default")).limit(1);
 		const parsed = parsePublicUrl(row?.appUrl);

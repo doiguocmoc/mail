@@ -11,7 +11,7 @@ import { getReputationKeys } from "./analyzers/reputation";
 import type { ReputationKey, SpamClassification } from "./types";
 import { TOKENIZER_VERSION } from "./weights";
 
-export async function applySpamFeedback(env: CloudflareEnv, user: SessionUser, messageId: string, classification: SpamClassification, access?: MailboxAccessLevel | null): Promise<boolean> {
+export async function applySpamFeedback(env: AppEnv, user: SessionUser, messageId: string, classification: SpamClassification, access?: MailboxAccessLevel | null): Promise<boolean> {
 	const db = getDb(env);
 	const [message] = await db.select().from(messages).where(eq(messages.id, messageId)).limit(1);
 	if (!message?.mailboxId || message.direction !== "inbound") return false;

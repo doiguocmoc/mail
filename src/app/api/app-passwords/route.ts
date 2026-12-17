@@ -1,4 +1,4 @@
-﻿// Disabled — uncomment to re-enable
+// Disabled — uncomment to re-enable
 // import { getDavSwitches } from "@/lib/dav/settings";
 // import { NextResponse } from "next/server";
 // import { desc, eq } from "drizzle-orm";
@@ -13,7 +13,7 @@
 // import { hasValidSessionMutationOrigin } from "@/lib/auth/origin";
 // import { getSessionTokenFromRequestHeaders } from "@/lib/auth/session";
 // import { consumeStepUpGrant } from "@/lib/auth/webauthn/grants";
-// import { getEnv } from "@/lib/cloudflare";
+// import { getEnv } from "@/lib/env";
 // import { authError } from "@/lib/http/auth-error";
 // import { readJsonBody } from "@/lib/http/request";
 // import { newId } from "@/lib/ids";

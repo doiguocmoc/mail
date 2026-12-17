@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { authenticateAdminApiKey } from "@/lib/api/admin-auth";
-import { getEnv } from "@/lib/cloudflare";
+import { getEnv } from "@/lib/env";
 import { cancelDomainDeletion, getDomainDeletionPreview } from "@/lib/domains/deletion";
 import { deletionErrorResponse } from "@/lib/domains/deletion-response";
 import { getDomainForUser } from "@/lib/domains/service";

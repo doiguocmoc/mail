@@ -8,7 +8,7 @@ import { deleteUserSessions } from "@/lib/auth/session";
 import { buildOtpauthUrl, generateTotpSecret, matchTotpStep } from "@/lib/auth/totp";
 import type { MfaEnrollment, MfaStatus } from "@/lib/auth/mfa-types";
 
-export async function getMfaStatus(env: CloudflareEnv, user: { id: string; totpEnabled: boolean; totpConfirmedAt: Date | null }): Promise<MfaStatus> {
+export async function getMfaStatus(env: AppEnv, user: { id: string; totpEnabled: boolean; totpConfirmedAt: Date | null }): Promise<MfaStatus> {
 	return {
 		enabled: user.totpEnabled,
 		confirmedAt: user.totpConfirmedAt?.toISOString() ?? null,
@@ -21,7 +21,7 @@ export async function getMfaStatus(env: CloudflareEnv, user: { id: string; totpE
  * becomes the account's second factor once `confirmMfaEnrollment` sees a
  * code generated from it, which proves the authenticator has it.
  */
-export async function beginMfaEnrollment(env: CloudflareEnv, user: { id: string; email: string }): Promise<MfaEnrollment> {
+export async function beginMfaEnrollment(env: AppEnv, user: { id: string; email: string }): Promise<MfaEnrollment> {
 	const db = getDb(env);
 	const secret = generateTotpSecret();
 	await db.update(users).set({ totpSecret: secret, totpEnabled: false, totpConfirmedAt: null, totpLastStep: null }).where(eq(users.id, user.id));
@@ -32,7 +32,7 @@ export async function beginMfaEnrollment(env: CloudflareEnv, user: { id: string;
 }
 
 export async function confirmMfaEnrollment(
-	env: CloudflareEnv,
+	env: AppEnv,
 	user: { id: string; totpSecret: string | null; totpEnabled: boolean },
 	code: string,
 	currentSessionToken?: string,
@@ -57,7 +57,7 @@ export async function confirmMfaEnrollment(
  * does not start requiring one. Recovery codes alone are a fallback, not a
  * primary factor, so they do not keep the requirement on.
  */
-export async function disableMfa(env: CloudflareEnv, userId: string): Promise<void> {
+export async function disableMfa(env: AppEnv, userId: string): Promise<void> {
 	const db = getDb(env);
 	// The requirement follows the remaining passkeys in the same statement, so a
 	// concurrent passkey deletion cannot leave a required-but-missing factor.
@@ -79,7 +79,7 @@ export async function disableMfa(env: CloudflareEnv, userId: string): Promise<vo
  * number of concurrent requests with the same code, only one changes a row,
  * and a step at or below the last accepted one never does.
  */
-async function claimTotpStep(env: CloudflareEnv, userId: string, step: number): Promise<boolean> {
+async function claimTotpStep(env: AppEnv, userId: string, step: number): Promise<boolean> {
 	const claimed = await getDb(env)
 		.update(users)
 		.set({ totpLastStep: step })
@@ -90,7 +90,7 @@ async function claimTotpStep(env: CloudflareEnv, userId: string, step: number): 
 
 /** A login's second step: a TOTP code, or one of the recovery codes as a fallback. */
 export async function verifySecondFactor(
-	env: CloudflareEnv,
+	env: AppEnv,
 	user: { id: string; totpSecret: string | null; totpEnabled: boolean },
 	code: string,
 ): Promise<"totp" | "recovery" | null> {

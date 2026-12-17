@@ -11,11 +11,11 @@ export function isAppBuilt(appId: string): boolean {
 }
 
 /** Whether an app is in this build, switched on, and has everything it requires. The one check behind routes, tools and jobs. */
-export async function isAppAvailable(env: CloudflareEnv, appId: string): Promise<boolean> {
+export async function isAppAvailable(env: AppEnv, appId: string): Promise<boolean> {
 	return isAppOn(catalog.available, builtIds(), await getPluginStates(env), appId);
 }
 
 /** The apps one account can open, from the account's own switches and what the installation has on. */
-export async function getVisibleApps(env: CloudflareEnv, user: { calendarEnabled?: boolean | null; driveEnabled?: boolean | null }): Promise<MenuApp[]> {
+export async function getVisibleApps(env: AppEnv, user: { calendarEnabled?: boolean | null; driveEnabled?: boolean | null }): Promise<MenuApp[]> {
 	return visibleApps(catalog.available, builtIds(), await getPluginStates(env), user);
 }

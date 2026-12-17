@@ -9,7 +9,7 @@ const project = join(dirname(fileURLToPath(import.meta.url)), "..");
 const temporary = mkdtempSync(join(project, "node_modules", "mcp-host-test-"));
 after(() => { rmSync(temporary, { recursive: true, force: true }); delete globalThis.mcpEnv; delete globalThis.mcpPrincipal; delete globalThis.mcpAllow; delete globalThis.mcpCalls; });
 const mocks = {
-	"@/lib/cloudflare": "export function getEnv(){return globalThis.mcpEnv}",
+	"@/lib/env": "export function getEnv(){return globalThis.mcpEnv}",
 	"@/lib/mcp/auth": "export async function authenticateMcpRequest(){return globalThis.mcpPrincipal}",
 	"@/lib/mcp/server": "export function createLbkmailMcpHandler(env, principal, origin, authorization){ globalThis.mcpCalls.push({ env, principal, origin, authorization }); return { fetch: () => new Response('ok'), close: async () => {} }; }",
 	"@/lib/agent/rate-limit": "export async function allowAgentRequest(){return globalThis.mcpAllow}",

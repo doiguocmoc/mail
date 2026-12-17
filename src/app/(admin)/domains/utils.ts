@@ -2,7 +2,6 @@ import type { TranslationKey } from "@/lib/i18n/types";
 import { defaultTranslator, type Translator } from "@/lib/i18n/utils";
 import { authFetch } from "@/lib/auth/client";
 import type { DnsAuthRecord, DnsAuthStatus, DomainPreflightResponse, Domain, DomainPlatform } from "./types";
-import { sendsThroughCloudflare } from "./platform-utils";
 
 export const dnsAuthRecords: DnsAuthRecord[] = ["mx", "spf", "dkim", "dmarc"];
 
@@ -70,18 +69,17 @@ export function writeSectionOpen(key: string, open: boolean | null): void {
  */
 export function domainSetupRecords(domain: Domain): DnsAuthRecord[] {
 	const manual = domain.zoneId === "manual" && !domain.dnsSkipped;
-	const routed = domain.receivingProvider === "cloudflare" || domain.receivingProvider === "smtp";
+	const routed = domain.receivingProvider === "smtp";
 	return [
 		...(routed ? ["mx" as const] : []),
-		...(routed || (manual && (domain.sendingProvider === "cloudflare" || domain.sendingProvider === "smtp")) ? ["spf" as const] : []),
+		...(routed || (manual && domain.sendingProvider === "smtp") ? ["spf" as const] : []),
 		...(manual && domain.sendingProvider === "smtp" ? ["dkim" as const] : []),
 		"dmarc",
 	];
 }
 
-/** The records summarised on a domain's row: the setup list, plus DKIM when Cloudflare sends from its zone. */
-export function domainSummaryRecords(domain: Domain, platform: DomainPlatform): DnsAuthRecord[] {
+/** The records summarised on a domain's row. */
+export function domainSummaryRecords(domain: Domain, _platform: DomainPlatform): DnsAuthRecord[] {
 	const needed = domainSetupRecords(domain);
-	if (domain.sendingProvider === "cloudflare" && domain.zoneId !== "manual" && sendsThroughCloudflare(platform)) needed.push("dkim");
 	return dnsAuthRecords.filter((record) => needed.includes(record));
 }

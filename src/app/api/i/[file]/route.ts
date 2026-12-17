@@ -1,4 +1,4 @@
-import { getEnv } from "@/lib/cloudflare";
+import { getEnv } from "@/lib/env";
 import { pixelFallback } from "@/lib/plugins/pixel-fallback";
 import { dispatchPluginRoute } from "@/lib/plugins/routes";
 

@@ -2,7 +2,6 @@ import { and, eq, inArray, isNotNull, isNull, lte, ne, or } from "drizzle-orm";
 import { getDb, type AppDatabase } from "@/db";
 import { domainDeletions, domains, mailboxAliases, mailboxes, messageAttachments, messages, users } from "@/db/schema";
 import { bumpSecurityVersion } from "@/lib/auth/webauthn/grants";
-import { ensureEmailRoutingRuleToWorker } from "@/lib/cloudflare-api";
 import { isMissingTableError } from "@/lib/database-errors";
 import { isReportAddressReserved } from "@/lib/deliverability/report-address";
 import { assertDomainRemovable, assertDomainSchedulable } from "@/lib/deliverability/mta-sts-guard";
@@ -32,7 +31,7 @@ const MESSAGE_BATCH = 90;
 const BATCHES_PER_RUN = 5;
 
 /** Scheduled removals by domain id. Empty before the migration. */
-export async function listPendingDeletions(env: CloudflareEnv): Promise<Map<string, PendingDomainDeletion>> {
+export async function listPendingDeletions(env: AppEnv): Promise<Map<string, PendingDomainDeletion>> {
 	try {
 		const rows = await getDb(env).select().from(domainDeletions);
 		return new Map(rows.map((row) => [row.domainId, { deleteAfter: row.deleteAfter.toISOString(), started: !!row.startedAt, error: row.error }]));
@@ -42,12 +41,12 @@ export async function listPendingDeletions(env: CloudflareEnv): Promise<Map<stri
 	}
 }
 
-export async function isDomainPendingDeletion(env: CloudflareEnv, domainId: string): Promise<boolean> {
+export async function isDomainPendingDeletion(env: AppEnv, domainId: string): Promise<boolean> {
 	return (await listPendingDeletions(env)).has(domainId);
 }
 
 /** The mailboxes a removal has to decide about, and where each one can go. */
-export async function getDomainDeletionPreview(env: CloudflareEnv, domain: DomainRow): Promise<DomainDeletionPreview> {
+export async function getDomainDeletionPreview(env: AppEnv, domain: DomainRow): Promise<DomainDeletionPreview> {
 	const db = getDb(env);
 	const pending = await listPendingDeletions(env);
 	const [affected, siblings, protectedId, incomingAliases] = await Promise.all([
@@ -109,7 +108,7 @@ export async function getDomainDeletionPreview(env: CloudflareEnv, domain: Domai
 }
 
 /** Why the plan cannot be carried out as things stand, or null. */
-async function findPlanProblem(env: CloudflareEnv, domain: DomainRow, plan: DomainDeletionPlan): Promise<DomainDeletionError | null> {
+async function findPlanProblem(env: AppEnv, domain: DomainRow, plan: DomainDeletionPlan): Promise<DomainDeletionError | null> {
 	const preview = await getDomainDeletionPreview(env, domain);
 	const loginTargets = new Set<string>();
 	for (const mailbox of preview.mailboxes) {
@@ -132,7 +131,7 @@ async function findPlanProblem(env: CloudflareEnv, domain: DomainRow, plan: Doma
 
 /** Records the removal. Nothing changes until the delay has passed. */
 export async function scheduleDomainDeletion(
-	env: CloudflareEnv,
+	env: AppEnv,
 	domain: DomainRow,
 	plan: DomainDeletionPlan,
 	actorUserId: string,
@@ -158,7 +157,7 @@ export async function scheduleDomainDeletion(
 	return deleteAfter;
 }
 
-export async function cancelDomainDeletion(env: CloudflareEnv, domain: DomainRow, actorUserId: string): Promise<void> {
+export async function cancelDomainDeletion(env: AppEnv, domain: DomainRow, actorUserId: string): Promise<void> {
 	try {
 		const removed = await getDb(env)
 			.delete(domainDeletions)
@@ -173,13 +172,11 @@ export async function cancelDomainDeletion(env: CloudflareEnv, domain: DomainRow
 	await createAuditLog(env, { actorUserId, action: "domain.delete_cancelled", metadata: { hostname: domain.hostname } });
 }
 
-async function moveMailbox(env: CloudflareEnv, db: AppDatabase, mailbox: typeof mailboxes.$inferSelect, from: DomainRow, targetId: string) {
+async function moveMailbox(env: AppEnv, db: AppDatabase, mailbox: typeof mailboxes.$inferSelect, from: DomainRow, targetId: string) {
 	const [target] = await db.select().from(domains).where(eq(domains.id, targetId)).limit(1);
 	if (!target) throw new DomainDeletionError("The domain to move a mailbox to no longer exists");
 	const previous = mailboxAddress({ localPart: mailbox.localPart, hostname: from.hostname });
 	const next = mailboxAddress({ localPart: mailbox.localPart, hostname: target.hostname });
-	// Before any write: the new address must be delivering before the mailbox points at it.
-	if (target.receivingProvider === "cloudflare") await ensureEmailRoutingRuleToWorker(env, target.zoneId, next);
 	const [owner] = await db.select().from(users).where(eq(users.id, mailbox.userId)).limit(1);
 	const followsLogin = owner?.email.toLowerCase() === previous;
 	const sameLocalPart = normalizeRecipientLocalPart(mailbox.localPart);
@@ -202,7 +199,7 @@ async function moveMailbox(env: CloudflareEnv, db: AppDatabase, mailbox: typeof 
 }
 
 /** Deletes a slice of the mailbox's mail. True once none is left. */
-async function drainMailbox(env: CloudflareEnv, db: AppDatabase, mailboxId: string, budget: { batches: number }): Promise<boolean> {
+async function drainMailbox(env: AppEnv, db: AppDatabase, mailboxId: string, budget: { batches: number }): Promise<boolean> {
 	while (budget.batches > 0) {
 		const rows = await db.select({ id: messages.id, rawR2Key: messages.rawR2Key }).from(messages).where(eq(messages.mailboxId, mailboxId)).limit(MESSAGE_BATCH);
 		if (rows.length === 0) return true;
@@ -218,7 +215,7 @@ async function drainMailbox(env: CloudflareEnv, db: AppDatabase, mailboxId: stri
 	return false;
 }
 
-async function runDomainDeletion(env: CloudflareEnv, row: typeof domainDeletions.$inferSelect, now: Date, budget: { batches: number }) {
+async function runDomainDeletion(env: AppEnv, row: typeof domainDeletions.$inferSelect, now: Date, budget: { batches: number }) {
 	const db = getDb(env);
 	const [domain] = await db.select().from(domains).where(eq(domains.id, row.domainId)).limit(1);
 	if (!domain) return;
@@ -252,7 +249,7 @@ async function runDomainDeletion(env: CloudflareEnv, row: typeof domainDeletions
 }
 
 /** Carries out the removals whose delay has passed. Runs from the frequent scheduled jobs. */
-export async function runDomainDeletions(env: CloudflareEnv, now = new Date()): Promise<void> {
+export async function runDomainDeletions(env: AppEnv, now = new Date()): Promise<void> {
 	const db = getDb(env);
 	let due: (typeof domainDeletions.$inferSelect)[];
 	try {

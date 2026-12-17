@@ -9,7 +9,7 @@ import { getBatchSender } from "./email-batch-tool";
 import { createDraft } from "./tools";
 import type { AgentBatchEmail, AgentBatchRequest, AgentBatchResponse, AgentEmailBatch } from "./types";
 
-async function loadBatch(env: CloudflareEnv, userId: string, toolMessageId: string) {
+async function loadBatch(env: AppEnv, userId: string, toolMessageId: string) {
 	const [row] = await getDb(env).select({ content: agentChatMessages.content, mailboxId: agentConversations.mailboxId }).from(agentChatMessages)
 		.innerJoin(agentConversations, eq(agentChatMessages.conversationId, agentConversations.id))
 		.where(and(eq(agentChatMessages.id, toolMessageId), eq(agentChatMessages.role, "tool"), eq(agentChatMessages.toolName, "propose_emails"), eq(agentConversations.userId, userId))).limit(1);
@@ -18,7 +18,7 @@ async function loadBatch(env: CloudflareEnv, userId: string, toolMessageId: stri
 }
 
 /** Replaces the stored batch only if nothing else changed it since it was read, so a row is never sent twice. */
-async function saveBatch(env: CloudflareEnv, toolMessageId: string, previous: string, batch: AgentEmailBatch) {
+async function saveBatch(env: AppEnv, toolMessageId: string, previous: string, batch: AgentEmailBatch) {
 	const content = JSON.stringify(batch);
 	const saved = await getDb(env).update(agentChatMessages).set({ content }).where(and(eq(agentChatMessages.id, toolMessageId), eq(agentChatMessages.content, previous))).returning({ id: agentChatMessages.id });
 	if (!saved.length) throw new Error("These emails are already being processed");
@@ -30,7 +30,7 @@ function withItem(batch: AgentEmailBatch, item: AgentBatchEmail): AgentEmailBatc
 }
 
 /** Records a delivery's result, keeping anything another tab changed in the meantime. */
-async function saveResult(env: CloudflareEnv, userId: string, toolMessageId: string, item: AgentBatchEmail): Promise<AgentEmailBatch> {
+async function saveResult(env: AppEnv, userId: string, toolMessageId: string, item: AgentBatchEmail): Promise<AgentEmailBatch> {
 	for (let attempt = 0; ; attempt++) {
 		const { content, batch } = await loadBatch(env, userId, toolMessageId);
 		const updated = withItem(batch, item);
@@ -40,7 +40,7 @@ async function saveResult(env: CloudflareEnv, userId: string, toolMessageId: str
 }
 
 /** Runs one button press on the review table. Only the signed-in user reaches this; the assistant has no tool for it. */
-export async function applyAgentEmailBatch(env: CloudflareEnv, user: SessionUser, request: AgentBatchRequest, publicOrigin?: string, locale?: string): Promise<AgentBatchResponse> {
+export async function applyAgentEmailBatch(env: AppEnv, user: SessionUser, request: AgentBatchRequest, publicOrigin?: string, locale?: string): Promise<AgentBatchResponse> {
 	const { content, mailboxId, batch } = await loadBatch(env, user.id, request.toolMessageId);
 	if (request.action === "check") {
 		return { unfamiliarRecipients: await unfamiliarRecipients(env, user.id, { to: request.recipients.join(", "), cc: null, bcc: null }) };

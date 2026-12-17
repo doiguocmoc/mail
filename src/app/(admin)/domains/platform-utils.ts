@@ -1,60 +1,46 @@
 import type { TranslationKey } from "@/lib/i18n/types";
 import type { DomainPlatform, ProviderCopy } from "./types";
 
-/** Assumed until the server answers: a Workers install, where every option exists. */
-export const defaultPlatform: DomainPlatform = { runtime: "cloudflare", managesDns: true, mailer: "binding", relay: false };
+/** Default platform shape before the server responds: self-hosted Node with manual DNS. */
+export const defaultPlatform: DomainPlatform = { runtime: "node", managesDns: false, mailer: "smtp", relay: false };
 
-/** Whether the "cloudflare" sending choice really goes through Cloudflare (and so needs its DKIM). */
-export function sendsThroughCloudflare(platform: DomainPlatform): boolean {
-	return platform.mailer === "binding" || platform.mailer === "api";
-}
-
-/** Whether the "cloudflare" sending choice can send anything here. */
+/** Whether the default sending choice can send anything here. */
 export function canSendByDefault(platform: DomainPlatform): boolean {
 	return platform.mailer !== "none";
 }
 
-/** Whether the "cloudflare" receiving choice can receive here: Vercel has no mail listener, only the relay Worker. */
-export function canReceiveByDefault(platform: DomainPlatform): boolean {
-	return platform.runtime !== "vercel" || platform.relay;
+/** Self-hosted Node receives mail via its built-in SMTP listener. */
+export function canReceiveByDefault(_platform: DomainPlatform): boolean {
+	return true;
 }
 
-/** How the "cloudflare" sending choice reads on this installation. */
+/** How the default sending choice reads on this installation. */
 export function defaultSendingCopy(platform: DomainPlatform): ProviderCopy {
 	if (platform.mailer === "smtp") return { titleKey: "domains.opt.smtpSend", descriptionKey: "domains.opt.smtpSendDesc" };
-	if (platform.mailer === "none") return { titleKey: "domains.opt.smtpSend", descriptionKey: "domains.sendNotConfigured" };
-	return { titleKey: "domains.opt.cfEmail", descriptionKey: "domains.opt.cfSendDesc" };
+	return { titleKey: "domains.opt.smtpSend", descriptionKey: "domains.sendNotConfigured" };
 }
 
-/**
- * How the default receiving choice reads on this installation. A self-hosted Node server receives with its own
- * SMTP listener (the "smtp" provider); Workers uses Email Routing; Vercel needs the relay Worker.
- */
-export function defaultReceivingCopy(platform: DomainPlatform): ProviderCopy {
-	if (platform.runtime === "node") return { titleKey: "domains.opt.smtpReceive", descriptionKey: "domains.opt.smtpReceiveDesc" };
-	if (platform.runtime === "vercel" || platform.managesDns) return { titleKey: "domains.opt.relay", descriptionKey: "domains.opt.relayDesc" };
-	if (platform.runtime === "cloudflare") return { titleKey: "domains.opt.cfRouting", descriptionKey: "domains.opt.cfRoutingDesc" };
+/** How the default receiving choice reads on this installation. */
+export function defaultReceivingCopy(_platform: DomainPlatform): ProviderCopy {
 	return { titleKey: "domains.opt.smtpReceive", descriptionKey: "domains.opt.smtpReceiveDesc" };
 }
 
 /** Provider id of the installation's default receiver. */
-export function defaultReceivingProvider(platform: DomainPlatform): string {
-	return platform.runtime === "node" ? "smtp" : "cloudflare";
+export function defaultReceivingProvider(_platform: DomainPlatform): string {
+	return "smtp";
 }
 
 /** Provider id of the installation's default sender. */
 export function defaultSendingProvider(platform: DomainPlatform): string {
-	if (platform.mailer === "none") return "none";
-	return platform.mailer === "smtp" ? "smtp" : "cloudflare";
+	return platform.mailer === "none" ? "none" : "smtp";
 }
 
 /** The hint under the add dialog's choice of the default sender. */
 export function defaultSendingHint(platform: DomainPlatform): TranslationKey {
-	if (platform.mailer === "binding" || (platform.mailer === "api" && platform.managesDns)) return "domains.sendHintCloudflare";
 	return defaultSendingCopy(platform).descriptionKey;
 }
 
 /** The hint under the add dialog's choice of the default receiver. */
 export function defaultReceivingHint(platform: DomainPlatform): TranslationKey {
-	return platform.runtime === "cloudflare" ? "domains.receiveHintCloudflare" : defaultReceivingCopy(platform).descriptionKey;
+	return defaultReceivingCopy(platform).descriptionKey;
 }

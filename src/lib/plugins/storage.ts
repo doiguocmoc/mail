@@ -22,7 +22,7 @@ const toRecord = <T,>(row: typeof pluginRecords.$inferSelect): PluginRecord<T> =
 });
 
 /** Generic storage scoped to one plugin: every query carries the plugin id. */
-export function createPluginStorage(env: CloudflareEnv, pluginId: string): PluginStorage {
+export function createPluginStorage(env: AppEnv, pluginId: string): PluginStorage {
 	return {
 		async get<T>(collection: string, id: string) {
 			const [row] = await getDb(env).select().from(pluginRecords).where(eq(pluginRecords.id, recordKey(pluginId, collection, id))).limit(1);

@@ -9,19 +9,19 @@ import { createAuditLog } from "@/lib/mailboxes/audit";
 import type { SessionUser } from "@/lib/auth/types";
 import { applySpamFeedback } from "@/lib/spam/feedback";
 
-export async function userHasMailboxes(env: CloudflareEnv, userId: string): Promise<boolean> {
+export async function userHasMailboxes(env: AppEnv, userId: string): Promise<boolean> {
 	const db = getDb(env);
 	const [row] = await db.select({ id: mailboxes.id }).from(mailboxes).where(and(eq(mailboxes.userId, userId), eq(mailboxes.disabled, false))).limit(1);
 	return !!row;
 }
 
-export async function hasPrimaryDomain(env: CloudflareEnv): Promise<boolean> {
+export async function hasPrimaryDomain(env: AppEnv): Promise<boolean> {
 	const db = getDb(env);
 	const [row] = await db.select({ id: domains.id }).from(domains).where(ne(domains.zoneId, EXTERNAL_ZONE_ID)).limit(1);
 	return !!row;
 }
 
-export async function getPrimaryDomain(env: CloudflareEnv) {
+export async function getPrimaryDomain(env: AppEnv) {
 	const db = getDb(env);
 	const storedId = await getStoredPrimaryDomainId(env);
 	if (storedId) {
@@ -32,7 +32,7 @@ export async function getPrimaryDomain(env: CloudflareEnv) {
 	return row ?? null;
 }
 
-export async function markMessageAsReadForUser(env: CloudflareEnv, user: SessionUser, messageId: string) {
+export async function markMessageAsReadForUser(env: AppEnv, user: SessionUser, messageId: string) {
 	const db = getDb(env);
 	const found = await getMessageWithAccess(db, user, messageId);
 	if (!found?.access.canRead || isOthersDraft(found.message, user.id)) return false;
@@ -47,7 +47,7 @@ export async function markMessageAsReadForUser(env: CloudflareEnv, user: Session
 }
 
 export async function updateMessageStatusForUser(
-	env: CloudflareEnv,
+	env: AppEnv,
 	user: SessionUser,
 	messageId: string,
 	status: string,
@@ -73,7 +73,7 @@ export async function updateMessageStatusForUser(
 }
 
 export async function updateMessageStatus(
-	env: CloudflareEnv,
+	env: AppEnv,
 	userId: string,
 	messageId: string,
 	status: string,

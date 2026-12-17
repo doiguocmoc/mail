@@ -16,7 +16,7 @@ const WINDOW_MINUTES = 15;
 const FAILED_ACTION = "auth.second_factor_failed";
 
 /** Returns an attempt id to clear once the code is correct, or null when the account is out of attempts. */
-export async function reserveSecondFactorAttempt(env: CloudflareEnv, userId: string, request: Request): Promise<string | null> {
+export async function reserveSecondFactorAttempt(env: AppEnv, userId: string, request: Request): Promise<string | null> {
 	const db = getDb(env);
 	const id = newId("aud");
 	await db.insert(auditLogs).values({
@@ -36,6 +36,6 @@ export async function reserveSecondFactorAttempt(env: CloudflareEnv, userId: str
 }
 
 /** A correct code is not a failed attempt. */
-export async function clearSecondFactorAttempt(env: CloudflareEnv, attemptId: string): Promise<void> {
+export async function clearSecondFactorAttempt(env: AppEnv, attemptId: string): Promise<void> {
 	await getDb(env).delete(auditLogs).where(eq(auditLogs.id, attemptId));
 }

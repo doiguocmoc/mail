@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getEnv } from "@/lib/cloudflare";
+import { getEnv } from "@/lib/env";
 import { authenticateAdminApiKey } from "@/lib/api/admin-auth";
 import { describeB2Problem } from "@/lib/storage/b2-config";
 import { testStorage } from "@/lib/storage/health";

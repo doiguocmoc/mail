@@ -15,7 +15,7 @@ async function sha256(value: ArrayBuffer | string) {
 	return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))).map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
-async function currentDraft(env: CloudflareEnv, user: SessionUser, draftId: string) {
+async function currentDraft(env: AppEnv, user: SessionUser, draftId: string) {
 	const db = getDb(env);
 	const [draft] = await db.select().from(messages).where(and(eq(messages.id, draftId), eq(messages.userId, user.id), eq(messages.status, "draft"))).limit(1);
 	if (!draft?.mailboxId) throw new Error("Draft not found");
@@ -25,7 +25,7 @@ async function currentDraft(env: CloudflareEnv, user: SessionUser, draftId: stri
 	return { draft, metadata };
 }
 
-async function snapshot(env: CloudflareEnv, draft: typeof messages.$inferSelect, scheduledAt: Date | null): Promise<{ payload: AgentSendSnapshot; hash: string }> {
+async function snapshot(env: AppEnv, draft: typeof messages.$inferSelect, scheduledAt: Date | null): Promise<{ payload: AgentSendSnapshot; hash: string }> {
 	const db = getDb(env);
 	const rows = await db.select().from(messageAttachments).where(eq(messageAttachments.messageId, draft.id));
 	const attachments: AgentSendSnapshot["attachments"] = [];
@@ -45,7 +45,7 @@ async function snapshot(env: CloudflareEnv, draft: typeof messages.$inferSelect,
 	return { payload, hash: await sha256(JSON.stringify(payload)) };
 }
 
-export async function requestAgentSend(env: CloudflareEnv, user: SessionUser, draftId: string, expectedRevision: number, requestKeyId?: string) {
+export async function requestAgentSend(env: AppEnv, user: SessionUser, draftId: string, expectedRevision: number, requestKeyId?: string) {
 	const { draft, metadata } = await currentDraft(env, user, draftId);
 	if (metadata.revision !== expectedRevision) throw new Error("Draft changed; reopen it for review");
 	if (metadata.scheduledAt && metadata.scheduledAt.getTime() <= Date.now()) throw new Error("Scheduled time has passed; update the draft before review");
@@ -62,7 +62,7 @@ export async function requestAgentSend(env: CloudflareEnv, user: SessionUser, dr
 }
 
 /** Recipients the user has never written to or saved: where an injected instruction would send private text. */
-export async function unfamiliarRecipients(env: CloudflareEnv, userId: string, snapshot: Pick<AgentSendSnapshot, "to" | "cc" | "bcc">): Promise<string[]> {
+export async function unfamiliarRecipients(env: AppEnv, userId: string, snapshot: Pick<AgentSendSnapshot, "to" | "cc" | "bcc">): Promise<string[]> {
 	const addresses = [...new Set([snapshot.to, snapshot.cc, snapshot.bcc].flatMap((list) => splitEmailAddressList(list)).map((entry) => (getEmailAddress(entry) || entry).toLowerCase()).filter(Boolean))];
 	if (!addresses.length) return [];
 	const known = await getDb(env).select({ email: contacts.email }).from(contacts).where(and(eq(contacts.userId, userId), inArray(contacts.email, addresses), inArray(contacts.source, ["outbound", "manual", "import"])));
@@ -70,7 +70,7 @@ export async function unfamiliarRecipients(env: CloudflareEnv, userId: string, s
 	return addresses.filter((address) => !familiar.has(address));
 }
 
-export async function getAgentSendRequest(env: CloudflareEnv, user: SessionUser, approvalId: string) {
+export async function getAgentSendRequest(env: AppEnv, user: SessionUser, approvalId: string) {
 	const [approval] = await getDb(env).select().from(agentSendApprovals).where(and(eq(agentSendApprovals.id, approvalId), eq(agentSendApprovals.userId, user.id))).limit(1);
 	if (!approval) throw new Error("Approval not found");
 	let current: AgentSendSnapshot | null = null;
@@ -87,7 +87,7 @@ export async function getAgentSendRequest(env: CloudflareEnv, user: SessionUser,
 	return { approvalId, status: approval.status, draftId: approval.draftId, messageId: approval.messageId, expiresAt: approval.expiresAt, snapshot: current, stale, unfamiliarRecipients: unfamiliar };
 }
 
-export async function confirmAgentSend(env: CloudflareEnv, user: SessionUser, approvalId: string, publicOrigin?: string) {
+export async function confirmAgentSend(env: AppEnv, user: SessionUser, approvalId: string, publicOrigin?: string) {
 	const db = getDb(env);
 	const [approval] = await db.select().from(agentSendApprovals).where(and(eq(agentSendApprovals.id, approvalId), eq(agentSendApprovals.userId, user.id))).limit(1);
 	if (!approval) throw new Error("Approval not found");

@@ -24,7 +24,7 @@ const proposalSchema = z.discriminatedUnion("action", [
 type McpProposal = Extract<z.infer<typeof proposalSchema>, { action: "mcp_call_tool" }>;
 type ConfirmOptions = { mcpServers?: McpTemporaryServer[]; always?: boolean; deny?: boolean; link?: string };
 
-async function runMcpProposal(env: CloudflareEnv, user: SessionUser, proposal: McpProposal, options: ConfirmOptions) {
+async function runMcpProposal(env: AppEnv, user: SessionUser, proposal: McpProposal, options: ConfirmOptions) {
 	// The address must still be the one the user was shown when the call was proposed.
 	const server = (await listUsableMcpServers(env, user.id, options.mcpServers)).find((item) => item.id === proposal.serverId && item.url === proposal.serverUrl);
 	if (!server) throw new Error("This MCP server is no longer available. Add it again.");
@@ -33,7 +33,7 @@ async function runMcpProposal(env: CloudflareEnv, user: SessionUser, proposal: M
 	return result;
 }
 
-export async function confirmAgentAction(env: CloudflareEnv, user: SessionUser, toolMessageId: string, options: ConfirmOptions = {}) {
+export async function confirmAgentAction(env: AppEnv, user: SessionUser, toolMessageId: string, options: ConfirmOptions = {}) {
 	const db = getDb(env);
 	const [row] = await db.select({ message: agentChatMessages, conversation: agentConversations }).from(agentChatMessages)
 		.innerJoin(agentConversations, eq(agentChatMessages.conversationId, agentConversations.id))

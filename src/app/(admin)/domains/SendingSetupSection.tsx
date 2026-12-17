@@ -1,7 +1,7 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 import { confirmDestructive } from "@/components/ui/confirm-dialog";
 import { useLanguage } from "@/components/language-provider";
 import type { TranslationKey } from "@/lib/i18n/types";
@@ -12,17 +12,16 @@ import SesSendingConfig from "./SesSendingConfig";
 import EnvProviderStatus from "./EnvProviderStatus";
 import ConnectorProviderPanel from "./ConnectorProviderPanel";
 import { pluginProviders, useMailProviders } from "./use-mail-providers";
-import { defaultSendingCopy, defaultSendingProvider } from "./platform-utils";
+import { defaultSendingProvider } from "./platform-utils";
 import type { Domain, DomainPlatform, SendingProvider } from "./types";
 
 type Option = Exclude<SendingProvider, "none">;
 type Present = Record<Option, boolean | null>;
 
 const OPTIONS: { id: Option; titleKey: TranslationKey; descriptionKey: TranslationKey }[] = [
-	{ id: "cloudflare", titleKey: "domains.opt.cfEmail", descriptionKey: "domains.opt.cfSendDesc" },
+	{ id: "smtp", titleKey: "domains.providerSmtp", descriptionKey: "domains.opt.smtpServerSendDesc" },
 	{ id: "resend", titleKey: "domains.providerResend", descriptionKey: "domains.opt.resendSendDesc" },
 	{ id: "ses", titleKey: "domains.providerSes", descriptionKey: "domains.opt.sesSendDesc" },
-	{ id: "smtp", titleKey: "domains.providerSmtp", descriptionKey: "domains.opt.smtpServerSendDesc" },
 ];
 
 type Props = {
@@ -31,18 +30,14 @@ type Props = {
 	onChange?: (provider: SendingProvider) => void;
 	busy?: boolean;
 	message?: string | null;
-	/** Config UI for Cloudflare sending, rendered by the parent which owns the DNS audit. */
-	cloudflareConfig: ReactNode;
-	/** Whether Cloudflare sending is fully set up (subdomain enabled, DKIM present). */
-	cloudflareOk: boolean;
 };
 
 type PresenceResponse = Partial<Present> & { resendStatus?: string | null; sesVerified?: boolean | null };
 
-export default function SendingSetupSection({ domain, platform, onChange, busy, message, cloudflareConfig, cloudflareOk }: Props) {
+export default function SendingSetupSection({ domain, platform, onChange, busy, message }: Props) {
 	const { t } = useLanguage();
 	const queryClient = useQueryClient();
-	const [present, setPresent] = useState<Present>({ cloudflare: null, resend: null, ses: null, smtp: null });
+	const [present, setPresent] = useState<Present>({ resend: null, ses: null, smtp: null });
 	const [resendStatus, setResendStatus] = useState<string | null>(null);
 	const [sesStatus, setSesStatus] = useState<string | null>(null);
 	const [smtpOk, setSmtpOk] = useState<boolean | null>(null);
@@ -58,15 +53,14 @@ export default function SendingSetupSection({ domain, platform, onChange, busy, 
 		requestJson<PresenceResponse>(`/api/domains/${domain.id}/sending`, "GET")
 			.then((data) => {
 				if (!active) return;
-				setPresent({ cloudflare: data.cloudflare ?? null, resend: data.resend ?? null, ses: data.ses ?? null, smtp: null });
+				setPresent({ resend: data.resend ?? null, ses: data.ses ?? null, smtp: null });
 				setResendStatus(data.resendStatus ?? null);
 				setSesStatus(data.sesVerified === null || data.sesVerified === undefined ? null : data.sesVerified ? "verified" : "pending");
 			})
-			.catch(() => { if (active) setPresent({ cloudflare: null, resend: null, ses: null, smtp: null }); });
+			.catch(() => { if (active) setPresent({ resend: null, ses: null, smtp: null }); });
 		return () => { active = false; };
 	}, [domain.id, domain.sendingProvider, reload]);
 
-	// A status that changed here changes the domain's row too.
 	useEffect(() => {
 		void queryClient.invalidateQueries({ queryKey: ["sending-status", domain.id] });
 	}, [queryClient, domain.id, resendStatus, sesStatus]);
@@ -83,10 +77,8 @@ export default function SendingSetupSection({ domain, platform, onChange, busy, 
 		} finally { setRemoving(null); }
 	}
 
-	// true/false when we know whether the option is set up, null when we cannot tell.
 	const okFor = (option: Option): boolean | null =>
-		option === "cloudflare" ? cloudflareOk
-		: pluginOk[option] !== undefined ? pluginOk[option]
+		pluginOk[option] !== undefined ? pluginOk[option]
 		: option === "resend" ? (resendStatus === null ? null : resendStatus === "verified")
 		: option === "smtp" ? smtpOk
 		: (sesStatus === null ? null : sesStatus === "verified");
@@ -95,10 +87,7 @@ export default function SendingSetupSection({ domain, platform, onChange, busy, 
 	const selected: Option | undefined = OPTIONS.find((option) => option.id === domain.sendingProvider)?.id ?? extra?.id;
 	const availableBuiltin = new Set(mailProviders.map((provider) => provider.id));
 	const defaultSending = defaultSendingProvider(platform);
-	// Only providers whose connector is in this build, plus the default and the one already chosen.
-	const choices = OPTIONS
-		.filter((option) => availableBuiltin.has(option.id) || option.id === selected || (option.id === defaultSending && defaultSending !== "none"))
-		.map((option) => (option.id === "cloudflare" ? { ...option, ...defaultSendingCopy(platform) } : option));
+	const choices = OPTIONS.filter((option) => availableBuiltin.has(option.id) || option.id === selected || (option.id === defaultSending && defaultSending !== "none"));
 
 	return (
 		<ProviderSection<Option>
@@ -122,8 +111,7 @@ export default function SendingSetupSection({ domain, platform, onChange, busy, 
 				onClick: () => void cleanUp(option.id, t(option.titleKey)),
 			}))}
 		>
-			{selected === "cloudflare" ? cloudflareConfig
-				: selected === "resend" ? <ResendDomainSection key={domain.id} domainId={domain.id} hostname={domain.hostname} onStatus={setResendStatus} />
+			{selected === "resend" ? <ResendDomainSection key={domain.id} domainId={domain.id} hostname={domain.hostname} onStatus={setResendStatus} />
 				: selected === "ses" ? <SesSendingConfig key={domain.id} domainId={domain.id} hostname={domain.hostname} onStatus={setSesStatus} />
 				: selected === "smtp" ? <EnvProviderStatus key={domain.id} url={`/api/domains/${domain.id}/smtp-check`} hint={t("domains.smtpServerHint")} onStatus={setSmtpOk} />
 				: extra ? <ConnectorProviderPanel key={`${domain.id}:${extra.id}`} domainId={domain.id} provider={extra.id} direction="sending" hint={extra.description ?? extra.name} onStatus={(value) => setPluginOk((current) => current[extra.id] === value ? current : { ...current, [extra.id]: value })} />

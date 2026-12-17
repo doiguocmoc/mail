@@ -19,7 +19,7 @@ function chunks<T>(items: T[], size = CHUNK): T[][] {
 }
 
 /** Tells the apps to hand one account's data to another (Drive files, calendar events). A failing app is listed on Admin -> System. */
-export async function transferAccountData(env: CloudflareEnv, fromId: string, fromName: string, toId: string): Promise<void> {
+export async function transferAccountData(env: AppEnv, fromId: string, fromName: string, toId: string): Promise<void> {
 	await emitAccountEvent(env, "user.transferred", { userId: fromId, fromName, toUserId: toId });
 }
 
@@ -27,7 +27,7 @@ export async function transferAccountData(env: CloudflareEnv, fromId: string, fr
  * Soft-deletes accounts: they are disabled, signed out and stamped with `deletedAt`. They can be restored until the
  * scheduled purge removes them after the retention window. Optionally hands their Drive and calendar data to another account.
  */
-export async function deleteAccounts(env: CloudflareEnv, actor: SessionUser, input: DeleteAccountsInput): Promise<DeleteAccountsResult> {
+export async function deleteAccounts(env: AppEnv, actor: SessionUser, input: DeleteAccountsInput): Promise<DeleteAccountsResult> {
 	if (!canManageUsers(actor)) return { ok: false, status: 403, error: "You do not have permission to manage users" };
 	const ids = [...new Set(input.ids)];
 	if (!ids.length) return { ok: false, status: 400, error: "Select at least one account" };
@@ -61,7 +61,7 @@ export async function deleteAccounts(env: CloudflareEnv, actor: SessionUser, inp
 	return { ok: true, deleted: ids.length };
 }
 
-export async function restoreAccount(env: CloudflareEnv, actor: SessionUser, id: string): Promise<DeleteAccountsResult> {
+export async function restoreAccount(env: AppEnv, actor: SessionUser, id: string): Promise<DeleteAccountsResult> {
 	if (!canManageUsers(actor)) return { ok: false, status: 403, error: "You do not have permission to manage users" };
 	const db = getDb(env);
 	const [target] = await db.select().from(users).where(eq(users.id, id)).limit(1);
@@ -73,7 +73,7 @@ export async function restoreAccount(env: CloudflareEnv, actor: SessionUser, id:
 	return { ok: true, deleted: 0 };
 }
 
-async function purgeAccount(env: CloudflareEnv, account: typeof users.$inferSelect): Promise<void> {
+async function purgeAccount(env: AppEnv, account: typeof users.$inferSelect): Promise<void> {
 	const db = getDb(env);
 	// Each app cleans up what only it owns, before the rows it looks them up by go away. A failure is recorded and
 	// never stops the purge: the account must stay deletable whatever one app does.
@@ -87,7 +87,7 @@ async function purgeAccount(env: CloudflareEnv, account: typeof users.$inferSele
 }
 
 /** Removes accounts whose restore window has ended, with their data. Runs from the daily scheduled handler. */
-export async function runAccountRetention(env: CloudflareEnv, now = new Date()): Promise<number> {
+export async function runAccountRetention(env: AppEnv, now = new Date()): Promise<number> {
 	const db = getDb(env);
 	const expired = await db.select().from(users).where(and(isNotNull(users.deletedAt), lte(users.deletedAt, getAccountPurgeCutoff(now)))).limit(20);
 	let removed = 0;

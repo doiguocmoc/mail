@@ -4,7 +4,7 @@ import { loadApp, sharedMailboxSeed } from "./helpers/real-db.mjs";
 
 // Another user's draft is invisible to a delegate, so no write route may act on it or copy from it.
 const mocks = {
-	"@/lib/cloudflare": "export function getEnv(){return globalThis.draftEnv}",
+	"@/lib/env": "export function getEnv(){return globalThis.draftEnv}",
 	"@/lib/auth/cookies": "export async function getCurrentUser(){return globalThis.draftUser} export async function requireUser(){return globalThis.draftUser}",
 };
 const { app, newDatabase } = await loadApp("draft-writes", `

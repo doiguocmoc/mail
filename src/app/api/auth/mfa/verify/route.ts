@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { getEnv } from "@/lib/cloudflare";
+import { getEnv } from "@/lib/env";
 import { getDb } from "@/db";
 import { users } from "@/db/schema";
 import { mfaVerifySchema } from "@/lib/validators";

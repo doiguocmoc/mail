@@ -10,7 +10,7 @@ import { createMailHost } from "./host";
  * Gives the connector that receives the From domain's mail (IMAP) a copy of what was sent, whichever provider sent it.
  * The message is already out, so a failure is logged and never fails the send.
  */
-export async function saveSentCopy(env: CloudflareEnv, message: OutboundProviderMessage, messageId: string): Promise<void> {
+export async function saveSentCopy(env: AppEnv, message: OutboundProviderMessage, messageId: string): Promise<void> {
 	try {
 		const hostname = getEmailAddress(message.from).split("@")[1]?.toLowerCase();
 		if (!hostname) return;

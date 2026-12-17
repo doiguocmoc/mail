@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
-import { getEnv } from "@/lib/cloudflare";
+import { getEnv } from "@/lib/env";
 import { getDb } from "@/db";
 import { mailboxes, users } from "@/db/schema";
 import { hashPassword, PASSWORDLESS_PASSWORD_HASH } from "@/lib/auth/password";
@@ -12,11 +12,9 @@ import { firstRunRegisterSchema } from "@/lib/validators";
 import { addDomainForUser } from "@/lib/domains/service";
 import { rollbackDomainProvisioning } from "@/lib/domains/rollback";
 import type { DomainProvisioningChanges } from "@/lib/domains/types";
-import { ensureEmailRoutingRuleToWorker } from "@/lib/cloudflare-api";
 import { ensureMailboxDomainRouting } from "@/lib/mailboxes/domain-addresses";
 import { readJsonBody } from "@/lib/http/request";
 import { RequestBodyTooLargeError } from "@/lib/http/errors";
-import { verifyTurnstileToken } from "@/lib/auth/turnstile";
 import { getDomainProvisioningError } from "@/lib/domains/errors";
 import { runAccountSetup } from "@/lib/registers/account-setup";
 import { isAppAvailable } from "@/lib/apps/availability";
@@ -39,9 +37,6 @@ export async function POST(request: Request) {
 	const firstRunParsed = firstRunRegisterSchema.safeParse(body);
 	if (!firstRunParsed.success) {
 		return NextResponse.json({ error: firstRunParsed.error.flatten() }, { status: 400 });
-	}
-	if (!(await verifyTurnstileToken(env, request, (body as Record<string, unknown>).turnstileToken))) {
-		return NextResponse.json({ error: "Verification failed. Please try again." }, { status: 400 });
 	}
 
 	const domainName = firstRunParsed.data.domain.toLowerCase().trim();
@@ -122,11 +117,6 @@ export async function POST(request: Request) {
 					// With the Email app off the account has no mailbox, and that is not an error.
 					if (!(await isAppAvailable(env, "app-email"))) return;
 					const domain = state.domain!;
-					// No Worker route where this installation cannot receive through Cloudflare.
-					if (domain.receivingProvider !== "none") {
-						await ensureEmailRoutingRuleToWorker(env, domain.zoneId, email);
-						state.changes!.createdAddressRules.push(email);
-					}
 					const mailboxId = newId("mbx");
 					await db.insert(mailboxes).values({
 						id: mailboxId,

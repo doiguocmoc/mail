@@ -26,7 +26,7 @@ function isAutomaticMessage(from: string, headers?: Record<string, string>) {
 	return !!(values["list-id"] || values["x-autoreply"] || values["x-autorespond"] || values["x-auto-response-suppress"] || (values["auto-submitted"] && values["auto-submitted"] !== "no") || /^(bulk|junk|list)$/.test(values.precedence ?? ""));
 }
 
-export async function scheduleAutoDraft(env: CloudflareEnv, input: { mailboxId: string; sourceMessageId: string; ownerUserId: string; sender: string; headers?: Record<string, string>; status: string; folderId: string | null; spamVerdict?: string | null; spamAnalysisError?: string | null }) {
+export async function scheduleAutoDraft(env: AppEnv, input: { mailboxId: string; sourceMessageId: string; ownerUserId: string; sender: string; headers?: Record<string, string>; status: string; folderId: string | null; spamVerdict?: string | null; spamAnalysisError?: string | null }) {
 	if (input.status !== "received" || input.folderId || input.spamAnalysisError || (input.spamVerdict && input.spamVerdict !== "inbox") || isAutomaticMessage(input.sender, input.headers)) return;
 	if (!await getAgentEnabled(env)) return;
 	const db = getDb(env);
@@ -45,7 +45,7 @@ export async function scheduleAutoDraft(env: CloudflareEnv, input: { mailboxId: 
 	if (job?.status === "pending") await env.AGENT_QUEUE?.send({ kind: "agent.draft", jobId: job.id });
 }
 
-export async function processAgentDraftJob(env: CloudflareEnv, jobId: string) {
+export async function processAgentDraftJob(env: AppEnv, jobId: string) {
 	const db = getDb(env);
 	const [job] = await db.select().from(agentJobs).where(eq(agentJobs.id, jobId)).limit(1);
 	if (!job || job.status === "completed" || job.status === "skipped" || job.status === "failed") return;
@@ -113,7 +113,7 @@ export async function processAgentDraftJob(env: CloudflareEnv, jobId: string) {
 	}
 }
 
-export async function recoverAgentDraftJobs(env: CloudflareEnv) {
+export async function recoverAgentDraftJobs(env: AppEnv) {
 	const db = getDb(env);
 	const now = new Date();
 	const due = await db.select({ id: agentJobs.id }).from(agentJobs).where(or(and(eq(agentJobs.status, "pending"), lte(agentJobs.nextAttemptAt, now)), and(eq(agentJobs.status, "running"), lt(agentJobs.leaseUntil, now)))).limit(20);

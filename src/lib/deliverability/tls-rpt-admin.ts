@@ -19,7 +19,7 @@ const isTlsRpt = (content: string) => /^\s*v=TLSRPTv1\s*(?:;|$)/i.test(content);
 /** A TLS-RPT record without a destination is useless to senders, whatever other tags it keeps. */
 const hasDestination = (content: string) => /(?:^|;)\s*rua\s*=\s*[^;\s]/i.test(content);
 
-export async function getTlsRptState(env: CloudflareEnv, domain: Pick<Domain, "id" | "hostname">): Promise<TlsRptState> {
+export async function getTlsRptState(env: AppEnv, domain: Pick<Domain, "id" | "hostname">): Promise<TlsRptState> {
 	const [row] = await getDb(env).select({ enabled: domainDeliverability.tlsRptEnabled, reportsEnabled: domainDeliverability.reportsEnabled }).from(domainDeliverability).where(eq(domainDeliverability.domainId, domain.id)).limit(1);
 	return { address: reportAddress(domain.hostname), enabled: row?.enabled ?? false, reportsEnabled: row?.reportsEnabled ?? false };
 }
@@ -29,7 +29,7 @@ export async function getTlsRptState(env: CloudflareEnv, domain: Pick<Domain, "i
  * every other destination and tag. Reports arrive at the DMARC report address, so DMARC reporting must be on first (and
  * stay on, see `updateReports`). The setting changes only after DNS did; a failed edit leaves both as they were.
  */
-export async function updateTlsRpt(env: CloudflareEnv, domain: Domain, body: unknown, deps: ReportsDeps = reportsDeps): Promise<TlsRptResult> {
+export async function updateTlsRpt(env: AppEnv, domain: Domain, body: unknown, deps: ReportsDeps = reportsDeps): Promise<TlsRptResult> {
 	const enabled = body && typeof body === "object" && !Array.isArray(body) ? (body as Record<string, unknown>).enabled : undefined;
 	if (typeof enabled !== "boolean") return fail(400, "INVALID_BODY", "Expected { enabled: boolean }");
 	const db = getDb(env);

@@ -58,7 +58,7 @@ export type InboundQueueMessage = {
 
 /** True when the address is a mailbox or alias owned by the user, so their own mail never counts as unread. */
 export async function processInboundMessage(
-	env: CloudflareEnv,
+	env: AppEnv,
 	payload: InboundQueueMessage,
 	options: { reportBudget?: BatchBudget } = {},
 ): Promise<void> {
@@ -351,7 +351,7 @@ export async function processInboundMessage(
 }
 
 export async function storeRawToR2(
-	env: CloudflareEnv,
+	env: AppEnv,
 	from: string,
 	to: string,
 	raw: ArrayBuffer,
@@ -364,7 +364,7 @@ export async function storeRawToR2(
 	return key;
 }
 
-export async function getMessageWithBody(env: CloudflareEnv, userId: string, messageId: string) {
+export async function getMessageWithBody(env: AppEnv, userId: string, messageId: string) {
 	const db = getDb(env);
 	const [message] = await db
 		.select()
@@ -392,7 +392,7 @@ export async function getMessageWithBody(env: CloudflareEnv, userId: string, mes
 	};
 }
 
-export async function getMessageWithBodyForUser(env: CloudflareEnv, user: SessionUser, messageId: string, includeThread = false) {
+export async function getMessageWithBodyForUser(env: AppEnv, user: SessionUser, messageId: string, includeThread = false) {
 	const db = getDb(env);
 	let found = await getMessageWithAccess(db, user, messageId);
 	if (!found?.access.canRead || isOthersDraft(found.message, user.id)) return null;
@@ -430,7 +430,7 @@ export async function getMessageWithBodyForUser(env: CloudflareEnv, user: Sessio
 	};
 }
 
-export async function getMessageBodyForUser(env: CloudflareEnv, user: SessionUser, messageId: string) {
+export async function getMessageBodyForUser(env: AppEnv, user: SessionUser, messageId: string) {
 	const db = getDb(env);
 	let found = await getMessageWithAccess(db, user, messageId);
 	if (!found?.access.canRead || isOthersDraft(found.message, user.id)) return null;
@@ -438,7 +438,7 @@ export async function getMessageBodyForUser(env: CloudflareEnv, user: SessionUse
 	return { body: { textBody: found.message.textBody, htmlBody: found.message.htmlBody } };
 }
 
-export async function getMessageMetadataForUser(env: CloudflareEnv, user: SessionUser, messageId: string) {
+export async function getMessageMetadataForUser(env: AppEnv, user: SessionUser, messageId: string) {
 	const db = getDb(env);
 	const [message] = await db
 		.select({ mailboxId: messages.mailboxId, rawR2Key: messages.rawR2Key, htmlBody: messages.htmlBody, textBody: messages.textBody, status: messages.status, privateDraft: messages.privateDraft, userId: messages.userId })

@@ -1,7 +1,7 @@
-﻿// Disabled — uncomment to re-enable
+// Disabled — uncomment to re-enable
 // import { NextResponse } from "next/server";
 // import { eq } from "drizzle-orm";
-// import { getEnv } from "@/lib/cloudflare";
+// import { getEnv } from "@/lib/env";
 // import { getDb } from "@/db";
 // import { users } from "@/db/schema";
 // import { getEnrollmentGrant } from "@/lib/auth/webauthn/grants";

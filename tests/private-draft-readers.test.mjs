@@ -6,7 +6,7 @@ import { loadApp, sharedMailboxSeed } from "./helpers/real-db.mjs";
 // thread view, the list's conversation counts, Drive's attachment list and the auto-draft prompt
 // must all leave it out, for everyone but its author.
 const mocks = {
-	"@/lib/cloudflare": "export function getEnv(){return globalThis.prEnv}",
+	"@/lib/env": "export function getEnv(){return globalThis.prEnv}",
 	"@/lib/auth/cookies": "export async function getCurrentUser(){return globalThis.prUser} export async function requireUser(){return globalThis.prUser}",
 	ai: "export async function generateText(o){globalThis.prPrompt=o.prompt;return {text:''}}",
 	"../model": "export async function getAgentModel(){return {model:{}}}",

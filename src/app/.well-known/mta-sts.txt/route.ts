@@ -1,4 +1,4 @@
-import { getEnv } from "@/lib/cloudflare";
+import { getEnv } from "@/lib/env";
 import { serveMtaStsPolicy } from "@/lib/deliverability/mta-sts-serve";
 
 /** RFC 8461 policy for `mta-sts.<domain>`; 404 for every other host (see `serveMtaStsPolicy`). */

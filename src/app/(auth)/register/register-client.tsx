@@ -11,8 +11,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { TurnstileField } from "@/components/auth/turnstile";
-import { canReceiveByDefault, defaultPlatform, defaultReceivingCopy, sendsThroughCloudflare } from "@/app/(admin)/domains/platform-utils";
+import { canReceiveByDefault, defaultPlatform, defaultReceivingCopy } from "@/app/(admin)/domains/platform-utils";
 import {
   getSetupStatus,
   checkExistingMx,
@@ -38,10 +37,8 @@ export function RegisterClient() {
   const [setupEnableSending, setSetupEnableSending] = useState(false);
   const [skipDns, setSkipDns] = useState(false);
   const [platform, setPlatform] = useState(defaultPlatform);
-  // False without Cloudflare credentials: there is no zone to check, so DNS is set by hand.
   const managesDns = platform.managesDns;
-  // Only Cloudflare sending is something to switch on here; a server mailer is already set up.
-  const offersSending = managesDns && sendsThroughCloudflare(platform);
+  const offersSending = false;
   const [setupSkipDns, setSetupSkipDns] = useState(false);
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [checks, setChecks] = useState<SetupRequirementCheck[]>([]);
@@ -53,7 +50,6 @@ export function RegisterClient() {
   const [replaceMxRecords, setReplaceMxRecords] = useState(false);
   const [mxCheckRevision, setMxCheckRevision] = useState(0);
   const [loading, setLoading] = useState(false);
-  const [turnstileReset, setTurnstileReset] = useState(0);
   const [usePasskey, setUsePasskey] = useState(false);
 
   useEffect(() => {
@@ -229,7 +225,6 @@ export function RegisterClient() {
           setMxRecordsExist(true);
           setReplaceMxRecords(false);
           setError(null);
-          setTurnstileReset((value) => value + 1);
           return;
         }
         setError(
@@ -237,13 +232,11 @@ export function RegisterClient() {
             ? t("authError.passkeyUnavailable")
             : typeof data.error === "string" ? data.error : t("setup.registrationFailed"),
         );
-        setTurnstileReset((value) => value + 1);
         return;
       }
       window.location.assign(data.redirect ?? "/login");
     } catch {
       setError(t("auth.serverUnreachable"));
-      setTurnstileReset((value) => value + 1);
     } finally {
       setLoading(false);
     }
@@ -377,11 +370,9 @@ export function RegisterClient() {
             <p className="text-xs leading-5 text-neutral-500">
               {managesDns ? t("setup.zoneHint") : t("domains.manualDnsNote")}
             </p>
-            {platform.runtime !== "cloudflare" && (
-              <p className="text-xs leading-5 text-neutral-500">
-                {canReceiveByDefault(platform) ? t(defaultReceivingCopy(platform).descriptionKey) : t("domains.receiveHintNone")}
-              </p>
-            )}
+            <p className="text-xs leading-5 text-neutral-500">
+              {canReceiveByDefault(platform) ? t(defaultReceivingCopy(platform).descriptionKey) : t("domains.receiveHintNone")}
+            </p>
           </div>
           <div className="flex items-center justify-between gap-4 rounded-2xl bg-neutral-50 px-4 py-3">
             <div>
@@ -405,7 +396,7 @@ export function RegisterClient() {
               <Label htmlFor="setup-enable-sending">{t("setup.enableSending")}</Label>
               <p className="mt-1 text-xs leading-5 text-neutral-500">
                 {domainChecking
-                  ? t("setup.checkingCloudflare")
+                  ? t("domains.checking")
                   : domainCheck
                     ? enableSending
                       ? t("setup.requiredToSend")
@@ -548,7 +539,6 @@ export function RegisterClient() {
 							{t("setup.checkMxAgain")}
 						</Button>
 					)}
-          <TurnstileField resetSignal={turnstileReset} />
 					<Button
 						type="submit"
 						className="h-11 w-full rounded-full px-6 active:scale-[0.98] mt-8"

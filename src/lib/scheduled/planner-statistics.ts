@@ -15,7 +15,7 @@ const OPTIMIZE = "PRAGMA optimize=0x10002";
  * the whole mailbox instead of using the index made for them. On D1 that is billed per row read.
  * PostgreSQL and MySQL keep their own statistics.
  */
-export async function refreshPlannerStatistics(env: CloudflareEnv): Promise<boolean> {
+export async function refreshPlannerStatistics(env: AppEnv): Promise<boolean> {
 	if (dialectOf(env.DB) !== "sqlite") return false;
 	try {
 		await env.DB.prepare(OPTIMIZE).run();

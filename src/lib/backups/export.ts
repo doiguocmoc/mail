@@ -51,7 +51,7 @@ function insertBatches(rows: DatabaseRecord[]): DatabaseRecord[][] {
  */
 const OMITTED_COLUMNS: Partial<Record<DatabaseBackupTable, string[]>> = { dmarc_daily_stats: ["id"], tls_daily_stats: ["id"] };
 
-export function getBackupConfigurationStatus(_env?: CloudflareEnv) {
+export function getBackupConfigurationStatus(_env?: AppEnv) {
 	return { configured: true, missing: [] };
 }
 

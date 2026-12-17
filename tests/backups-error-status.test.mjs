@@ -13,7 +13,7 @@ after(() => {
 });
 const mocks = {
 	"next/server": "export const NextResponse={json:(data,init)=>Response.json(data,init)};",
-	"@/lib/cloudflare": "export function getEnv(){return {BUCKET:{get:async()=>{throw new Error('r2 down')}}}}",
+	"@/lib/env": "export function getEnv(){return {BUCKET:{get:async()=>{throw new Error('r2 down')}}}}",
 	"@/db": "export function getDb(){return {select(){return {from(){return {where(){return {limit:async()=>{throw new Error('db down')}}}}}}}}}",
 	"@/lib/auth/cookies": "import {UnauthorizedError} from '@/lib/auth/unauthorized'; export async function requireUser(){ if(globalThis.backupsTest.sessionFails) throw new Error('db down'); if(!globalThis.backupsTest.user) throw new UnauthorizedError(); return globalThis.backupsTest.user }",
 	"@/lib/backups/export": "export function getBackupConfigurationStatus(){return {}}",

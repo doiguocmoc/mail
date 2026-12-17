@@ -2,7 +2,7 @@ import { isDomainPendingDeletion } from "@/lib/domains/deletion";
 import { NextResponse } from "next/server";
 import { isReportAddressReserved } from "@/lib/deliverability/report-address";
 import { and, eq, or } from "drizzle-orm";
-import { getEnv } from "@/lib/cloudflare";
+import { getEnv } from "@/lib/env";
 import { getDb } from "@/db";
 import { domains, mailboxAliases, mailboxes, users } from "@/db/schema";
 import { authenticateAdminApiKey } from "@/lib/api/admin-auth";

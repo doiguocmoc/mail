@@ -1,7 +1,7 @@
 import type { MailboxRevisionRow } from "./types";
 
 /** Covers every mailbox visible to a user, including shared mailboxes. */
-export async function getUserMailRevision(env: CloudflareEnv, userId: string): Promise<string> {
+export async function getUserMailRevision(env: AppEnv, userId: string): Promise<string> {
 	const result = await env.DB.prepare(`
 		SELECT m.id AS mailbox_id, COALESCE(r.revision, 0) AS revision, 'owner' AS permission
 		FROM mailboxes m
@@ -19,8 +19,8 @@ export async function getUserMailRevision(env: CloudflareEnv, userId: string): P
 }
 
 /** Sessions of an active account that may still hold a realtime socket. Read from the primary, so a revocation is seen at once. */
-export async function getLiveSessionIds(env: CloudflareEnv, userId: string): Promise<Set<string>> {
-	const result = await (env.DB_PRIMARY ?? env.DB).prepare(`
+export async function getLiveSessionIds(env: AppEnv, userId: string): Promise<Set<string>> {
+	const result = await (env.DB).prepare(`
 		SELECT s.id AS id
 		FROM sessions s
 		JOIN users u ON u.id = s.user_id

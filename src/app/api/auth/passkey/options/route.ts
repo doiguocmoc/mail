@@ -1,6 +1,6 @@
-﻿// Disabled — uncomment to re-enable
+// Disabled — uncomment to re-enable
 // import { NextResponse } from "next/server";
-// import { getEnv } from "@/lib/cloudflare";
+// import { getEnv } from "@/lib/env";
 // import { allowLoginAttempt } from "@/lib/auth/rate-limit";
 // import { createAuthenticationOptions } from "@/lib/auth/webauthn/service";
 // import {

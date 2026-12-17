@@ -74,12 +74,12 @@ export async function verifyUndoToken(
 	return payload;
 }
 
-export async function signUndoTokenForEnv(env: CloudflareEnv, payload: MessageUndoTokenPayload): Promise<string> {
+export async function signUndoTokenForEnv(env: AppEnv, payload: MessageUndoTokenPayload): Promise<string> {
 	return signUndoToken(await getServerSecret(env), payload);
 }
 
 export async function verifyUndoTokenForEnv(
-	env: CloudflareEnv,
+	env: AppEnv,
 	token: string,
 	now = Date.now(),
 ): Promise<MessageUndoTokenPayload | null> {

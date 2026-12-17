@@ -21,7 +21,7 @@ export class ForceDeleteConfirmError extends Error {
 	readonly status = 400;
 }
 
-async function readPolicy(env: CloudflareEnv, domainId: string) {
+async function readPolicy(env: AppEnv, domainId: string) {
 	try {
 		const [row] = await getDb(env).select({ mode: domainDeliverability.mtaStsMode, policyId: domainDeliverability.mtaStsPolicyId, tlsRpt: domainDeliverability.tlsRptEnabled, maxAge: domainDeliverability.mtaStsMaxAge, servedMaxAge: domainDeliverability.mtaStsServedMaxAge })
 			.from(domainDeliverability).where(eq(domainDeliverability.domainId, domainId)).limit(1);
@@ -37,7 +37,7 @@ async function readPolicy(env: CloudflareEnv, domainId: string) {
  * Call before anything that changes the domain's MX records or who receives its mail. While the policy is in enforce,
  * senders refuse any MX host the policy does not list, so the change would bounce mail until the policy catches up.
  */
-export async function assertMxChangeAllowed(env: CloudflareEnv, domain: Pick<Domain, "id">): Promise<void> {
+export async function assertMxChangeAllowed(env: AppEnv, domain: Pick<Domain, "id">): Promise<void> {
 	const row = await readPolicy(env, domain.id);
 	if (row?.policyId && row.mode === "enforce") throw new MtaStsBlockedError("MTA_STS_ENFORCED", "MTA-STS is in enforce mode for this domain. Switch MTA-STS to testing first.");
 }
@@ -47,7 +47,7 @@ export async function assertMxChangeAllowed(env: CloudflareEnv, domain: Pick<Dom
  * (the zone is read directly: a resolver may still answer with the old records); any other state needs nothing. A failure
  * is logged, never thrown: the MX change is done, and the MTA-STS tab shows the mismatch.
  */
-export async function republishMtaStsAfterMxChange(env: CloudflareEnv, domain: Domain, deps: MtaStsDeps = mtaStsDeps, now: Date = new Date()): Promise<void> {
+export async function republishMtaStsAfterMxChange(env: AppEnv, domain: Domain, deps: MtaStsDeps = mtaStsDeps, now: Date = new Date()): Promise<void> {
 	try {
 		const row = await readPolicy(env, domain.id);
 		if (!row?.policyId || row.mode !== "testing") return;
@@ -68,7 +68,7 @@ export async function republishMtaStsAfterMxChange(env: CloudflareEnv, domain: D
  * is removed from `_smtp._tls`; when that cannot be done (a zone we do not manage, or DNS refuses) the deletion waits for
  * the admin to turn TLS reports off.
  */
-export async function assertDomainRemovable(env: CloudflareEnv, domain: Domain, deps: ReportsDeps = reportsDeps): Promise<void> {
+export async function assertDomainRemovable(env: AppEnv, domain: Domain, deps: ReportsDeps = reportsDeps): Promise<void> {
 	const row = await readPolicy(env, domain.id);
 	if (!row) return;
 	if (row.policyId) throw new MtaStsBlockedError("MTA_STS_PUBLISHED", "An MTA-STS policy is published for this domain. Turn MTA-STS off and let the removal period end first.");
@@ -86,7 +86,7 @@ export type ForceCleanup = { leftovers: { name: string; type: string }[]; cached
  * The same refusals as `assertDomainRemovable`, changing nothing: for scheduling a removal that can still be
  * cancelled. TLS reports on a zone we manage are only turned off when the removal runs.
  */
-export async function assertDomainSchedulable(env: CloudflareEnv, domain: Domain): Promise<void> {
+export async function assertDomainSchedulable(env: AppEnv, domain: Domain): Promise<void> {
 	const row = await readPolicy(env, domain.id);
 	if (!row) return;
 	if (row.policyId) throw new MtaStsBlockedError("MTA_STS_PUBLISHED", "An MTA-STS policy is published for this domain. Turn MTA-STS off and let the removal period end first.");
@@ -99,7 +99,7 @@ export async function assertDomainSchedulable(env: CloudflareEnv, domain: Domain
  * ones that could not be removed, and the `mta-sts` host record, which the admin created) and the latest date senders
  * that fetched the policy a moment ago may still apply it from their cache.
  */
-export async function forceCleanupMtaSts(env: CloudflareEnv, domain: Domain, deps: MtaStsDeps = mtaStsDeps, now: Date = new Date()): Promise<ForceCleanup> {
+export async function forceCleanupMtaSts(env: AppEnv, domain: Domain, deps: MtaStsDeps = mtaStsDeps, now: Date = new Date()): Promise<ForceCleanup> {
 	const result: ForceCleanup = { leftovers: [], cachedUntil: null };
 	const row = await readPolicy(env, domain.id).catch((error) => {
 		console.error(`Forced delete: could not read the MTA-STS state of ${domain.hostname}`, error);

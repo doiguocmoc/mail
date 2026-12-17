@@ -19,7 +19,7 @@ const MAX_DSN_ENTRIES = 50;
 const STRENGTH: Record<SuppressionReason, number> = { manual: 0, hard_bounce: 1, complaint: 2 };
 
 /** Installation-wide mode. Reads "off" until the migration that adds the column is applied. */
-export async function getSuppressionMode(env: CloudflareEnv): Promise<SuppressionMode> {
+export async function getSuppressionMode(env: AppEnv): Promise<SuppressionMode> {
 	try {
 		const [row] = await getDb(env).select({ mode: appSettings.suppressionMode }).from(appSettings).where(eq(appSettings.id, SETTINGS_ID)).limit(1);
 		return row?.mode === "record" || row?.mode === "enforce" ? row.mode : "off";
@@ -28,12 +28,12 @@ export async function getSuppressionMode(env: CloudflareEnv): Promise<Suppressio
 	}
 }
 
-export async function setSuppressionMode(env: CloudflareEnv, mode: SuppressionMode): Promise<void> {
+export async function setSuppressionMode(env: AppEnv, mode: SuppressionMode): Promise<void> {
 	const values = { suppressionMode: mode, updatedAt: new Date() };
 	await getDb(env).insert(appSettings).values({ id: SETTINGS_ID, ...values }).onConflictDoUpdate({ target: appSettings.id, set: values });
 }
 
-export async function domainIdForAddress(env: CloudflareEnv, address: string): Promise<string | null> {
+export async function domainIdForAddress(env: AppEnv, address: string): Promise<string | null> {
 	const email = cleanAddress(address);
 	if (!email) return null;
 	const [row] = await getDb(env).select({ id: domains.id }).from(domains).where(eq(domains.hostname, addressDomain(email))).limit(1);
@@ -51,7 +51,7 @@ export async function domainIdForAddress(env: CloudflareEnv, address: string): P
  * An unconfirmed event never alters an entry that is already confirmed, beyond counting.
  */
 export async function recordSuppression(
-	env: CloudflareEnv,
+	env: AppEnv,
 	input: { domainId: string; email: string; reason: SuppressionReason; source: SuppressionSource; detail?: string | null; userId?: string | null; confirmed?: boolean; evidenceRef?: string | null },
 ): Promise<void> {
 	const now = new Date();
@@ -94,7 +94,7 @@ export async function recordSuppression(
 
 /** Records verified provider events for the sender's domain. Mode "off" and unknown domains record nothing. */
 export async function recordSuppressionEvents(
-	env: CloudflareEnv,
+	env: AppEnv,
 	input: { sender: string; source: SuppressionSource; entries: SuppressionEntry[] },
 ): Promise<number> {
 	if (await getSuppressionMode(env) === "off") return 0;
@@ -107,7 +107,7 @@ export async function recordSuppressionEvents(
 }
 
 /** Which of the addresses are suppressed (and confirmed, so enforceable) for the domain. */
-export async function findSuppressed(env: CloudflareEnv, domainId: string, emails: string[]): Promise<Set<string>> {
+export async function findSuppressed(env: AppEnv, domainId: string, emails: string[]): Promise<Set<string>> {
 	const found = new Set<string>();
 	const unique = [...new Set(emails.map((email) => cleanAddress(email)).filter((email): email is string => !!email))];
 	for (let offset = 0; offset < unique.length; offset += IN_CHUNK) {
@@ -128,7 +128,7 @@ export async function findSuppressed(env: CloudflareEnv, domainId: string, email
  * enforced only once two DSNs that passed DMARC name the same address for different original
  * messages, or an admin confirms it. Mode "off" returns before the message is parsed.
  */
-export async function recordDsnBounces(env: CloudflareEnv, input: { mailboxId: string; raw: ArrayBuffer; authenticated: boolean }): Promise<number> {
+export async function recordDsnBounces(env: AppEnv, input: { mailboxId: string; raw: ArrayBuffer; authenticated: boolean }): Promise<number> {
 	if (await getSuppressionMode(env) === "off") return 0;
 	const status = parseDeliveryStatus(input.raw);
 	if (!status?.originalMessageId) return 0;
@@ -159,14 +159,14 @@ export async function recordDsnBounces(env: CloudflareEnv, input: { mailboxId: s
 }
 
 /** Suppressed addresses among the recipients; always empty unless the mode is "enforce". */
-async function enforcedSuppressions(env: CloudflareEnv, from: string, recipients: string[]): Promise<Set<string>> {
+async function enforcedSuppressions(env: AppEnv, from: string, recipients: string[]): Promise<Set<string>> {
 	if (await getSuppressionMode(env) !== "enforce") return new Set();
 	const domainId = await domainIdForAddress(env, from);
 	return domainId ? findSuppressed(env, domainId, recipients) : new Set();
 }
 
 /** Refuses a send to any suppressed recipient of the sending domain (mode "enforce" only). */
-export async function assertNoSuppressedRecipients(env: CloudflareEnv, from: string, recipients: string[]): Promise<void> {
+export async function assertNoSuppressedRecipients(env: AppEnv, from: string, recipients: string[]): Promise<void> {
 	const suppressed = await enforcedSuppressions(env, from, recipients);
 	if (!suppressed.size) return;
 	const blocked = new Set<string>();
@@ -179,7 +179,7 @@ export async function assertNoSuppressedRecipients(env: CloudflareEnv, from: str
 
 /** Same refusal for features that store something before sending (calendar invitations): call it first, so nothing is half-done. */
 export async function assertInviteesAllowed(
-	env: CloudflareEnv,
+	env: AppEnv,
 	input: { userId: string; mailboxId: string; from: string; attendees: string[] },
 ): Promise<void> {
 	const sender = await getAuthorizedSenderAddress(env, input);
@@ -188,7 +188,7 @@ export async function assertInviteesAllowed(
 
 /** Delivery-time twin of the check above: removes suppressed recipients instead of refusing. */
 export async function dropSuppressedRecipients(
-	env: CloudflareEnv,
+	env: AppEnv,
 	from: string,
 	lists: { to: string[]; cc: string[]; bcc: string[] },
 ): Promise<{ to: string[]; cc: string[]; bcc: string[]; dropped: string[] }> {

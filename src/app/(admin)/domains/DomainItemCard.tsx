@@ -77,9 +77,7 @@ export default function DomainItemCard({
   // Without the Email app a domain is only a domain: no mail badges, checks or settings. Unknown counts as on.
   const apps = useVisibleApps();
   const mailOff = apps !== null && !apps.some((app) => app.id === "app-email");
-  // Off Workers, or on a manual zone, only the published MX says whether mail can arrive.
-  const byMx = platform.runtime !== "cloudflare" || item.zoneId === "manual";
-  const routingOk = byMx ? auth?.mx === "ok" : item.routingEnabled;
+  const routingOk = auth?.mx === "ok";
   const rowChecks = [
     ...provider.checks,
     ...(auth ? domainSummaryRecords(item, platform).map((record) => ({
@@ -137,13 +135,13 @@ export default function DomainItemCard({
               <StatusIcon ok={item.status === "active"} className="h-3 w-3" />
               {item.status === "active" ? t("dns.status.active") : item.status === "pending" ? t("dns.status.pending") : item.status}
             </Badge>
-            {mailOff ? null : item.receivingProvider === "cloudflare" || item.receivingProvider === "smtp" ? (
+            {mailOff ? null : item.receivingProvider === "smtp" ? (
               <Badge
                 variant={routingOk ? "success" : "warning"}
                 className="gap-1"
               >
                 <StatusIcon ok={routingOk} className="h-3 w-3" />
-                {platform.runtime === "cloudflare" ? t("domains.badge.routing") : t("domains.badge.receivingVia", { provider: t(defaultReceivingCopy(platform).titleKey) })}
+                {t("domains.badge.receivingVia", { provider: t(defaultReceivingCopy(platform).titleKey) })}
               </Badge>
             ) : item.receivingProvider === "none" ? (
               <Badge variant="secondary" className="gap-1 opacity-50">

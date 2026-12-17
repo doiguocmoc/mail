@@ -16,14 +16,14 @@ import type { ToolRunContext } from "./types";
 const run = (tool: ToolEntry) => tool.run as (context: unknown, input: unknown) => Promise<unknown>;
 
 /** The tools of every active plugin that this account may see, in plugin order. */
-export async function activeTools(env: CloudflareEnv, user: SessionUser): Promise<ToolEntry[]> {
+export async function activeTools(env: AppEnv, user: SessionUser): Promise<ToolEntry[]> {
 	const plugins = await activePlugins(env, (plugin) => !!plugin.registers?.tools);
 	const lists = await Promise.all(plugins.map((plugin) => plugin.registers!.tools!()));
 	return lists.flat().filter((tool) => !tool.available || tool.available(user));
 }
 
 /** The Assistant's share: every tool not marked `assistant: false`, called with the chat's context. */
-export async function assistantPluginTools(env: CloudflareEnv, context: ToolRunContext): Promise<ToolSet> {
+export async function assistantPluginTools(env: AppEnv, context: ToolRunContext): Promise<ToolSet> {
 	const out: ToolSet = {};
 	for (const tool of await activeTools(env, context.user)) {
 		if (tool.assistant === false) continue;
@@ -45,7 +45,7 @@ function audit(principal: McpPrincipal, tool: string, mailboxId?: string) {
 }
 
 /** Registers the plugin tools offered over MCP. Scope and mailbox checks happen here, before a tool runs. */
-export async function registerPluginMcpTools(server: McpServer, env: CloudflareEnv, principal: McpPrincipal, baseUrl: string, authorization: string): Promise<void> {
+export async function registerPluginMcpTools(server: McpServer, env: AppEnv, principal: McpPrincipal, baseUrl: string, authorization: string): Promise<void> {
 	if (!principal.scopes.some((scope) => scope.startsWith("mcp:"))) return;
 	for (const tool of await activeTools(env, principal.user)) {
 		const mcp = tool.mcp;

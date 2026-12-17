@@ -4,7 +4,7 @@ import type { DomainRow } from "@/lib/domains/types";
 import { connectorQuery } from "@/lib/mail-connectors/registry";
 
 /** Read from the database and environment only. The key source and AWS details are for the primary administrator. */
-export async function getDomainSetupSnapshot(env: CloudflareEnv, domain: DomainRow, primaryAdmin: boolean): Promise<DomainSetupSnapshot> {
+export async function getDomainSetupSnapshot(env: AppEnv, domain: DomainRow, primaryAdmin: boolean): Promise<DomainSetupSnapshot> {
 	const [states, key, aws] = await Promise.all([
 		readSavedProviderStates(env, domain),
 		connectorQuery<DomainSetupSnapshot["resendKey"]>(env, "resend", "keyStatus", { configured: false, source: null }),

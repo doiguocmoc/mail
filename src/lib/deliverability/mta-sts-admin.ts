@@ -1,18 +1,17 @@
 import { and, eq, isNotNull, lte } from "drizzle-orm";
 import { getDb } from "@/db";
 import { domainDeliverability, domains } from "@/db/schema";
-import { listMxRecords } from "@/lib/cloudflare-dns";
 import { queryDns } from "@/lib/dns-query";
 import { buildMtaStsPolicy, MTA_STS_LIMITS, nextPolicyId, normalizeMx, parseMaxAge, type MtaStsMode } from "./mta-sts";
 import { DnsReadError, isManual, isZoneUnavailable, MultipleRecordsError, readTxtRecord, reportsDeps, unquote, type ReportsDeps } from "./reports-admin";
 
 type Domain = { id: string; hostname: string; zoneId: string };
 /** `queryMx`: the public MX answers (`10 host.`). `zoneMx`: the zone's own MX records in the same shape, which no resolver cache can make stale right after LBK Mail changed them. */
-export type MtaStsDeps = ReportsDeps & { queryMx(name: string): Promise<string[]>; zoneMx(env: CloudflareEnv, domain: Domain): Promise<string[]> };
+export type MtaStsDeps = ReportsDeps & { queryMx(name: string): Promise<string[]>; zoneMx(env: AppEnv, domain: Domain): Promise<string[]> };
 export const mtaStsDeps: MtaStsDeps = {
 	...reportsDeps,
 	queryMx: (name) => queryDns(name, "MX"),
-	zoneMx: async (env, domain) => (await listMxRecords(env, domain.zoneId, domain.hostname)).map((record) => `${record.priority ?? 0} ${record.content ?? ""}`),
+	zoneMx: async (_env, domain) => queryDns(domain.hostname, "MX"),
 };
 
 export type MtaStsStatus = "off" | "testing" | "enforce" | "retiring";
@@ -39,13 +38,13 @@ export type MtaStsResult =
 
 const fail = (status: number, code: string, message: string): MtaStsResult => ({ kind: "error", status, code, message });
 const isStsRecord = (content: string) => /^\s*v=STSv1\s*(?:;|$)/i.test(content);
-const KNOWN_MX = [/\.mx\.cloudflare\.net$/, /^inbound-smtp\.[a-z0-9-]+\.amazonaws\.com$/];
+const KNOWN_MX = [/^inbound-smtp\.[a-z0-9-]+\.amazonaws\.com$/];
 const unverified = (mx: string[]) => mx.filter((host) => !KNOWN_MX.some((pattern) => pattern.test(host)));
 
 type Row = { mode: MtaStsMode; policyId: string | null; mx: string | null; maxAge: number; servedMaxAge: number | null; verifiedAt: Date | null; retireAfter: Date | null };
 const OFF: Row = { mode: "none", policyId: null, mx: null, maxAge: MTA_STS_LIMITS.defaultMaxAge, servedMaxAge: null, verifiedAt: null, retireAfter: null };
 
-async function readRow(env: CloudflareEnv, domainId: string): Promise<Row | null> {
+async function readRow(env: AppEnv, domainId: string): Promise<Row | null> {
 	const [row] = await getDb(env).select({
 		mode: domainDeliverability.mtaStsMode, policyId: domainDeliverability.mtaStsPolicyId, mx: domainDeliverability.mtaStsMx,
 		maxAge: domainDeliverability.mtaStsMaxAge, servedMaxAge: domainDeliverability.mtaStsServedMaxAge, verifiedAt: domainDeliverability.mtaStsVerifiedAt, retireAfter: domainDeliverability.mtaStsRetireAfter,
@@ -53,7 +52,7 @@ async function readRow(env: CloudflareEnv, domainId: string): Promise<Row | null
 	return row ?? null;
 }
 
-async function writeRow(env: CloudflareEnv, domainId: string, row: Row) {
+async function writeRow(env: AppEnv, domainId: string, row: Row) {
 	const values = { mtaStsMode: row.mode, mtaStsPolicyId: row.policyId, mtaStsMx: row.mx, mtaStsMaxAge: row.maxAge, mtaStsServedMaxAge: row.servedMaxAge, mtaStsVerifiedAt: row.verifiedAt, mtaStsRetireAfter: row.retireAfter, updatedAt: new Date() };
 	await getDb(env).insert(domainDeliverability).values({ domainId, ...values }).onConflictDoUpdate({ target: domainDeliverability.domainId, set: values });
 }
@@ -93,7 +92,7 @@ function toState(domain: Pick<Domain, "hostname">, row: Row | null): MtaStsState
 	};
 }
 
-export async function getMtaStsState(env: CloudflareEnv, domain: Pick<Domain, "id" | "hostname">): Promise<MtaStsState> {
+export async function getMtaStsState(env: AppEnv, domain: Pick<Domain, "id" | "hostname">): Promise<MtaStsState> {
 	return toState(domain, await readRow(env, domain.id));
 }
 
@@ -144,7 +143,7 @@ export async function mxDrift(domain: Pick<Domain, "hostname">, state: Pick<MtaS
  * until `now` plus the longest max_age any policy of this run was served with (RFC 8461 §8.3); the daily job then
  * deletes the record. A record at `_mta-sts` that LBK Mail did not publish is never overwritten.
  */
-export async function updateMtaSts(env: CloudflareEnv, domain: Domain, body: unknown, deps: MtaStsDeps = mtaStsDeps, now: Date = new Date()): Promise<MtaStsResult> {
+export async function updateMtaSts(env: AppEnv, domain: Domain, body: unknown, deps: MtaStsDeps = mtaStsDeps, now: Date = new Date()): Promise<MtaStsResult> {
 	const input = body && typeof body === "object" && !Array.isArray(body) ? (body as Record<string, unknown>) : null;
 	const mode = input?.mode;
 	if (!input || (mode !== "testing" && mode !== "enforce" && mode !== "none")) return fail(400, "INVALID_BODY", "Expected { mode: \"testing\" | \"enforce\" | \"none\", maxAge?: number, acknowledgeRisk?: boolean }");
@@ -214,7 +213,7 @@ export async function updateMtaSts(env: CloudflareEnv, domain: Domain, body: unk
 }
 
 /** Records that the admin's browser fetched the policy from the host and it matched. Informational: it changes nothing that is served. */
-export async function markMtaStsVerified(env: CloudflareEnv, domain: Domain, now: Date = new Date()): Promise<MtaStsResult> {
+export async function markMtaStsVerified(env: AppEnv, domain: Domain, now: Date = new Date()): Promise<MtaStsResult> {
 	const row = await readRow(env, domain.id);
 	if (!row?.policyId) return fail(409, "NOT_PUBLISHED", "Publish a policy first");
 	await writeRow(env, domain.id, { ...row, verifiedAt: now });
@@ -222,7 +221,7 @@ export async function markMtaStsVerified(env: CloudflareEnv, domain: Domain, now
 }
 
 /** Deletes the `_mta-sts` record LBK Mail published. False when the zone cannot be changed from here (manual, gone or off limits): the admin removes the record. */
-export async function deleteMtaStsRecord(env: CloudflareEnv, domain: Domain, deps: MtaStsDeps = mtaStsDeps): Promise<boolean> {
+export async function deleteMtaStsRecord(env: AppEnv, domain: Domain, deps: MtaStsDeps = mtaStsDeps): Promise<boolean> {
 	if (isManual(domain)) return false;
 	try {
 		const records = (await deps.listTxt(env, domain.zoneId, `_mta-sts.${domain.hostname}`)).filter((record) => isStsRecord(unquote(record.content ?? "")));
@@ -239,7 +238,7 @@ export async function deleteMtaStsRecord(env: CloudflareEnv, domain: Domain, dep
  * is cleared, so the host stops serving a policy. A failed delete leaves everything as it was for tomorrow. In a
  * manual zone the policy is cleared and the admin removes the record.
  */
-export async function retireMtaSts(env: CloudflareEnv, now: Date, deps: MtaStsDeps = mtaStsDeps): Promise<void> {
+export async function retireMtaSts(env: AppEnv, now: Date, deps: MtaStsDeps = mtaStsDeps): Promise<void> {
 	const due = await getDb(env).select({ domainId: domainDeliverability.domainId, hostname: domains.hostname, zoneId: domains.zoneId })
 		.from(domainDeliverability).innerJoin(domains, eq(domains.id, domainDeliverability.domainId))
 		.where(and(eq(domainDeliverability.mtaStsMode, "none"), isNotNull(domainDeliverability.mtaStsPolicyId), isNotNull(domainDeliverability.mtaStsRetireAfter), lte(domainDeliverability.mtaStsRetireAfter, now)));

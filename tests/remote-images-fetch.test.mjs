@@ -34,10 +34,10 @@ await build({
 		setup(esbuild) {
 			const stubs = new Map([
 				["@/lib/api/auth", "export async function requireSessionUser() { return globalThis.remoteImageTestAuthenticated === false ? { user: null, error: Response.json({ error: 'Unauthorized' }, { status: 401 }) } : { user: { id: 'u' }, error: null }; }"],
-				["@/lib/cloudflare", "export function getEnv() { return {}; }"],
+				["@/lib/env", "export function getEnv() { return {}; }"],
 				["@/lib/runtime", "export function isNodeRuntime() { return false; }"],
 			]);
-			esbuild.onResolve({ filter: /^@\/lib\/(?:api\/auth|cloudflare|runtime)$/ }, (args) => ({ path: args.path, namespace: "route-stub" }));
+			esbuild.onResolve({ filter: /^@\/lib\/(?:api\/auth|env|runtime)$/ }, (args) => ({ path: args.path, namespace: "route-stub" }));
 			esbuild.onLoad({ filter: /.*/, namespace: "route-stub" }, (args) => ({ contents: stubs.get(args.path), loader: "js" }));
 		},
 	}],
@@ -85,7 +85,7 @@ test("a valid image ignores restrictive upstream response headers", async () => 
 test("the authenticated route replaces upstream CORP with locally usable safe headers", async (t) => {
 	t.mock.method(globalThis, "fetch", async (input) => {
 		// The host check resolves the name over DoH first; answer it with a public address.
-		if (String(input).includes("cloudflare-dns.com")) {
+		if (String(input).includes("dns.google")) {
 			const type = String(input).includes("type=AAAA") ? 28 : 1;
 			return Response.json({ Status: 0, Answer: type === 1 ? [{ name: "images.example", type, TTL: 60, data: "93.184.216.34" }] : [] });
 		}

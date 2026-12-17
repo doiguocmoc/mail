@@ -1,7 +1,7 @@
 import { and, desc, gte, lt, sql } from "drizzle-orm";
 import { getDb } from "@/db";
 import { aiUsage } from "@/db/schema";
-import { getEnv } from "@/lib/cloudflare";
+import { getEnv } from "@/lib/env";
 import { requireSessionUser } from "@/lib/api/auth";
 import { isPrimaryAdmin } from "@/lib/auth/admin";
 import { getRequestTimeZone, recentZonedDays } from "@/lib/time/utils";

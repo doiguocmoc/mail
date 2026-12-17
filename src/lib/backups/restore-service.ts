@@ -56,8 +56,8 @@ async function checkFiles(bucket: R2Bucket, files: Record<string, { keys: string
 }
 
 /** The dry run: reads the backup and this installation, writes nothing. */
-export async function previewUploadedBackup(env: CloudflareEnv, content: ArrayBuffer): Promise<RestorePreview> {
-	const db = env.DB_PRIMARY ?? env.DB;
+export async function previewUploadedBackup(env: AppEnv, content: ArrayBuffer): Promise<RestorePreview> {
+	const db = env.DB;
 	const document = parseDatabaseBackup(content);
 	const current = await describeInstallation(db);
 	const counts = Object.entries(document.tables).map(([table, rows]) => [table, Array.isArray(rows) ? rows.length : 0]);
@@ -74,14 +74,14 @@ export class RestoreNeedsChoicesError extends Error {
  * Restores a backup after the admin has seen the preview. Refuses, changing nothing, when a conflict has no usable
  * answer or when this installation or the backup differs from the one previewed.
  */
-export async function restoreWithChoices(env: CloudflareEnv, content: ArrayBuffer, choices: RestoreChoices = {}): Promise<{ safetyBackupKey: string; migrations: string[]; missingFiles: string[] }> {
+export async function restoreWithChoices(env: AppEnv, content: ArrayBuffer, choices: RestoreChoices = {}): Promise<{ safetyBackupKey: string; migrations: string[]; missingFiles: string[] }> {
 	const preview = await previewUploadedBackup(env, content);
 	// A document of one app's data can only be restored as that app's section.
 	if (!choices.onlyApp && preview.scopeApp) choices = { ...choices, onlyApp: preview.scopeApp };
 	if (choices.token && choices.token !== preview.token) throw new RestoreNeedsChoicesError(preview, preview.conflicts, "This installation or the backup changed since the preview. Preview it again.");
 	const unresolved = unresolvedConflicts(preview, choices);
 	if (unresolved.length) throw new RestoreNeedsChoicesError(preview, unresolved, "Choose an option for every conflict before restoring.");
-	const db = env.DB_PRIMARY ?? env.DB;
+	const db = env.DB;
 	const installed = await describeInstallation(db);
 	const skipped = skippedApps(preview, choices);
 	const tablesOf = (id: string) => installed.apps.find((app) => app.id === id)?.tables ?? [];
@@ -104,8 +104,8 @@ export async function restoreWithChoices(env: CloudflareEnv, content: ArrayBuffe
 }
 
 /** The bytes of a backup the installation made and kept (`backups.r2_key`). */
-export async function loadStoredBackup(env: CloudflareEnv, backupId: string): Promise<ArrayBuffer | null> {
-	const db = env.DB_PRIMARY ?? env.DB;
+export async function loadStoredBackup(env: AppEnv, backupId: string): Promise<ArrayBuffer | null> {
+	const db = env.DB;
 	const key = await db.prepare("SELECT r2_key FROM backups WHERE id = ? AND status = 'completed'").bind(backupId).first<string>("r2_key");
 	if (!key) return null;
 	return (await env.BUCKET.get(key))?.arrayBuffer() ?? null;

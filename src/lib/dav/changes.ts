@@ -51,7 +51,7 @@ export function parseSyncToken(token: string): SyncToken | null {
 }
 
 /** The collection's sync epoch and pruning floor; the epoch is generated on first use and never changes after. */
-export async function ensureSyncState(env: Pick<CloudflareEnv, "DB">, collectionId: string): Promise<{ epoch: string; floor: number }> {
+export async function ensureSyncState(env: Pick<AppEnv, "DB">, collectionId: string): Promise<{ epoch: string; floor: number }> {
 	const db = getDb(env);
 	const read = async () => (await db.select({ epoch: davSyncState.epoch, floor: davSyncState.floor }).from(davSyncState).where(eq(davSyncState.collectionId, collectionId)).limit(1))[0];
 	const existing = await read();
@@ -60,14 +60,14 @@ export async function ensureSyncState(env: Pick<CloudflareEnv, "DB">, collection
 	return (await read()) as { epoch: string; floor: number };
 }
 
-async function newestSeq(env: Pick<CloudflareEnv, "DB">, collectionId: string, floor: number): Promise<number> {
+async function newestSeq(env: Pick<AppEnv, "DB">, collectionId: string, floor: number): Promise<number> {
 	const [row] = await getDb(env).select({ seq: sql<number | null>`max(${davChanges.seq})` }).from(davChanges).where(eq(davChanges.collectionId, collectionId));
 	// After a prune an empty log still has a position: the floor, so the token handed out is never already stale.
 	return Math.max(Number(row?.seq ?? 0), floor);
 }
 
 /** Position to put in the collection's sync token / CTag right now. */
-export async function currentSeq(env: Pick<CloudflareEnv, "DB">, collectionId: string): Promise<number> {
+export async function currentSeq(env: Pick<AppEnv, "DB">, collectionId: string): Promise<number> {
 	const { floor } = await ensureSyncState(env, collectionId);
 	return newestSeq(env, collectionId, floor);
 }
@@ -83,7 +83,7 @@ export type DavChanges = { changes: DavChange[]; hasMore: boolean; seq: number }
  * resources and hands out `currentSeq`. `seq` is the position of the last change returned (the token to
  * continue from), or the token's own when nothing changed.
  */
-export async function changesSince(env: Pick<CloudflareEnv, "DB">, collectionId: string, token: string): Promise<DavChanges | "invalid"> {
+export async function changesSince(env: Pick<AppEnv, "DB">, collectionId: string, token: string): Promise<DavChanges | "invalid"> {
 	const parsed = parseSyncToken(token);
 	if (!parsed || parsed.collectionId !== collectionId) return "invalid";
 	const state = await ensureSyncState(env, collectionId);
@@ -107,7 +107,7 @@ export async function changesSince(env: Pick<CloudflareEnv, "DB">, collectionId:
 }
 
 /** ETag source: the newest change seq of each object. Chunked under D1's 100 bound parameters. */
-export async function etagSeqs(env: Pick<CloudflareEnv, "DB">, collectionId: string, objectKeys: string[]): Promise<Map<string, number>> {
+export async function etagSeqs(env: Pick<AppEnv, "DB">, collectionId: string, objectKeys: string[]): Promise<Map<string, number>> {
 	const db = getDb(env);
 	const result = new Map<string, number>();
 	for (let i = 0; i < objectKeys.length; i += DELETE_CHUNK) {
@@ -135,7 +135,7 @@ export const newestSeqOf = (collectionId: string, key: AnyColumn) =>
  * same table). One collection and at most 90 rows per run, so at most 3 queries (about 26,000 rows a day);
  * the next run continues.
  */
-export async function runDavChangeRetention(env: Pick<CloudflareEnv, "DB">, now: Date): Promise<number> {
+export async function runDavChangeRetention(env: Pick<AppEnv, "DB">, now: Date): Promise<number> {
 	try {
 		return await pruneDavChanges(env, now);
 	} catch (error) {
@@ -145,7 +145,7 @@ export async function runDavChangeRetention(env: Pick<CloudflareEnv, "DB">, now:
 	}
 }
 
-async function pruneDavChanges(env: Pick<CloudflareEnv, "DB">, now: Date): Promise<number> {
+async function pruneDavChanges(env: Pick<AppEnv, "DB">, now: Date): Promise<number> {
 	const db = getDb(env);
 	const cutoff = Math.floor(now.getTime() / 1000) - CHANGE_RETENTION_DAYS * 86400;
 	const rows = await db.all<{ seq: number; collection_id: string }>(sql`

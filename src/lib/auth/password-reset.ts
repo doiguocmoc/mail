@@ -19,7 +19,7 @@ const TOKEN_MINUTES = 30;
  * the account exists or has one: the caller always answers the same way, so
  * the form cannot be used to probe for addresses.
  */
-export async function requestPasswordReset(env: CloudflareEnv, email: string, origin: string, t: Translator): Promise<void> {
+export async function requestPasswordReset(env: AppEnv, email: string, origin: string, t: Translator): Promise<void> {
 	const db = getDb(env);
 	const [user] = await db.select().from(users).where(eq(users.email, email.trim().toLowerCase())).limit(1);
 	// The response stays uniform for the caller, but the operator needs to know
@@ -53,7 +53,7 @@ export async function requestPasswordReset(env: CloudflareEnv, email: string, or
 
 /** Redeem a link: sets the password, burns the token, and signs the user out everywhere. */
 export async function completePasswordReset(
-	env: CloudflareEnv,
+	env: AppEnv,
 	token: string,
 	newPassword: string,
 	request: Request,

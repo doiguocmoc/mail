@@ -3,7 +3,7 @@ import { getDb } from "@/db";
 import { agentConversations, agentSendApprovals } from "@/db/schema";
 import { recoverAgentDraftJobs } from "./jobs/utils";
 
-export async function runAgentMaintenance(env: CloudflareEnv) {
+export async function runAgentMaintenance(env: AppEnv) {
 	const db = getDb(env);
 	const now = new Date();
 	await db.update(agentSendApprovals).set({ status: "expired" }).where(and(eq(agentSendApprovals.status, "pending"), lt(agentSendApprovals.expiresAt, now)));

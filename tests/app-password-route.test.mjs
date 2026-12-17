@@ -9,7 +9,7 @@ const schema = "PRAGMA foreign_keys = OFF;\n" + migrations.flatMap((migration) =
 const mocks = {
 	"next/server": "export const NextResponse={json:(data,init)=>Response.json(data,init)};",
 	"@/db": "export function getDb(){return globalThis.appPwRoute.db}",
-	"@/lib/cloudflare": "export function getEnv(){return globalThis.appPwRoute.env ?? {}}",
+	"@/lib/env": "export function getEnv(){return globalThis.appPwRoute.env ?? {}}",
 	"@/lib/api/auth": "export async function requireSessionUser(){const s=globalThis.appPwRoute;return s.user?{user:s.user,error:null}:{user:null,error:Response.json({error:'Unauthorized'},{status:401})}}",
 	"@/lib/auth/cookies": "export async function requireUser(){return globalThis.appPwRoute.user}",
 	"@/lib/auth/session": "export function getSessionTokenFromRequestHeaders(){return 'session-1'} export async function hashSessionToken(token){return 'hash-'+token}",

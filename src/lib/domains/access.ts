@@ -29,7 +29,7 @@ async function actorIsDomainScoped(db: ReturnType<typeof getDb>, actor: DomainAc
 }
 
 /** Domain-scoped admins manage only their assigned domains and cannot add new domains. */
-export async function canCreateDomains(env: CloudflareEnv, actor: DomainActor): Promise<boolean> {
+export async function canCreateDomains(env: AppEnv, actor: DomainActor): Promise<boolean> {
 	if (!canManageDomains({
 		role: actor.role as "admin" | "user",
 		isPrimaryAdmin: !!actor.isPrimaryAdmin,
@@ -41,7 +41,7 @@ export async function canCreateDomains(env: CloudflareEnv, actor: DomainActor): 
 }
 
 /** Domains an actor may see in Admin -> Domains: primary sees all, an admin sees owned and assigned domains. */
-export async function listDomainsForActor(env: CloudflareEnv, actor: DomainActor) {
+export async function listDomainsForActor(env: AppEnv, actor: DomainActor) {
 	const db = getDb(env);
 	const ownerIds = domainOwnerIdsForAccess(actor, await actorIsDomainScoped(db, actor));
 	return db
@@ -50,7 +50,7 @@ export async function listDomainsForActor(env: CloudflareEnv, actor: DomainActor
 		.where(and(or(inArray(domains.userId, ownerIds), eq(domains.adminUserId, actor.id)), ne(domains.zoneId, EXTERNAL_ZONE_ID)));
 }
 
-export async function domainVisibleToActor(env: CloudflareEnv, actor: DomainActor, domainId: string) {
+export async function domainVisibleToActor(env: AppEnv, actor: DomainActor, domainId: string) {
 	const db = getDb(env);
 	const [domain] = await db.select().from(domains).where(eq(domains.id, domainId)).limit(1);
 	if (!domain) return null;
@@ -59,7 +59,7 @@ export async function domainVisibleToActor(env: CloudflareEnv, actor: DomainActo
 }
 
 /** The email domains of a non-primary admin's own/assigned domains, used to scope account management. */
-export async function accountDomainScope(env: CloudflareEnv, actor: DomainActor): Promise<AccountDomainScope> {
+export async function accountDomainScope(env: AppEnv, actor: DomainActor): Promise<AccountDomainScope> {
 	if (isPrimaryAdmin(actor as Parameters<typeof isPrimaryAdmin>[0])) return { all: true, hostnames: new Set() };
 	const db = getDb(env);
 	try {
@@ -84,7 +84,7 @@ export function emailInAccountScope(scope: AccountDomainScope, email: string): b
 
 /** Admin scope check for a target account: primary manages all; domain admins only plain users on their domains. */
 export async function accountInAdminScope(
-	env: CloudflareEnv,
+	env: AppEnv,
 	actor: DomainActor,
 	account: { id: string; email: string; role: string },
 ): Promise<boolean> {

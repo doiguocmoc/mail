@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { appSettings } from "@/db/schema";
 import type { AgentProviderConfig, AgentProviderPreset, AgentProviderPublicConfig } from "./provider-types";
-import { AGENT_SETTINGS_ID, DEFAULT_CLOUDFLARE_MODEL, PROVIDER_BASE_URLS } from "./provider-constants";
+import { AGENT_SETTINGS_ID, PROVIDER_BASE_URLS } from "./provider-constants";
 import { parseAgentModelIds } from "./model-ids";
 import { parseAgentModelRates } from "./pricing";
 
@@ -13,18 +13,14 @@ export function resolveAgentBaseUrl(preset: AgentProviderPreset, customUrl: stri
 	return url.toString().replace(/\/$/, "");
 }
 
-export async function getAgentEnabled(env: CloudflareEnv): Promise<boolean> {
+export async function getAgentEnabled(env: AppEnv): Promise<boolean> {
 	const [saved] = await getDb(env).select({ enabled: appSettings.agentEnabled }).from(appSettings).where(eq(appSettings.id, AGENT_SETTINGS_ID)).limit(1);
 	return saved?.enabled ?? true;
 }
 
-export async function getAgentProviderConfig(env: CloudflareEnv): Promise<AgentProviderConfig> {
+export async function getAgentProviderConfig(env: AppEnv): Promise<AgentProviderConfig> {
 	const [saved] = await getDb(env).select({ provider: appSettings.agentProvider, preset: appSettings.agentPreset, baseUrl: appSettings.agentBaseUrl, apiKey: appSettings.agentApiKey, model: appSettings.agentModel, rates: appSettings.agentModelRates }).from(appSettings).where(eq(appSettings.id, AGENT_SETTINGS_ID)).limit(1);
 	const rates = parseAgentModelRates(saved?.rates ?? null);
-	if (saved?.provider === "cloudflare") {
-		const models = parseAgentModelIds(saved.model || env.AI_MODEL || DEFAULT_CLOUDFLARE_MODEL);
-		return { provider: "cloudflare", preset: "openai", baseUrl: "", apiKey: "", model: models[0] || DEFAULT_CLOUDFLARE_MODEL, models, rates, source: "saved" };
-	}
 	if (saved?.provider === "compatible") {
 		const preset = saved.preset || "custom";
 		const baseUrl = resolveAgentBaseUrl(preset, saved.baseUrl || "");
@@ -35,7 +31,7 @@ export async function getAgentProviderConfig(env: CloudflareEnv): Promise<AgentP
 	return { provider: "compatible", preset: "custom", baseUrl: "", apiKey: "", model: "", models: [], rates, source: "default" };
 }
 
-export async function getAgentProviderPublicConfig(env: CloudflareEnv): Promise<AgentProviderPublicConfig> {
+export async function getAgentProviderPublicConfig(env: AppEnv): Promise<AgentProviderPublicConfig> {
 	const { apiKey, ...config } = await getAgentProviderConfig(env);
-	return { ...config, hasApiKey: !!apiKey, configured: config.provider === "cloudflare" ? !!env.AI && config.models.length > 0 : !!apiKey && !!config.baseUrl && config.models.length > 0 };
+	return { ...config, hasApiKey: !!apiKey, configured: !!apiKey && !!config.baseUrl && config.models.length > 0 };
 }

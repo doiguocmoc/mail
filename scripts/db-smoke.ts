@@ -142,7 +142,7 @@ for (const [query, expected] of [["quarterly", 1], ["subject:report", 1], ["from
 	check(`search "${query}"`, found.length === expected);
 }
 
-const env = { DB: d1 } as unknown as CloudflareEnv;
+const env = { DB: d1 } as unknown as AppEnv;
 const event = { hostIds: [userId], name: "Intro", location: "Zoom", color: "blue", timeZone: "UTC" } as never;
 const startsAt = new Date(Date.now() + 86_400_000).toISOString();
 const endsAt = new Date(Date.now() + 86_400_000 + 1_800_000).toISOString();
@@ -244,7 +244,7 @@ const reportDay = Math.floor(Date.now() / 1000) - 3600;
 const reportXml = (reportId: string) => `<feedback><report_metadata><org_name>google.com</org_name><email>r@google.com</email><report_id>${reportId}</report_id><date_range><begin>${reportDay}</begin><end>${reportDay + 3600}</end></date_range></report_metadata><policy_published><domain>smoke.test</domain><p>none</p><pct>100</pct></policy_published><record><row><source_ip>203.0.113.7</source_ip><count>40</count><policy_evaluated><disposition>none</disposition><dkim>pass</dkim><spf>pass</spf></policy_evaluated></row><identifiers><header_from>smoke.test</header_from></identifiers></record><record><row><source_ip>198.51.100.9</source_ip><count>2</count><policy_evaluated><disposition>reject</disposition><dkim>fail</dkim><spf>fail</spf></policy_evaluated></row><identifiers><header_from>smoke.test</header_from></identifiers></record></feedback>`;
 const reportMime = (reportId: string) => Buffer.from(`From: r@google.com\r\nTo: lbkmail-reports@smoke.test\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=b\r\n\r\n--b\r\nContent-Type: application/gzip\r\nContent-Transfer-Encoding: base64\r\nContent-Disposition: attachment; filename="r.xml.gz"\r\n\r\n${Buffer.from(gzipSync(reportXml(reportId))).toString("base64")}\r\n--b--\r\n`);
 const reportObjects = new Map<string, Buffer>();
-const reportEnv = { DB: d1, BUCKET: { get: async (key: string) => { const bytes = reportObjects.get(key); return bytes ? { size: bytes.length, arrayBuffer: async () => new Uint8Array(bytes).buffer } : null; }, delete: async (key: string) => { reportObjects.delete(key); } } } as unknown as CloudflareEnv;
+const reportEnv = { DB: d1, BUCKET: { get: async (key: string) => { const bytes = reportObjects.get(key); return bytes ? { size: bytes.length, arrayBuffer: async () => new Uint8Array(bytes).buffer } : null; }, delete: async (key: string) => { reportObjects.delete(key); } } } as unknown as AppEnv;
 const reportTarget = { domainId: `dom_${stamp}`, hostname: "smoke.test" };
 for (const [key, id] of [["raw1", `r1_${stamp}`], ["raw2", `r2_${stamp}`], ["raw1", `r1_${stamp}`]] as const) {
 	reportObjects.set(key, reportMime(id));
@@ -328,7 +328,7 @@ await db.insert(mailboxPromotionSettings).values({ mailboxId: `mbx_${stamp}`, mo
 const candidates = await selectBackfillCandidates(db, { mailboxId: `mbx_${stamp}`, cursor: null, now: new Date() });
 check("backfill candidate select", candidates.length === 1 && candidates[0].id === `${promo.id}_4`);
 const bucket = { get: async () => ({ arrayBuffer: async () => new TextEncoder().encode("List-Unsubscribe: <mailto:u@late.com>\r\n\r\nbody").buffer }) };
-const backfilled = await runPromotionsBackfill({ DB: d1, BUCKET: bucket } as unknown as CloudflareEnv, new Date());
+const backfilled = await runPromotionsBackfill({ DB: d1, BUCKET: bucket } as unknown as AppEnv, new Date());
 const [late] = await db.select({ category: messages.category, senderAddress: messages.senderAddress }).from(messages).where(eq(messages.id, `${promo.id}_4`));
 const [progress] = await db.select().from(mailboxPromotionSettings).where(eq(mailboxPromotionSettings.mailboxId, `mbx_${stamp}`));
 check("backfill claims, classifies and saves", backfilled.claimed && late.category === "promotions" && late.senderAddress === "late@news.com" && progress.backfillStatus === "done" && progress.backfillScanned === 1 && progress.backfillStalls === 0);
@@ -348,7 +348,7 @@ check("backup restores", afterRestore?.subject === "Quarterly Report" && afterRe
 // Stage B: the backup names what made it, restores one app's section alone, and a conflict is never answered silently.
 const exportedWhole = JSON.parse(new TextDecoder().decode(backup)) as { header?: { lbkmail: string; plugins: { id: string; enabled: boolean }[] }; files?: unknown };
 check("backup header names the version and every plugin", typeof exportedWhole.header?.lbkmail === "string" && exportedWhole.header.plugins.some((plugin) => plugin.id === "app-booking") && typeof exportedWhole.files === "object");
-const sectionEnv = { DB: d1, BUCKET: { put: async () => ({ size: 0 }), head: async () => null } } as unknown as CloudflareEnv;
+const sectionEnv = { DB: d1, BUCKET: { put: async () => ({ size: 0 }), head: async () => null } } as unknown as AppEnv;
 await db.update(bookingEvents).set({ name: "Changed after backup" }).where(eq(bookingEvents.id, `bevs_${stamp}`));
 await db.update(users).set({ name: "Renamed after backup" }).where(eq(users.id, userId));
 await restoreWithChoices(sectionEnv, backup.buffer.slice(backup.byteOffset, backup.byteOffset + backup.byteLength) as ArrayBuffer, { onlyApp: "app-booking" });

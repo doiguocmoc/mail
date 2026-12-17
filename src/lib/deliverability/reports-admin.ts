@@ -1,9 +1,6 @@
 import { and, eq, sql } from "drizzle-orm";
 import { getDb } from "@/db";
 import { domainDeliverability, mailboxAliases, mailboxes } from "@/db/schema";
-import { deleteEmailRoutingRuleForAddress, ensureEmailRoutingRuleToWorker } from "@/lib/cloudflare-api";
-import { createDnsRecord, deleteDnsRecord, listDnsRecords, updateDnsRecord } from "@/lib/cloudflare-dns";
-import { isCloudflareZoneUnavailable } from "@/lib/cloudflare-api-error";
 import { queryDns } from "@/lib/dns-query";
 import { withoutRuaUri, withRuaUri } from "./dmarc-record";
 import { organisationalDomain } from "./org-domain";
@@ -19,30 +16,30 @@ export type ReportsResult =
 	| { kind: "ok"; state: ReportState; plan?: DmarcPlan }
 	| { kind: "error"; status: number; code: string; message: string };
 
-/** The network edges, injectable so the flow is testable without Cloudflare. */
+/** The network edges, injectable for testing. */
 export type ReportsDeps = {
-	listTxt(env: CloudflareEnv, zoneId: string, name: string): Promise<{ id?: string; content?: string }[]>;
+	listTxt(env: AppEnv, zoneId: string, name: string): Promise<{ id?: string; content?: string }[]>;
 	queryTxt(name: string): Promise<string[]>;
-	createTxt(env: CloudflareEnv, zoneId: string, name: string, content: string): Promise<unknown>;
-	updateTxt(env: CloudflareEnv, zoneId: string, id: string, content: string): Promise<unknown>;
-	deleteTxt(env: CloudflareEnv, zoneId: string, id: string): Promise<unknown>;
-	ensureRoute(env: CloudflareEnv, zoneId: string, address: string): Promise<unknown>;
-	deleteRoute(env: CloudflareEnv, zoneId: string, address: string): Promise<unknown>;
+	createTxt(env: AppEnv, zoneId: string, name: string, content: string): Promise<unknown>;
+	updateTxt(env: AppEnv, zoneId: string, id: string, content: string): Promise<unknown>;
+	deleteTxt(env: AppEnv, zoneId: string, id: string): Promise<unknown>;
+	ensureRoute(env: AppEnv, zoneId: string, address: string): Promise<unknown>;
+	deleteRoute(env: AppEnv, zoneId: string, address: string): Promise<unknown>;
 };
 
 export const reportsDeps: ReportsDeps = {
-	listTxt: (env, zoneId, name) => listDnsRecords(env, zoneId, { type: "TXT", name }),
+	listTxt: async (_env, _zoneId, name) => (await queryDns(name, "TXT")).map((content) => ({ content })),
 	queryTxt: (name) => queryDns(name, "TXT"),
-	createTxt: (env, zoneId, name, content) => createDnsRecord(env, zoneId, { type: "TXT", name, content, ttl: 3600 }),
-	updateTxt: (env, zoneId, id, content) => updateDnsRecord(env, zoneId, id, { content }),
-	deleteTxt: (env, zoneId, id) => deleteDnsRecord(env, zoneId, id),
-	ensureRoute: (env, zoneId, address) => ensureEmailRoutingRuleToWorker(env, zoneId, address),
-	deleteRoute: (env, zoneId, address) => deleteEmailRoutingRuleForAddress(env, zoneId, address),
+	createTxt: async () => { throw new Error("DNS is managed manually"); },
+	updateTxt: async () => { throw new Error("DNS is managed manually"); },
+	deleteTxt: async () => { throw new Error("DNS is managed manually"); },
+	ensureRoute: async () => {},
+	deleteRoute: async () => {},
 };
 
 const fail = (status: number, code: string, message: string): ReportsResult => ({ kind: "error", status, code, message });
 export const isManual = (domain: Pick<Domain, "zoneId">) => domain.zoneId === "manual";
-/** Cloudflare may return TXT content wrapped in quotes (and split in chunks). */
+/** Strip surrounding quotes and chunk boundaries from TXT content. */
 export const unquote = (content: string) => content.replace(/^"([\s\S]*)"$/, "$1").replace(/"\s*"/g, "");
 const isDmarc = (content: string) => /^\s*v=DMARC1\s*(?:;|$)/i.test(content);
 
@@ -51,26 +48,25 @@ export class DnsReadError extends Error {
 		super(message);
 	}
 }
-/** Cloudflare says the zone is gone or off limits (404, 403). Turning a feature off then works as in a manual zone: the record is left to the admin. */
-export const isZoneUnavailable = (error: unknown) => (error instanceof DnsReadError && error.zoneUnavailable) || isCloudflareZoneUnavailable(error);
+export const isZoneUnavailable = (error: unknown) => error instanceof DnsReadError && error.zoneUnavailable;
 export class MultipleRecordsError extends Error {}
 
-/** The single TXT record at `name` that `matches`, read from Cloudflare (or DNS-over-HTTPS for a manual zone). More than one throws. */
-export async function readTxtRecord(env: CloudflareEnv, domain: Pick<Domain, "zoneId">, name: string, matches: (content: string) => boolean, deps: ReportsDeps): Promise<{ id: string | null; content: string } | null> {
+/** The single TXT record at `name` that `matches`, read via DNS-over-HTTPS. More than one throws. */
+export async function readTxtRecord(env: AppEnv, domain: Pick<Domain, "zoneId">, name: string, matches: (content: string) => boolean, deps: ReportsDeps): Promise<{ id: string | null; content: string } | null> {
 	let records: { id: string | null; content: string }[];
 	try {
 		records = isManual(domain)
 			? (await deps.queryTxt(name)).map((content) => ({ id: null, content: unquote(content) }))
 			: (await deps.listTxt(env, domain.zoneId, name)).map((record) => ({ id: record.id ?? null, content: unquote(record.content ?? "") }));
 	} catch (error) {
-		throw new DnsReadError(error instanceof Error ? error.message : "DNS lookup failed", isCloudflareZoneUnavailable(error));
+		throw new DnsReadError(error instanceof Error ? error.message : "DNS lookup failed", false);
 	}
 	const found = records.filter((record) => matches(record.content));
 	if (found.length > 1) throw new MultipleRecordsError();
 	return found[0] ?? null;
 }
 
-const readDmarc = (env: CloudflareEnv, domain: Domain, deps: ReportsDeps) => readTxtRecord(env, domain, `_dmarc.${domain.hostname}`, isDmarc, deps);
+const readDmarc = (env: AppEnv, domain: Domain, deps: ReportsDeps) => readTxtRecord(env, domain, `_dmarc.${domain.hostname}`, isDmarc, deps);
 
 const TAG = (record: string, name: string) => new RegExp(`(?:^|;)\\s*${name}\\s*=\\s*([^;]*?)\\s*(?=;|$)`, "i").exec(record)?.[1];
 const POLICIES = ["none", "quarantine", "reject"];
@@ -111,7 +107,7 @@ async function inheritedRecord(domain: Domain, address: string, deps: ReportsDep
  * it (`createdRecord`) and it still reads exactly as we wrote it; anything else only loses our address from `rua`.
  * A removal is `after: null` with `changed: true`.
  */
-export async function planDmarcChange(env: CloudflareEnv, domain: Domain, enable: boolean, deps: ReportsDeps = reportsDeps, createdRecord: string | null = null): Promise<DmarcPlan & { recordId: string | null }> {
+export async function planDmarcChange(env: AppEnv, domain: Domain, enable: boolean, deps: ReportsDeps = reportsDeps, createdRecord: string | null = null): Promise<DmarcPlan & { recordId: string | null }> {
 	const address = reportAddress(domain.hostname);
 	const current = await readDmarc(env, domain, deps);
 	const before = current?.content ?? null;
@@ -121,7 +117,7 @@ export async function planDmarcChange(env: CloudflareEnv, domain: Domain, enable
 	return { address, before, after, changed: after !== before, manual: isManual(domain), recordId: current?.id ?? null };
 }
 
-export async function getReportState(env: CloudflareEnv, domain: Pick<Domain, "id" | "hostname">): Promise<ReportState> {
+export async function getReportState(env: AppEnv, domain: Pick<Domain, "id" | "hostname">): Promise<ReportState> {
 	const [row] = await getDb(env).select().from(domainDeliverability).where(eq(domainDeliverability.domainId, domain.id)).limit(1);
 	return {
 		address: reportAddress(domain.hostname),
@@ -132,12 +128,12 @@ export async function getReportState(env: CloudflareEnv, domain: Pick<Domain, "i
 	};
 }
 
-async function save(env: CloudflareEnv, domainId: string, values: Partial<typeof domainDeliverability.$inferInsert>) {
+async function save(env: AppEnv, domainId: string, values: Partial<typeof domainDeliverability.$inferInsert>) {
 	const now = new Date();
 	await getDb(env).insert(domainDeliverability).values({ domainId, updatedAt: now, ...values }).onConflictDoUpdate({ target: domainDeliverability.domainId, set: { ...values, updatedAt: now } });
 }
 
-async function addressTaken(env: CloudflareEnv, domainId: string): Promise<boolean> {
+async function addressTaken(env: AppEnv, domainId: string): Promise<boolean> {
 	const db = getDb(env);
 	const [mailbox] = await db.select({ id: mailboxes.id }).from(mailboxes).where(and(eq(mailboxes.domainId, domainId), eq(sql`lower(${mailboxes.localPart})`, REPORT_ADDRESS_LOCAL_PART))).limit(1);
 	if (mailbox) return true;
@@ -150,7 +146,7 @@ async function addressTaken(env: CloudflareEnv, domainId: string): Promise<boole
  * rua address), so it answers with a before/after preview until the caller confirms. Reporting stays off unless
  * every step succeeded; a stored report is kept when it is turned off.
  */
-export async function updateReports(env: CloudflareEnv, domain: Domain, body: unknown, deps: ReportsDeps = reportsDeps): Promise<ReportsResult> {
+export async function updateReports(env: AppEnv, domain: Domain, body: unknown, deps: ReportsDeps = reportsDeps): Promise<ReportsResult> {
 	const input = body && typeof body === "object" && !Array.isArray(body) ? (body as Record<string, unknown>) : null;
 	const enabled = input?.enabled;
 	const alertEmail = input?.alertEmail;

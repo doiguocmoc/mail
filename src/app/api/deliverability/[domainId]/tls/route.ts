@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getEnv } from "@/lib/cloudflare";
+import { getEnv } from "@/lib/env";
 import { authorizeDomainAdmin } from "@/lib/deliverability/access";
 import { hasRuaUri } from "@/lib/deliverability/dmarc-record";
 import { normalizeDays } from "@/lib/deliverability/dmarc-stats";

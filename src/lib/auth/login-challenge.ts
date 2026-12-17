@@ -7,7 +7,7 @@ import { hashSessionToken } from "@/lib/auth/session";
 const CHALLENGE_MINUTES = 5;
 
 /** Issued once the password is right; the second factor completes it. */
-export async function createLoginChallenge(env: CloudflareEnv, userId: string): Promise<string> {
+export async function createLoginChallenge(env: AppEnv, userId: string): Promise<string> {
 	const db = getDb(env);
 	const token = newId("mfa");
 	const expiresAt = new Date(Date.now() + CHALLENGE_MINUTES * 60 * 1000);
@@ -16,7 +16,7 @@ export async function createLoginChallenge(env: CloudflareEnv, userId: string): 
 }
 
 /** Look a challenge up without consuming it, so a wrong factor can be retried within the window. */
-export async function getLoginChallengeUserId(env: CloudflareEnv, token: string): Promise<string | null> {
+export async function getLoginChallengeUserId(env: AppEnv, token: string): Promise<string | null> {
 	const db = getDb(env);
 	const [row] = await db
 		.select({ userId: loginChallenges.userId })
@@ -27,7 +27,7 @@ export async function getLoginChallengeUserId(env: CloudflareEnv, token: string)
 }
 
 /** Returns false when another request already redeemed this challenge. */
-export async function consumeLoginChallenge(env: CloudflareEnv, token: string): Promise<boolean> {
+export async function consumeLoginChallenge(env: AppEnv, token: string): Promise<boolean> {
 	const db = getDb(env);
 	const rows = await db
 		.delete(loginChallenges)

@@ -1,27 +1,16 @@
-import { getNodeEnv, isVercelRuntime } from "@/lib/runtime";
+import { getNodeEnv } from "@/lib/runtime";
 
 /**
  * The origin browsers use to reach this app, which a same-origin request must carry.
  *
- * On Workers `request.url` is the public URL. On the self-hosted Node server Next builds it from the
- * bind address (`http://0.0.0.0:3000`), so the expected origin is APP_URL when set, otherwise the
- * Host header, with https only when a trusted reverse proxy (TRUST_PROXY) says so, exactly as the
- * realtime upgrade check does (server/runtime/realtime-origin.ts).
+ * On the self-hosted Node server Next builds `request.url` from the bind address
+ * (`http://0.0.0.0:3000`), so the expected origin is APP_URL when set, otherwise the
+ * Host header, with https only when a trusted reverse proxy (TRUST_PROXY) says so,
+ * exactly as the realtime upgrade check does (server/runtime/realtime-origin.ts).
  */
 export function expectedRequestOrigin(request: Request): string {
 	const env = getNodeEnv();
 	const url = new URL(request.url);
-	// Vercel routes by Host and sets x-forwarded-proto itself, so both describe the address the browser used,
-	// including preview deployments and extra custom domains.
-	if (isVercelRuntime()) {
-		const vercelHost = request.headers.get("host")?.trim();
-		const proto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim() === "http" ? "http" : "https";
-		try {
-			return vercelHost ? new URL(`${proto}://${vercelHost}`).origin : url.origin;
-		} catch {
-			return url.origin;
-		}
-	}
 	if (env?.LBKMAIL_RUNTIME !== "node") return url.origin;
 	const appUrl = env.APP_URL?.trim();
 	if (appUrl) {

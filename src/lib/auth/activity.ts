@@ -3,7 +3,7 @@ import { getClientIp } from "./client-ip";
 import type { AuthActivityAction, AuthActivityMetadata } from "./activity-types";
 
 export async function recordAuthActivity(
-	env: CloudflareEnv,
+	env: AppEnv,
 	input: {
 		action: AuthActivityAction;
 		userId: string;

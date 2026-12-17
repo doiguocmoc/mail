@@ -2,12 +2,12 @@ import { NextResponse } from "next/server";
 import { requireSessionUser } from "@/lib/api/auth";
 import { canManageDomains } from "@/lib/auth/admin";
 import { hasValidSessionMutationOrigin } from "@/lib/auth/origin";
-import { getEnv } from "@/lib/cloudflare";
+import { getEnv } from "@/lib/env";
 import { isMissingColumnError, isMissingTableError, isUniqueConstraintError } from "@/lib/database-errors";
 import { getSendAsSettings, SendAsError } from "./service";
 
 /** Verifying costs mail and SMTP connections, so each user gets a few tries a minute (when a limiter is bound). */
-async function allowAttempt(env: CloudflareEnv, userId: string): Promise<boolean> {
+async function allowAttempt(env: AppEnv, userId: string): Promise<boolean> {
 	const limiter = env.LOGIN_RATE_LIMIT;
 	if (!limiter) return true;
 	try {
@@ -22,7 +22,7 @@ async function allowAttempt(env: CloudflareEnv, userId: string): Promise<boolean
 export async function sendAsRoute(
 	request: Request,
 	options: { write?: boolean; limit?: boolean; needsEnabled?: boolean },
-	handler: (context: { env: CloudflareEnv; userId: string; canDns: boolean }) => Promise<Response>,
+	handler: (context: { env: AppEnv; userId: string; canDns: boolean }) => Promise<Response>,
 ): Promise<Response> {
 	const env = getEnv();
 	const auth = await requireSessionUser(env, request);

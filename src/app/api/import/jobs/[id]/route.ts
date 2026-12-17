@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireSessionUser } from "@/lib/api/auth";
-import { getEnv } from "@/lib/cloudflare";
+import { getEnv } from "@/lib/env";
 import { cancelOrDismissImportJob } from "@/lib/import/jobs";
 
 type Params = { params: Promise<{ id: string }> };

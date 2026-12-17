@@ -13,7 +13,7 @@ export const reportAddress = (hostname: string) => `${REPORT_ADDRESS_LOCAL_PART}
  * on, otherwise null. Anything else (including a domain that never enabled reporting) routes as usual, so the
  * reserved address never swallows normal mail. Reads as "off" before the migration is applied.
  */
-export async function matchReportAddress(env: Pick<CloudflareEnv, "DB">, to: string): Promise<{ domainId: string; hostname: string } | null> {
+export async function matchReportAddress(env: Pick<AppEnv, "DB">, to: string): Promise<{ domainId: string; hostname: string } | null> {
 	const address = to.trim().toLowerCase();
 	const at = address.lastIndexOf("@");
 	if (at < 0 || address.slice(0, at) !== REPORT_ADDRESS_LOCAL_PART) return null;
@@ -37,7 +37,7 @@ export async function matchReportAddress(env: Pick<CloudflareEnv, "DB">, to: str
  * take it (the address is intercepted before any mailbox, so it would silently receive nothing). Reads as false before
  * the migration is applied.
  */
-export async function isReportAddressReserved(env: Pick<CloudflareEnv, "DB">, domainId: string, localPart: string): Promise<boolean> {
+export async function isReportAddressReserved(env: Pick<AppEnv, "DB">, domainId: string, localPart: string): Promise<boolean> {
 	if (localPart.trim().toLowerCase() !== REPORT_ADDRESS_LOCAL_PART) return false;
 	try {
 		const [row] = await getDb(env).select({ domainId: domainDeliverability.domainId }).from(domainDeliverability)

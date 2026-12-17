@@ -4,7 +4,7 @@ import { getDb } from "@/db";
 import { calendarEvents, users } from "@/db/schema";
 import { isMissingTableError } from "@/lib/database-errors";
 import { getCurrentUser } from "@/lib/auth/cookies";
-import { getEnv } from "@/lib/cloudflare";
+import { getEnv } from "@/lib/env";
 import { hasValidSessionMutationOrigin } from "@/lib/auth/origin";
 import { parseTimeZoneUpdate } from "./utils";
 import { getRequestTimeZone } from "@/lib/time/utils";

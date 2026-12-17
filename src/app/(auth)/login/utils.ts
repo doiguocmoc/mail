@@ -17,7 +17,6 @@ export async function submitLogin(form: FormData): Promise<{ ok: boolean; data: 
 		body: JSON.stringify({
 			email: form.get("email"),
 			password: form.get("password"),
-			turnstileToken: form.get("turnstileToken"),
 		}),
 	});
 

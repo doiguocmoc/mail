@@ -1,12 +1,12 @@
 import { z } from "zod";
-import { getEnv } from "@/lib/cloudflare";
+import { getEnv } from "@/lib/env";
 import { requireSessionUser } from "@/lib/api/auth";
 import { isPrimaryAdmin } from "@/lib/auth/admin";
-import { listCloudflareAgentModels, listCompatibleAgentModels } from "@/lib/agent/provider-models";
+import { listCompatibleAgentModels } from "@/lib/agent/provider-models";
 import { hasValidSessionMutationOrigin } from "@/lib/auth/origin";
 
 const requestSchema = z.object({
-	provider: z.enum(["cloudflare", "compatible"]),
+	provider: z.literal("compatible"),
 	preset: z.enum(["openai", "anthropic", "openrouter", "groq", "custom"]),
 	baseUrl: z.string().max(500),
 	apiKey: z.string().max(2_000).optional(),
@@ -21,7 +21,7 @@ export async function POST(request: Request) {
 	const parsed = requestSchema.safeParse(await request.json().catch(() => null));
 	if (!parsed.success) return Response.json({ error: "Invalid provider details" }, { status: 400 });
 	try {
-		const result = parsed.data.provider === "cloudflare" ? await listCloudflareAgentModels(env) : await listCompatibleAgentModels(env, parsed.data);
+		const result = await listCompatibleAgentModels(env, parsed.data);
 		return Response.json(result, { headers: { "Cache-Control": "no-store" } });
 	} catch (error) {
 		return Response.json({ error: error instanceof Error ? error.message : "Unable to load models" }, { status: 400 });

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { canCreateDomains } from "@/lib/domains/access";
 import { requireUser } from "@/lib/auth/cookies";
-import { getEnv } from "@/lib/cloudflare";
+import { getEnv } from "@/lib/env";
 import { preflightSetupDomain } from "@/lib/domains/preflight";
 import { setupDomainSchema } from "@/lib/validators";
 

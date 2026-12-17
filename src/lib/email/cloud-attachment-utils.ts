@@ -9,7 +9,7 @@ import { createTranslator, defaultTranslator, loadMessages, resolveLocale } from
 import type { Translator } from "@/lib/i18n/utils";
 
 /** The sender's catalog through the static assets binding; English when it is unset or cannot be read. */
-async function senderTranslator(env: CloudflareEnv, value: string | undefined): Promise<Translator> {
+async function senderTranslator(env: AppEnv, value: string | undefined): Promise<Translator> {
 	const locale = resolveLocale(value);
 	try {
 		return createTranslator(locale, await loadMessages(locale, (path) => env.ASSETS.fetch(new URL(path, "https://lbkmail.local"))));
@@ -24,7 +24,7 @@ async function senderTranslator(env: CloudflareEnv, value: string | undefined): 
  * `planAttachmentDelivery`.
  */
 export async function prepareOutboundAttachments(
-	env: CloudflareEnv,
+	env: AppEnv,
 	provider: SendingProvider,
 	attachments: AttachmentContent[],
 	message: { subject: string; html?: string; text?: string; headers: Record<string, string>; publicOrigin?: string; locale?: string },

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Button, Input, Label } from "@/design-system";
 import { getBackupRecoverySecret } from "@/lib/backups/recovery";
-import { getEnv } from "@/lib/cloudflare";
+import { getEnv } from "@/lib/env";
 import type { BackupRecoveryPageProps } from "./types";
 
 export const dynamic = "force-dynamic";

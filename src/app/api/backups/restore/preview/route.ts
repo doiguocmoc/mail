@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { assertPrimaryAdmin } from "@/lib/auth/admin";
 import { requireUser } from "@/lib/auth/cookies";
 import { previewUploadedBackup } from "@/lib/backups/restore-service";
-import { getEnv } from "@/lib/cloudflare";
+import { getEnv } from "@/lib/env";
 import { hasValidSessionMutationOrigin } from "@/lib/auth/origin";
 import { MAX_UPLOAD_BYTES, resolveUploadedRequest } from "@/lib/uploads/direct";
 

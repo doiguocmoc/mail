@@ -2,7 +2,7 @@ import { z } from "zod";
 import { requireSessionUser } from "@/lib/api/auth";
 import { isPrimaryAdmin } from "@/lib/auth/admin";
 import { hasValidSessionMutationOrigin } from "@/lib/auth/origin";
-import { getEnv } from "@/lib/cloudflare";
+import { getEnv } from "@/lib/env";
 import { pluginChangeFailure } from "@/lib/plugins/change-response";
 import { cleanupPluginData, describePluginData } from "@/lib/plugins/data";
 

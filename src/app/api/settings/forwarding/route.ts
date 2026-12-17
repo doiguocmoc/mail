@@ -9,7 +9,7 @@ import { getSessionTokenFromRequestHeaders } from "@/lib/auth/session";
 import { bumpSecurityVersion } from "@/lib/auth/webauthn/grants";
 import { authorizeSecurityChange } from "@/lib/auth/webauthn/authorize";
 import { authError } from "@/lib/http/auth-error";
-import { getEnv } from "@/lib/cloudflare";
+import { getEnv } from "@/lib/env";
 import type { UpdateForwardingEmailInput } from "./types";
 import { parseUpdateForwardingEmailRequest } from "./utils";
 

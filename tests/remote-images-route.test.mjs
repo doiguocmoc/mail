@@ -9,7 +9,7 @@ const project = join(dirname(fileURLToPath(import.meta.url)), "..");
 const temporary = mkdtempSync(join(project, "node_modules", "remote-route-test-"));
 after(() => { rmSync(temporary, { recursive: true, force: true }); delete globalThis.proxyAuth; delete globalThis.proxyEnv; delete globalThis.proxyFetch; });
 const mocks = {
-	"@/lib/cloudflare": "export function getEnv(){return globalThis.proxyEnv}",
+	"@/lib/env": "export function getEnv(){return globalThis.proxyEnv}",
 	"@/lib/api/auth": "export async function requireSessionUser(){return globalThis.proxyAuth}",
 	"@/lib/remote-images/fetch": "export class RemoteImageError extends Error { constructor(message,status){super(message);this.status=status} } export function fetchRemoteImage(...args){return globalThis.proxyFetch(...args)}",
 };

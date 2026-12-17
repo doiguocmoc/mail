@@ -9,7 +9,7 @@ import type { OutboundProviderConfig, OutboundProviderMessage } from "@/lib/emai
  * Each domain picks its own sender: a provider connector (Cloudflare Email Sending, Resend, Amazon SES), or none
  * (receive-only).
  */
-export async function getOutboundProviderConfig(env: CloudflareEnv, fromAddress: string): Promise<OutboundProviderConfig> {
+export async function getOutboundProviderConfig(env: AppEnv, fromAddress: string): Promise<OutboundProviderConfig> {
 	const hostname = getEmailAddress(fromAddress).split("@")[1]?.toLowerCase();
 	const [domain] = hostname
 		? await getDb(env).select({ provider: domains.sendingProvider }).from(domains).where(eq(domains.hostname, hostname)).limit(1)
@@ -22,7 +22,7 @@ export async function getOutboundProviderConfig(env: CloudflareEnv, fromAddress:
 }
 
 export async function sendThroughProvider(
-	_env: CloudflareEnv,
+	_env: AppEnv,
 	config: OutboundProviderConfig,
 	message: OutboundProviderMessage,
 	idempotencyKey?: string,

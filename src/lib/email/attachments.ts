@@ -74,7 +74,7 @@ export function validateAttachments(attachments: AttachmentContent[], maxMb = DE
 }
 
 export async function storeMessageAttachments(
-	env: CloudflareEnv,
+	env: AppEnv,
 	messageId: string,
 	attachments: AttachmentContent[],
 	options?: { validate?: boolean },
@@ -140,7 +140,7 @@ export async function storeMessageAttachments(
  * which keeps deleting the draft from touching the original.
  */
 export async function copyMessageAttachments(
-	env: CloudflareEnv,
+	env: AppEnv,
 	fromMessageId: string,
 	toMessageId: string,
 ): Promise<AttachmentMetadata[]> {
@@ -181,7 +181,7 @@ export async function copyMessageAttachments(
 
 /** Attachments with their bytes, for handing a draft's files to the send path. */
 export async function loadMessageAttachmentContents(
-	env: CloudflareEnv,
+	env: AppEnv,
 	messageId: string,
 ): Promise<AttachmentContent[]> {
 	const db = getDb(env);
@@ -206,7 +206,7 @@ export async function loadMessageAttachmentContents(
 
 /** Attachments as references only: the send path loads just the files that can still be MIME-encoded. */
 export async function loadMessageAttachmentRefs(
-	env: CloudflareEnv,
+	env: AppEnv,
 	messageId: string,
 ): Promise<AttachmentContent[]> {
 	const db = getDb(env);
@@ -230,7 +230,7 @@ export async function loadMessageAttachmentRefs(
  * transient storage error can still be retried.
  */
 export async function hydrateOutboundAttachmentContents(
-	env: CloudflareEnv,
+	env: AppEnv,
 	attachments: AttachmentContent[],
 ): Promise<AttachmentContent[]> {
 	let loaded = 0;
@@ -256,7 +256,7 @@ export async function hydrateOutboundAttachmentContents(
 
 /** Remove one attachment (row and object). Returns false when it is not on that message. */
 export async function deleteMessageAttachment(
-	env: CloudflareEnv,
+	env: AppEnv,
 	messageId: string,
 	attachmentId: string,
 ): Promise<boolean> {
@@ -274,7 +274,7 @@ export async function deleteMessageAttachment(
 }
 
 /** Remove every attachment object of a message; the rows cascade with the message row. */
-export async function deleteMessageAttachmentObjects(env: CloudflareEnv, messageId: string): Promise<void> {
+export async function deleteMessageAttachmentObjects(env: AppEnv, messageId: string): Promise<void> {
 	const db = getDb(env);
 	const rows = await db
 		.select({ id: messageAttachments.id, r2Key: messageAttachments.r2Key })
@@ -285,7 +285,7 @@ export async function deleteMessageAttachmentObjects(env: CloudflareEnv, message
 }
 
 export async function listMessageAttachments(
-	env: CloudflareEnv,
+	env: AppEnv,
 	messageId: string,
 ): Promise<AttachmentMetadata[]> {
 	const db = getDb(env);
@@ -306,7 +306,7 @@ export async function listMessageAttachments(
 }
 
 export async function getAttachmentForUser(
-	env: CloudflareEnv,
+	env: AppEnv,
 	user: SessionUser,
 	messageId: string,
 	attachmentId: string,
@@ -344,7 +344,7 @@ export async function getAttachmentForUser(
  * Name-based risk plus, for ZIP files, the names inside the archive (read with two bounded range
  * requests, never extracted). Used before a download and to label attachments in the reader.
  */
-export async function assessStoredAttachment(env: CloudflareEnv, attachment: { filename: string; type: string; size: number; r2Key: string }): Promise<AttachmentRisk> {
+export async function assessStoredAttachment(env: AppEnv, attachment: { filename: string; type: string; size: number; r2Key: string }): Promise<AttachmentRisk> {
 	const byName = assessAttachmentRisk(attachment);
 	const isZip = /\.zip$/i.test(attachment.filename) || attachment.type === "application/zip" || attachment.type === "application/x-zip-compressed";
 	if (!isZip || attachment.size < 22) return byName;

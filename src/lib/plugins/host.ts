@@ -17,19 +17,19 @@ export function findPlugin(id: string): PluginDefinition | undefined {
 	return plugins.find((plugin) => plugin.id === id);
 }
 
-export async function isPluginEnabled(env: CloudflareEnv, id: string): Promise<boolean> {
+export async function isPluginEnabled(env: AppEnv, id: string): Promise<boolean> {
 	return !!findPlugin(id) && isEnabledIn(await getPluginStates(env), id);
 }
 
 /** Enabled plugins that implement the hook. Reads nothing when none does, so hot paths cost nothing. */
-async function listeners(env: CloudflareEnv, hook: HookName): Promise<PluginDefinition[]> {
+async function listeners(env: AppEnv, hook: HookName): Promise<PluginDefinition[]> {
 	const found = pluginsForHook(plugins, hook);
 	if (!found.length) return found;
 	const states = await getPluginStates(env);
 	return found.filter((plugin) => isEnabledIn(states, plugin.id));
 }
 
-async function run<K extends HookName>(env: CloudflareEnv, hook: K, event: HookRunOptions<K>["event"]) {
+async function run<K extends HookName>(env: AppEnv, hook: K, event: HookRunOptions<K>["event"]) {
 	return runHook(await listeners(env, hook), hook, {
 		context: (plugin) => pluginContext(env, plugin),
 		event,
@@ -41,7 +41,7 @@ async function run<K extends HookName>(env: CloudflareEnv, hook: K, event: HookR
  * The HTML to hand to the provider. Plugins change only this string; a failing plugin leaves it as it was.
  */
 export async function transformOutgoingHtml(
-	env: CloudflareEnv,
+	env: AppEnv,
 	message: { messageId: string; from: string; to: string; subject: string; html: string | undefined; publicOrigin: string | undefined; options: Record<string, Record<string, unknown>> | undefined },
 ): Promise<string | undefined> {
 	const { options, ...event } = message;
@@ -55,16 +55,16 @@ export async function transformOutgoingHtml(
 	}
 }
 
-export async function emitAfterDeliver(env: CloudflareEnv, event: { messageId: string; from: string; to: string }): Promise<void> {
+export async function emitAfterDeliver(env: AppEnv, event: { messageId: string; from: string; to: string }): Promise<void> {
 	await run(env, "email:afterDeliver", () => ({ ...event })).catch((error) => console.error("Plugin hooks failed after delivery", error));
 }
 
-export async function emitAfterReceive(env: CloudflareEnv, event: { messageId: string; mailboxId: string }): Promise<void> {
+export async function emitAfterReceive(env: AppEnv, event: { messageId: string; mailboxId: string }): Promise<void> {
 	await run(env, "message:afterReceive", () => ({ ...event })).catch((error) => console.error("Plugin hooks failed after receiving", error));
 }
 
 /** Per message id, each plugin's extra fields under its own id. Core fields cannot be touched. */
-export async function decorateMessageList(env: CloudflareEnv, event: DecorateListEvent): Promise<Map<string, Record<string, Record<string, unknown>>>> {
+export async function decorateMessageList(env: AppEnv, event: DecorateListEvent): Promise<Map<string, Record<string, Record<string, unknown>>>> {
 	const decorated = new Map<string, Record<string, Record<string, unknown>>>();
 	if (!event.messages.length) return decorated;
 	try {
@@ -85,7 +85,7 @@ export async function decorateMessageList(env: CloudflareEnv, event: DecorateLis
  * The mailboxes a view over all inboxes loads. Plugins only narrow the list; an empty or failed answer keeps it,
  * so a list never falls back to a wider query.
  */
-export async function scopeUnifiedMailboxes(env: CloudflareEnv, user: Parameters<typeof listAccessibleMailboxes>[1], mailboxIds: string[]): Promise<string[]> {
+export async function scopeUnifiedMailboxes(env: AppEnv, user: Parameters<typeof listAccessibleMailboxes>[1], mailboxIds: string[]): Promise<string[]> {
 	try {
 		if (mailboxIds.length < 2 || !(await listeners(env, "mail:unifiedScope")).length) return mailboxIds;
 		const accessible = await listAccessibleMailboxes(getDb(env), user);
@@ -104,18 +104,18 @@ export async function scopeUnifiedMailboxes(env: CloudflareEnv, user: Parameters
 	}
 }
 
-export async function runPluginCron(env: CloudflareEnv, now: Date, schedule: "frequent" | "daily"): Promise<void> {
+export async function runPluginCron(env: AppEnv, now: Date, schedule: "frequent" | "daily"): Promise<void> {
 	await run(env, "cron", () => ({ now, schedule }));
 }
 
-export async function processPluginJob(env: CloudflareEnv, message: PluginJobMessage): Promise<void> {
+export async function processPluginJob(env: AppEnv, message: PluginJobMessage): Promise<void> {
 	const plugin = findPlugin(message.pluginId);
 	// A job for a plugin that left the build or is switched off is dropped, not retried forever.
 	if (!plugin?.hooks?.["queue:job"] || !(await isPluginEnabled(env, plugin.id))) return;
 	await plugin.hooks["queue:job"].handler({ job: message.job, payload: message.payload }, pluginContext(env, plugin));
 }
 
-export async function runLifecycleHook(env: CloudflareEnv, pluginId: string, hook: "plugin:install" | "plugin:uninstall" | "plugin:enable" | "plugin:disable"): Promise<void> {
+export async function runLifecycleHook(env: AppEnv, pluginId: string, hook: "plugin:install" | "plugin:uninstall" | "plugin:enable" | "plugin:disable"): Promise<void> {
 	const plugin = findPlugin(pluginId);
 	if (!plugin) return;
 	await runHook([plugin], hook, {
@@ -126,7 +126,7 @@ export async function runLifecycleHook(env: CloudflareEnv, pluginId: string, hoo
 }
 
 /** Runs the install hook once per version, from the daily job. A plugin that is built but off installs nothing. */
-export async function installNewPlugins(env: CloudflareEnv): Promise<void> {
+export async function installNewPlugins(env: AppEnv): Promise<void> {
 	const states = await getPluginStates(env);
 	for (const plugin of plugins) {
 		if (!isEnabledIn(states, plugin.id)) continue;

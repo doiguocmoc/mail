@@ -138,7 +138,7 @@ export async function recipientInviteTimeZone(db: ReturnType<typeof getDb>, user
  * an updated one refreshes the same event (and asks again if the time moved), a cancellation removes it.
  * It must never make delivery fail, so every error is logged and swallowed.
  */
-export async function registerInboundInvite(env: CloudflareEnv, input: { userId: string; mailboxId: string; messageId: string; senderAddress: string; attachments: AttachmentContent[] }): Promise<void> {
+export async function registerInboundInvite(env: AppEnv, input: { userId: string; mailboxId: string; messageId: string; senderAddress: string; attachments: AttachmentContent[] }): Promise<void> {
 	try {
 		const attachment = findInviteAttachment(input.attachments);
 		if (!attachment?.content || attachment.content.byteLength > MAX_INVITE_BYTES) return;
@@ -243,7 +243,7 @@ const REPLY_STATUS: Record<string, string> = { ACCEPTED: "accepted", TENTATIVE: 
  * event, so a stranger who learns the UID cannot mark someone else as accepted. An answer about a single
  * occurrence (RECURRENCE-ID) is stored per occurrence; anything about the event as a whole updates the guest map.
  */
-async function applyInviteReply(env: CloudflareEnv, userId: string, senderAddress: string, invite: ParsedInvite): Promise<void> {
+async function applyInviteReply(env: AppEnv, userId: string, senderAddress: string, invite: ParsedInvite): Promise<void> {
 	if (!invite.uid.endsWith("@lbkmail")) return;
 	const db = getDb(env);
 	const eventId = invite.uid.slice(0, -"@lbkmail".length);

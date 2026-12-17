@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getEnv } from "@/lib/cloudflare";
+import { getEnv } from "@/lib/env";
 import { isMissingTableError } from "@/lib/database-errors";
 import { authorizeDomainAdmin } from "@/lib/deliverability/access";
 import { listSuppressions } from "@/lib/deliverability/suppression-admin";

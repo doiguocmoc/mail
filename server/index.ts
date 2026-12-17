@@ -16,7 +16,7 @@ import { applyPendingMigrations } from "@/lib/migrations/service";
 import { processPluginJob } from "@/lib/plugins/host";
 import { applyPluginMigrations } from "@/lib/plugins/migrations";
 import { applyRuntimePublicUrl, loadStoredPublicUrl } from "@/lib/app-url";
-import { isImportJobMessage, isInboundQueueMessage, isPluginJobMessage, isWebhookRetryMessage } from "../worker-utils";
+import { isImportJobMessage, isInboundQueueMessage, isPluginJobMessage, isWebhookRetryMessage } from "./runtime/queue-utils";
 import { createNodeRuntime } from "./runtime/env";
 import { resolveMaxHeaderSize } from "./runtime/http-options";
 import { isRealtimeOriginAllowed } from "./runtime/realtime-origin";
@@ -29,7 +29,7 @@ import { startSmtpListener } from "./runtime/smtp";
 /**
  * The self-hosted entrypoint: one Node process serving the Next app, the
  * realtime WebSocket, the SMTP listener, the job queues and the backup
- * schedule, the same jobs worker.ts spreads across Cloudflare products.
+ * schedule.
  */
 async function main() {
 	const port = Number(process.env.PORT ?? 3000);

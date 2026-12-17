@@ -15,7 +15,7 @@ const MAX_RAW_BYTES = 25 * 1024 * 1024;
  * queues it. It never parses mail inline. Reject and forward only exist on the live message, which is why this
  * runs there and not in the queue consumer.
  */
-export async function handleIncomingMail(env: CloudflareEnv, message: IncomingMailAdapter): Promise<void> {
+export async function handleIncomingMail(env: AppEnv, message: IncomingMailAdapter): Promise<void> {
 	try {
 		// Email off: refuse once at the edge; nothing is stored or queued, so nothing retries.
 		if (!(await isEmailAppOn(env))) {

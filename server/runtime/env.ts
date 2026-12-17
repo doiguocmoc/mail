@@ -16,7 +16,7 @@ function optional(name: string): string | undefined {
 }
 
 /**
- * Assemble a `CloudflareEnv` for the Node runtime from environment variables
+ * Assemble a `AppEnv` for the Node runtime from environment variables
  * and local resources. Everything the app reaches through `getEnv()` is here,
  * so application code does not know which platform it runs on.
  */
@@ -48,8 +48,6 @@ export function createNodeRuntime(): NodeRuntime {
 		PLUGIN_ENCRYPTION_KEY: optional("PLUGIN_ENCRYPTION_KEY"),
 		REALTIME: realtime.namespace(),
 		ASSETS: openAssets(publicDir),
-		IMAGES: undefined as unknown as CloudflareEnv["IMAGES"],
-		WORKER_SELF_REFERENCE: undefined as unknown as CloudflareEnv["WORKER_SELF_REFERENCE"],
 		LOGIN_RATE_LIMIT: openRateLimiter(20, 60),
 		DEVICE_LOGIN_RATE_LIMIT: openRateLimiter(10, 60),
 		DAV_RATE_LIMIT: openRateLimiter(600, 60),
@@ -71,11 +69,6 @@ export function createNodeRuntime(): NodeRuntime {
 		SMTP_PASSWORD: optional("SMTP_PASSWORD"),
 		SYSTEM_EMAIL_FROM: optional("SYSTEM_EMAIL_FROM"),
 		SMTP_SYSTEM_EMAIL_FROM: optional("SMTP_SYSTEM_EMAIL_FROM"),
-		CF_TOKEN: optional("CF_TOKEN"),
-		CF_API_KEY: optional("CF_API_KEY"),
-		CF_EMAIL: optional("CF_EMAIL"),
-		CF_EMAIL_WORKER_NAME: optional("CF_EMAIL_WORKER_NAME"),
-		TURNSTILE_SECRET_KEY: optional("TURNSTILE_SECRET_KEY"),
 		GITHUB_UPDATE_TOKEN: optional("GITHUB_UPDATE_TOKEN"),
 		GITHUB_UPDATE_REF: optional("GITHUB_UPDATE_REF"),
 		GITHUB_UPDATE_REPO: optional("GITHUB_UPDATE_REPO"),
@@ -102,7 +95,6 @@ export function createNodeRuntime(): NodeRuntime {
 		AWS_SECRET_ACCESS_KEY: optional("AWS_SECRET_ACCESS_KEY"),
 		AWS_REGION: optional("AWS_REGION"),
 		AWS_DEFAULT_REGION: optional("AWS_DEFAULT_REGION"),
-		CF_ACCOUNT_ID: optional("CF_ACCOUNT_ID"),
 		SPAMHAUS_DQS_KEY: optional("SPAMHAUS_DQS_KEY"),
 		ABUSECH_AUTH_KEY: optional("ABUSECH_AUTH_KEY"),
 		SPAM_DOMAIN_AGE_CHECK: optional("SPAM_DOMAIN_AGE_CHECK"),
@@ -110,7 +102,7 @@ export function createNodeRuntime(): NodeRuntime {
 		APNS_TEAM_ID: optional("APNS_TEAM_ID"),
 		APNS_PRIVATE_KEY: optional("APNS_PRIVATE_KEY"),
 		APNS_RELAY_URL: optional("APNS_RELAY_URL"),
-	} as unknown as CloudflareEnv;
+	} as unknown as AppEnv;
 	const storageEnv = withDatabase(withStorage(env));
 	realtime.bindEnv(storageEnv);
 

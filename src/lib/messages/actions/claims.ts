@@ -4,7 +4,7 @@ import { messageActionUndoClaims } from "@/db/schema";
 import { isUniqueConstraintError } from "@/lib/database-errors";
 
 /** Opportunistic and scheduled cleanup of spent/expired single-use undo tokens. */
-export async function pruneExpiredMessageActionUndoClaims(env: CloudflareEnv, now = new Date()): Promise<void> {
+export async function pruneExpiredMessageActionUndoClaims(env: AppEnv, now = new Date()): Promise<void> {
 	await getDb(env).delete(messageActionUndoClaims).where(lt(messageActionUndoClaims.expiresAt, now));
 }
 
@@ -14,7 +14,7 @@ export async function pruneExpiredMessageActionUndoClaims(env: CloudflareEnv, no
  * rather than risking a replay.
  */
 export async function claimMessageActionUndoToken(
-	env: CloudflareEnv,
+	env: AppEnv,
 	input: { nonce: string; userId: string; expiresAt: Date },
 ): Promise<"claimed" | "duplicate"> {
 	const db = getDb(env);
@@ -34,7 +34,7 @@ export async function claimMessageActionUndoToken(
 
 /** A claim is released only when the request failed before returning a settled outcome. */
 export async function releaseMessageActionUndoClaim(
-	env: CloudflareEnv,
+	env: AppEnv,
 	input: { nonce: string; userId: string },
 ): Promise<void> {
 	await getDb(env).delete(messageActionUndoClaims).where(and(

@@ -4,7 +4,7 @@ import { getDb } from "@/db";
 import { webhooks } from "@/db/schema";
 import { requireSessionUser } from "@/lib/api/auth";
 import { isPrimaryAdmin } from "@/lib/auth/admin";
-import { getEnv } from "@/lib/cloudflare";
+import { getEnv } from "@/lib/env";
 
 /** Loads a webhook owned by the caller, or the 404 response to return instead. */
 export async function loadOwnedWebhook(request: Request, id: string) {

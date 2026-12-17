@@ -49,7 +49,7 @@ async function isActiveOwner(db: AppDatabase, userId: string): Promise<boolean> 
 }
 
 export async function dispatchWebhooks(
-	env: CloudflareEnv,
+	env: AppEnv,
 	userId: string,
 	eventType: WebhookEventType,
 	payload: Record<string, unknown>,
@@ -94,7 +94,7 @@ async function createDelivery(
 
 /** Runs one delivery attempt and records the outcome, scheduling a retry when it fails. */
 async function attemptDelivery(
-	env: CloudflareEnv,
+	env: AppEnv,
 	db: AppDatabase,
 	hook: WebhookRow,
 	delivery: PendingDelivery,
@@ -158,7 +158,7 @@ async function attemptDelivery(
 	return status;
 }
 
-async function scheduleRetry(env: CloudflareEnv, deliveryId: string, delaySeconds: number): Promise<void> {
+async function scheduleRetry(env: AppEnv, deliveryId: string, delaySeconds: number): Promise<void> {
 	const message: WebhookRetryMessage = { kind: "webhook.retry", deliveryId };
 	try {
 		await env.OUTBOUND_QUEUE.send(message, { delaySeconds });
@@ -169,7 +169,7 @@ async function scheduleRetry(env: CloudflareEnv, deliveryId: string, delaySecond
 
 /** Queue consumer entry point for scheduled retries. */
 export async function processWebhookRetry(
-	env: CloudflareEnv,
+	env: AppEnv,
 	message: WebhookRetryMessage,
 ): Promise<void> {
 	await runDelivery(env, message.deliveryId, { scheduled: true });
@@ -180,7 +180,7 @@ export async function processWebhookRetry(
  * Returns null when the delivery or its webhook no longer exists.
  */
 export async function runDelivery(
-	env: CloudflareEnv,
+	env: AppEnv,
 	deliveryId: string,
 	options?: { userId?: string; scheduled?: boolean },
 ): Promise<{ status: WebhookDeliveryStatus } | null> {
@@ -211,7 +211,7 @@ export async function runDelivery(
 
 /** Sends a synthetic event so an operator can verify an endpoint from the UI. */
 export async function sendTestDelivery(
-	env: CloudflareEnv,
+	env: AppEnv,
 	hook: WebhookRow,
 ): Promise<{ deliveryId: string; status: WebhookDeliveryStatus }> {
 	const db = getDb(env);

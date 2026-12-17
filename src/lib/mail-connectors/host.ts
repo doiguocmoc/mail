@@ -2,7 +2,6 @@ import { eq } from "drizzle-orm";
 import type { MailConnector, MailHost } from "@lbkmail/plugin-sdk/mail";
 import { getDb } from "@/db";
 import { appSettings, domains } from "@/db/schema";
-import { createDnsRecord, deleteDnsRecord, listDnsRecords } from "@/lib/cloudflare-dns";
 import { getSuppressionMode, recordSuppressionEvents } from "@/lib/deliverability/suppression";
 import { clearProviderStates, readProviderState, readSavedProviderStates, saveProviderState } from "@/lib/domains/provider-state";
 import { openMailSocket } from "@/lib/mail-connectors/socket";
@@ -13,7 +12,7 @@ import type { ProviderStateKind } from "@/lib/domains/provider-state-types";
 type SettingColumn = Exclude<keyof typeof appSettings.$inferInsert, "id">;
 
 /** Everything a mail connector can reach, limited to the settings and variables it declares. */
-export function createMailHost(env: CloudflareEnv, connector: Pick<MailConnector, "provider" | "env" | "settings" | "bindings">): MailHost {
+export function createMailHost(env: AppEnv, connector: Pick<MailConnector, "provider" | "env" | "settings" | "bindings">): MailHost {
 	const column = (key: string) => {
 		if (!connector.settings.includes(key)) throw new Error(`Connector ${connector.provider} did not declare the setting "${key}"`);
 		return key as SettingColumn;
@@ -39,10 +38,10 @@ export function createMailHost(env: CloudflareEnv, connector: Pick<MailConnector
 			},
 		},
 		dns: {
-			isManaged: (domain) => !isManualZone(domain.zoneId),
-			list: (domain, query) => listDnsRecords(env, domain.zoneId, query),
-			create: async (domain, record) => { await createDnsRecord(env, domain.zoneId, record); },
-			delete: (domain, recordId) => deleteDnsRecord(env, domain.zoneId, recordId),
+			isManaged: () => false,
+			list: async () => [],
+			create: async () => { throw new Error("DNS is managed manually"); },
+			delete: async () => { throw new Error("DNS is managed manually"); },
 			publishMx: async (domain, content, options) => { await publishMx(env, domain, content, { replace: options.replace, priority: options.priority ?? undefined }); },
 			removeMx: (domain, matches) => removeMx(env, domain, matches),
 			hasMx: (domain, content) => hasMx(env, domain, content),

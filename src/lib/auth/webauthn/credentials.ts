@@ -12,17 +12,17 @@ export function credentialIdHash(credentialId: string): Promise<string> {
 	return hashSessionToken(credentialId);
 }
 
-export async function listPasskeys(env: CloudflareEnv, userId: string): Promise<StoredPasskey[]> {
+export async function listPasskeys(env: AppEnv, userId: string): Promise<StoredPasskey[]> {
 	const db = getDb(env);
 	return db.select().from(passkeyCredentials).where(eq(passkeyCredentials.userId, userId));
 }
 
-export async function countPasskeys(env: CloudflareEnv, userId: string): Promise<number> {
+export async function countPasskeys(env: AppEnv, userId: string): Promise<number> {
 	const rows = await listPasskeys(env, userId);
 	return rows.length;
 }
 
-export async function findPasskeyByCredentialId(env: CloudflareEnv, credentialId: string): Promise<StoredPasskey | null> {
+export async function findPasskeyByCredentialId(env: AppEnv, credentialId: string): Promise<StoredPasskey | null> {
 	const db = getDb(env);
 	const [row] = await db
 		.select()
@@ -42,7 +42,7 @@ export function toWebAuthnCredential(passkey: StoredPasskey): WebAuthnCredential
 }
 
 export async function buildPasskeyRow(
-	env: CloudflareEnv,
+	env: AppEnv,
 	input: {
 		userId: string;
 		credentialId: string;
@@ -74,7 +74,7 @@ export async function buildPasskeyRow(
 }
 
 export async function savePasskey(
-	env: CloudflareEnv,
+	env: AppEnv,
 	input: Parameters<typeof buildPasskeyRow>[1],
 ): Promise<StoredPasskey> {
 	const db = getDb(env);
@@ -86,7 +86,7 @@ export async function savePasskey(
  * Updates the signature counter. A credential whose counter went backwards is
  * treated as cloned and the caller must reject the assertion.
  */
-export async function recordPasskeyUse(env: CloudflareEnv, passkey: StoredPasskey, newCounter: number): Promise<boolean> {
+export async function recordPasskeyUse(env: AppEnv, passkey: StoredPasskey, newCounter: number): Promise<boolean> {
 	if (passkey.counter > 0 && newCounter <= passkey.counter) return false;
 	const db = getDb(env);
 	const rows = await db
@@ -97,7 +97,7 @@ export async function recordPasskeyUse(env: CloudflareEnv, passkey: StoredPasske
 	return rows.length > 0;
 }
 
-export async function renamePasskey(env: CloudflareEnv, userId: string, id: string, name: string): Promise<boolean> {
+export async function renamePasskey(env: AppEnv, userId: string, id: string, name: string): Promise<boolean> {
 	const db = getDb(env);
 	const rows = await db
 		.update(passkeyCredentials)
@@ -107,7 +107,7 @@ export async function renamePasskey(env: CloudflareEnv, userId: string, id: stri
 	return rows.length > 0;
 }
 
-export async function deletePasskey(env: CloudflareEnv, userId: string, id: string): Promise<boolean> {
+export async function deletePasskey(env: AppEnv, userId: string, id: string): Promise<boolean> {
 	const db = getDb(env);
 	const rows = await db
 		.delete(passkeyCredentials)

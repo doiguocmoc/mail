@@ -4,15 +4,13 @@ Pick a platform, then use this page to set up file storage, updates and licensin
 
 ## Platforms
 
-- [Cloudflare](deploy-cloudflare.md)
-- [Docker](deploy-docker.md)
-- [Vercel](deploy-vercel.md)
+- [Docker (Self-hosted)](deploy-docker.md)
 
-## Object storage: R2, Backblaze B2 or AWS S3
+## Object storage: Local files, Backblaze B2 or AWS S3
 
-All files (raw mail, attachments, Drive, avatars, branding icons, JMAP uploads, backups) live in one bucket. The default is the `BUCKET` R2 binding in `wrangler.jsonc`.
+All files (raw mail, attachments, Drive, avatars, branding icons, JMAP uploads, backups) live in `/data/blobs` by default.
 
-**Backblaze B2.** Set all four, as Worker secrets or in `.dev.vars` locally:
+**Backblaze B2.** Set all four in your Docker `.env` file:
 
 | Variable | Example | Purpose |
 | --- | --- | --- |
@@ -20,13 +18,6 @@ All files (raw mail, attachments, Drive, avatars, branding icons, JMAP uploads, 
 | `B2_APPLICATION_KEY` | `K004...` | Application key secret |
 | `B2_BUCKET` | `lbkmail` | Bucket name |
 | `B2_ENDPOINT` | `s3.us-west-004.backblazeb2.com` | S3-compatible endpoint from the bucket page; sets the region |
-
-```bash
-npx wrangler secret put B2_KEY_ID
-npx wrangler secret put B2_APPLICATION_KEY
-npx wrangler secret put B2_BUCKET
-npx wrangler secret put B2_ENDPOINT
-```
 
 **AWS S3.** Set `S3_BUCKET`, `S3_REGION`, `S3_ACCESS_KEY_ID` and `S3_SECRET_ACCESS_KEY`. The two keys fall back to `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`, so one IAM user can serve SES and storage. The user needs `s3:GetObject`, `s3:PutObject`, `s3:DeleteObject` and `s3:AbortMultipartUpload` on `arn:aws:s3:::<bucket>/*`.
 
@@ -41,7 +32,7 @@ Rules:
 
 **Another storage service.** A storage plugin brings its own: list it in `lbkmail.config.json` and set `LBKMAIL_STORAGE` to its id (or set the variables it names, if it detects them). The plugin replaces R2. With `LBKMAIL_STORAGE` unset, B2 and S3 still win when their variables are set, then a plugin whose variables are set.
 
-**`LBKMAIL_STORAGE` picks exactly one storage.** When set, it is used ahead of everything else, `B2_*` and `S3_*` included: `backblaze` (or `b2`), `s3`, `r2`, `files` (self-hosted), `vercel-blob` (Vercel) or a plugin's id. If that storage is not in the build, not set up or not available on this runtime, LBK Mail stops with an error that names it. It never uses another one. `GET /api/v1/storage` reports the active storage. `GET /api/v1/storage` shows which one is active. See [Releasing a plugin](releasing-a-plugin.md#a-mail-service-a-database-or-file-storage).
+**`LBKMAIL_STORAGE` picks exactly one storage.** When set, it is used ahead of everything else, `B2_*` and `S3_*` included: `backblaze` (or `b2`), `s3`, `files` (self-hosted) or a plugin's id. If that storage is not in the build, not set up or not available on this runtime, LBK Mail stops with an error that names it. It never uses another one. `GET /api/v1/storage` reports the active storage. See [Releasing a plugin](releasing-a-plugin.md#a-mail-service-a-database-or-file-storage).
 
 Test storage with `POST /api/v1/storage` (admin key with the `storage` scope) or the `manage_storage` MCP tool with `action: "test"`. It writes, reads and deletes a small object.
 

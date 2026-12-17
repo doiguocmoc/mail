@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { eq, desc, and, inArray, ne } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
-import { getEnv } from "@/lib/cloudflare";
+import { getEnv } from "@/lib/env";
 import { authenticateApiKey, requireScope } from "@/lib/api/auth";
 import { getDb } from "@/db";
 import { messages, users } from "@/db/schema";

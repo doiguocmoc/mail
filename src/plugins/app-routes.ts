@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { isAppAvailable } from "@/lib/apps/availability";
-import { getEnv } from "@/lib/cloudflare";
+import { getEnv } from "@/lib/env";
 import { catalog } from "@/lib/plugins/sync";
 import { matchAppRoute } from "./app-match-utils";
 import { appRoutes } from "./generated-app-routes";

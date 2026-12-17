@@ -8,23 +8,23 @@ import type { RestoreOptions, RestoreResult } from "./types";
 const RESTORE_ID = "database";
 const D1_RESTORE_QUERY_LIMIT = 1000;
 
-function restoreQueryLimit(env: CloudflareEnv, db: D1Database): number | undefined {
+function restoreQueryLimit(env: AppEnv, db: D1Database): number | undefined {
 	return isExternalDatabase(db) || isNodeRuntime(env) ? undefined : D1_RESTORE_QUERY_LIMIT;
 }
 
-export function getBackupRecoverySecret(env: CloudflareEnv): string | undefined {
+export function getBackupRecoverySecret(env: AppEnv): string | undefined {
 	const secret = env.BACKUP_RECOVERY_SECRET?.trim();
 	return secret && secret.length >= 32 && secret.length <= 256 ? secret : undefined;
 }
 
-export async function matchesBackupRecoverySecret(env: CloudflareEnv, submitted: FormDataEntryValue | null): Promise<boolean> {
+export async function matchesBackupRecoverySecret(env: AppEnv, submitted: FormDataEntryValue | null): Promise<boolean> {
 	const secret = getBackupRecoverySecret(env);
 	if (!secret || typeof submitted !== "string" || submitted.length > 256) return false;
 	return timingSafeEqualText(await hashApiKey(secret), await hashApiKey(submitted));
 }
 
-export async function restoreUploadedBackup(env: CloudflareEnv, content: ArrayBuffer, extra: Partial<RestoreOptions> = {}): Promise<RestoreResult> {
-	const db = env.DB_PRIMARY ?? env.DB;
+export async function restoreUploadedBackup(env: AppEnv, content: ArrayBuffer, extra: Partial<RestoreOptions> = {}): Promise<RestoreResult> {
+	const db = env.DB;
 	try {
 		await db.prepare("INSERT INTO backup_restore_state (id, status) VALUES (?, 'restoring')").bind(RESTORE_ID).run();
 	} catch (error) {
@@ -56,8 +56,8 @@ export async function restoreUploadedBackup(env: CloudflareEnv, content: ArrayBu
 	return result;
 }
 
-export async function recoverFailedBackup(env: CloudflareEnv): Promise<boolean> {
-	const db = env.DB_PRIMARY ?? env.DB;
+export async function recoverFailedBackup(env: AppEnv): Promise<boolean> {
+	const db = env.DB;
 	const key = await db.prepare("SELECT safety_backup_key FROM backup_restore_state WHERE id = ? AND status = 'failed'").bind(RESTORE_ID).first<string>("safety_backup_key");
 	if (!key || !key.startsWith(`${PRE_RESTORE_BACKUP_PREFIX}/`)) return false;
 

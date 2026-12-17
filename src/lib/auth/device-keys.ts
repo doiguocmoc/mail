@@ -10,7 +10,7 @@ import { newId } from "@/lib/ids";
  * (access follows `mailbox_access` live). They never carry admin scopes and
  * are revoked with the user's sessions.
  */
-export async function createDeviceKey(env: CloudflareEnv, userId: string, deviceName: string): Promise<{ id: string; key: string }> {
+export async function createDeviceKey(env: AppEnv, userId: string, deviceName: string): Promise<{ id: string; key: string }> {
 	const { fullKey, prefix, hash, sha256 } = await generateApiKey();
 	const id = newId("key");
 	await getDb(env).insert(apiKeys).values({
@@ -27,7 +27,7 @@ export async function createDeviceKey(env: CloudflareEnv, userId: string, device
 	return { id, key: fullKey };
 }
 
-export async function listDeviceKeys(env: CloudflareEnv, userId: string) {
+export async function listDeviceKeys(env: AppEnv, userId: string) {
 	const db = getDb(env);
 	const keys = await db
 		.select({ id: apiKeys.id, name: apiKeys.name, createdAt: apiKeys.createdAt, lastUsedAt: apiKeys.lastUsedAt })
@@ -40,7 +40,7 @@ export async function listDeviceKeys(env: CloudflareEnv, userId: string) {
 }
 
 /** Returns whether a key was removed. Its push registrations cascade. */
-export async function revokeDeviceKey(env: CloudflareEnv, userId: string, keyId: string): Promise<boolean> {
+export async function revokeDeviceKey(env: AppEnv, userId: string, keyId: string): Promise<boolean> {
 	const db = getDb(env);
 	const removed = await db
 		.delete(apiKeys)

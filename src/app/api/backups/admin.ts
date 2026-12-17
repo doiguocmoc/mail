@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { isPrimaryAdmin } from "@/lib/auth/admin";
 import { requireUser } from "@/lib/auth/cookies";
 import { UnauthorizedError } from "@/lib/auth/unauthorized";
-import { getEnv } from "@/lib/cloudflare";
+import { getEnv } from "@/lib/env";
 
 /**
  * Primary-admin gate for the backup routes: 401 when signed out, 403 for anyone but the primary admin.

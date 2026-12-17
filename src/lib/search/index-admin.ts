@@ -6,12 +6,12 @@ import { dialectOf } from "@/db/introspect";
  * PostgreSQL and MySQL search the message columns directly (see conditions.ts), so there is no index to
  * rebuild and the status always reports every message as searchable.
  */
-export async function rebuildSearchIndex(env: CloudflareEnv): Promise<void> {
+export async function rebuildSearchIndex(env: AppEnv): Promise<void> {
 	if (dialectOf(env.DB) !== "sqlite") return;
 	await env.DB.prepare("INSERT INTO messages_fts(messages_fts) VALUES ('rebuild')").run();
 }
 
-export async function getSearchIndexStatus(env: CloudflareEnv): Promise<{ indexed: number; messages: number }> {
+export async function getSearchIndexStatus(env: AppEnv): Promise<{ indexed: number; messages: number }> {
 	if (dialectOf(env.DB) !== "sqlite") {
 		const total = await env.DB.prepare("SELECT count(*) AS n FROM messages").first<{ n: number }>();
 		const messages = Number(total?.n ?? 0);

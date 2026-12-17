@@ -6,7 +6,7 @@ import { users } from "@/db/schema";
 import { requireUser } from "@/lib/auth/cookies";
 import { deleteUserSessions, getSessionTokenFromRequestHeaders } from "@/lib/auth/session";
 import { hasPasswordHash, hashPassword, PASSWORDLESS_PASSWORD_HASH, verifyPassword } from "@/lib/auth/password";
-import { getEnv } from "@/lib/cloudflare";
+import { getEnv } from "@/lib/env";
 import { readJsonBody } from "@/lib/http/request";
 import { passwordSetSchema, stepUpTokenSchema } from "@/lib/validators";
 import { bumpSecurityVersion, consumeStepUpGrant } from "@/lib/auth/webauthn/grants";

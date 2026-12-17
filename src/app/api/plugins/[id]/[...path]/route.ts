@@ -1,4 +1,4 @@
-import { getEnv } from "@/lib/cloudflare";
+import { getEnv } from "@/lib/env";
 import { dispatchPluginRoute } from "@/lib/plugins/routes";
 
 type Context = { params: Promise<{ id: string; path: string[] }> };

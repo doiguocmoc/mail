@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getEnv } from "@/lib/cloudflare";
+import { getEnv } from "@/lib/env";
 import { verifyUploadRequestSignature } from "@/lib/email/intake-signature";
 import { readJsonObject } from "@/lib/http/request";
 import { RELAY_UPLOAD_OWNER } from "@/lib/uploads/constants";

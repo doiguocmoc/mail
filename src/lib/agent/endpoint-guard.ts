@@ -3,7 +3,7 @@ import { assertResolvesPublic, isPublicHttpsUrl } from "@/lib/security/public-ur
 export const PRIVATE_AGENT_ENDPOINT_MESSAGE = "The provider URL must use https:// and point at a public host. A private endpoint can only be set with the AI_BASE_URL environment variable.";
 
 /** Whether the operator set this endpoint in the server's environment, which may name a private host. */
-export function isOperatorAgentEndpoint(env: CloudflareEnv, baseUrl: string): boolean {
+export function isOperatorAgentEndpoint(env: AppEnv, baseUrl: string): boolean {
 	return !!env.AI_BASE_URL && env.AI_BASE_URL.replace(/\/+$/, "") === baseUrl.replace(/\/+$/, "");
 }
 

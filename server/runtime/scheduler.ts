@@ -4,7 +4,7 @@ import { dailyJobs, frequentJobs, runScheduledJob } from "@/lib/scheduled/jobs";
 const FIVE_MINUTES_MS = 5 * 60_000;
 
 /** Fire the daily 02:00 UTC backup and the recurring maintenance jobs, matching the cron triggers in wrangler.jsonc. */
-export function startScheduler(env: CloudflareEnv) {
+export function startScheduler(env: AppEnv) {
 	let lastRunDay = "";
 	let lastSpacedRunAt = 0;
 	const timer = setInterval(() => {
