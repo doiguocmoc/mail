@@ -41,7 +41,6 @@ async function fixture(t, states = []) {
 	t.after(() => database.db.close());
 	await m.applyMigrations(database, join(root, "drizzle/migrations"));
 	database.db.prepare("INSERT INTO users (id, email, password_hash, name, role, is_primary_admin, created_at) VALUES ('u1', 'u1@one.test', 'hash', 'U One', 'admin', 1, 1)").run();
-	database.db.exec("INSERT INTO license_settings (id, instance_id, plan, state, features, updated_at) VALUES ('default', 'apps-test', 'team', 'active', '[]', 1)");
 	for (const [id, enabled] of states) database.db.prepare("INSERT INTO plugin_states (plugin_id, enabled, updated_at) VALUES (?, ?, 1)").run(id, enabled ? 1 : 0);
 	const env = { DB: database, LBKMAIL_RUNTIME: "node", CF_TOKEN: "test-only" };
 	globalThis.__lbkmailNodeEnv = env;

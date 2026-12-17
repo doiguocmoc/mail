@@ -2,8 +2,6 @@ import { NextResponse } from "next/server";
 import { getDb } from "@/db";
 import { createUserAccountSchema } from "@/lib/validators";
 import { canManageUsers, isPrimaryAdmin } from "@/lib/auth/admin";
-import { getLicenseEntitlements } from "@/lib/licenses/service";
-import { countUsedAccountSeats } from "@/lib/licenses/seats";
 import { deleteAccounts } from "@/lib/accounts/deletion";
 import { createAccountResponse } from "./create";
 import { accountListItemFromUser, listAccountsForAdmin, requireTeamAdmin, withoutAccountContacts } from "./utils";
@@ -21,10 +19,8 @@ export async function GET(request: Request) {
 		const scope = await accountDomainScope(access.env, actor);
 		rows = allRows.filter((row) => (row.id === actor.id || row.role === "user") && emailInAccountScope(scope, row.email));
 	}
-	const [{ accountSeatLimit }, seatsUsed] = await Promise.all([getLicenseEntitlements(access.env), countUsedAccountSeats(access.env)]);
 	return NextResponse.json({
 		accounts: rows.map((row) => (includeContacts ? accountListItemFromUser(row) : withoutAccountContacts(accountListItemFromUser(row)))),
-		seats: { limit: accountSeatLimit, used: seatsUsed },
 	});
 }
 

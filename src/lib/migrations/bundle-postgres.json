@@ -751,6 +751,12 @@
       "statements": [
         "ALTER TABLE domains ADD COLUMN webmail_hostname text;"
       ]
+    },
+    {
+      "name": "0051_drop_license_settings.sql",
+      "statements": [
+        "DROP TABLE license_settings;"
+      ]
     }
   ]
 }

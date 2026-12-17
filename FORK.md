@@ -2,6 +2,8 @@
 
 Self-hosted mail platform deployed on a VPS with Docker. This repository is a fork of
 [`coworkinc/mailflare`](https://github.com/coworkinc/mailflare); see `LICENSE` (AGPL-3.0).
+For the project goals and a Vietnamese summary of this history, see
+[`docs/du-an.md`](docs/du-an.md).
 
 ## What this fork changes
 
@@ -59,9 +61,13 @@ runs after `fetch-plugins.mjs` (in `db:bundle` and in the Dockerfile) and applie
 The primary admin can assign one or more domains to another admin account in **Admin -> Accounts ->
 Permissions -> Managed domains** (`domains.admin_user_id`). That admin only sees and manages their
 assigned domains, the user accounts whose email address is on those domains, and the mailboxes on
-them; they can create new email accounts there without seeing other domains or admins. Assigning a
-domain also enables the domain and user management permissions needed for it. The upstream Pro/Team
-license gates are disabled in this fork (`getLicenseEntitlements` returns full entitlements).
+them; they can create new email accounts there without seeing other domains or admins. An admin with
+an assigned domain is strictly scoped to it — the legacy `can_manage_mailboxes` creator delegation
+does not apply to them. Assigning a domain also enables the domain and user management permissions
+needed for it, and creating a new account with the Admin role auto-assigns the chosen domain when it
+has no `admin_user_id` yet. The upstream Pro/Team licensing was removed from this fork: the
+Licenses page, the Paymug client, the `license_settings` table and every feature gate are gone, so
+all features are available on every installation.
 
 ### 6. Vietnamese and English only
 
@@ -79,7 +85,15 @@ certificate; the app allows every configured domain (apex and `mail.<domain>`), 
 pixel host in `domain_tracking_hosts`, and `APP_URL`'s host. Adding a domain in Admin is therefore
 enough: once its DNS points at the server, HTTPS for `mail.<domain>` (and the pixel host) is issued
 automatically. The domain details show the webmail link, the SSL status and an **Install SSL**
-button that triggers the check/issuance. Caddy configuration:
+button that triggers the check/issuance (requires `can_manage_domains` and access to the domain, which
+domain-scoped admins have; pages served from `mail.<domain>` are accepted as same-origin on Node).
+
+The webmail hostname is customisable per domain: **Change address** in the webmail link card stores
+`domains.webmail_hostname` (migrations SQLite `0126`, PostgreSQL/MySQL `0050`; default
+`mail.<domain>` when empty). `PATCH /api/domains/[id]/ssl` validates the hostname, rejects a clash
+with another domain or webmail host (409), saves it and re-checks SSL. The custom host is added to
+the On-Demand TLS allow-list, so an A record pointing at the server plus **Install SSL** is all it
+needs — no Caddyfile edit. Caddy configuration:
 
 ```caddyfile
 {
@@ -96,6 +110,25 @@ button that triggers the check/issuance. Caddy configuration:
 	redir https://{host}{uri} permanent
 }
 ```
+
+### 8. Public URL in Admin → General
+
+The effective public address can be set in **Admin -> General -> Public URL**, stored in
+`app_settings.app_url` (migrations SQLite `0124`, PostgreSQL/MySQL `0048`) and applied at runtime
+without editing `.env.docker` or restarting (`src/lib/public-url.ts`, `src/lib/app-url.ts`,
+`GET/PUT /api/admin/general`). Only `http(s)://host[:port]` is accepted; an empty value falls back to
+the `APP_URL` environment variable. The value is used for password-reset links, passkeys, the JMAP
+session, share links and the SPF audit.
+
+### 9. Real SPF and DNS audit
+
+`src/lib/domains/spf.ts` evaluates the published SPF record (`a`, `mx`, `include`, `redirect`,
+`ip4`, `ip6`, nested lookups) and `src/lib/domains/dns-audit.ts` requires it to authorize every
+address derived from the install's public URL (`APP_URL` / `app_settings.app_url`), not merely to
+exist. Multiple SPF records or an unresolvable mail host are reported as missing. Saved check results
+use the `audit3` cache key so older presence-only results are re-audited. The manual DNS guide
+(`src/lib/domains/manual-dns.ts`) lists the `A mail.<domain>` record at that public address beside
+MX, SPF, DKIM and DMARC.
 
 ## Deploy on a VPS
 

@@ -168,7 +168,7 @@ The primary admin's first personal mailbox can only be moved. Large removals tak
 
 ## Account and mailbox management
 
-Accounts need a Pro or Team license; shared mailboxes need Team. A key reaches only accounts its owner created, and mailboxes of those accounts or the admin.
+Shared mailboxes are available to admins. A key reaches only accounts its owner created, and mailboxes of those accounts or the admin.
 
 | Scope | Route | Purpose |
 | --- | --- | --- |
@@ -232,7 +232,7 @@ Open **Booking** to create an event type: name, link, duration, location, weekda
 
 - Slots: every 15 minutes, 1 hour to 60 days ahead, only when free. Two guests cannot take one slot.
 - The guest enters name, email, optional guests and notes. The booking is added to the host's calendar. Only the booker gets a confirmation email with a calendar file, from the event owner's mailbox (customizable per event).
-- Team license: add co-hosts; a slot needs everyone free.
+- Admins: add co-hosts; a slot needs everyone free.
 
 | Route | Purpose |
 | --- | --- |

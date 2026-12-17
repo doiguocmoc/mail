@@ -178,29 +178,121 @@ const patches = [
 			},
 		],
 	},
+
+	// License removal: the fork ships without license checks or the license UI.
+	{
+		file: "plugin-app-booking/src/routes/booking/route.ts",
+		edits: [
+			{ from: 'import { getLicenseEntitlements } from "@lbkmail/plugin-sdk/host/lib/licenses/service";\n', to: "" },
+			{ from: '\tconst canManageHosts = user.role === "admin" && (await getLicenseEntitlements(env)).canShareMailboxes;', to: '\tconst canManageHosts = user.role === "admin";' },
+		],
+	},
+	{
+		file: "plugin-app-booking/src/routes/booking/[eventId]/route.ts",
+		edits: [
+			{ from: 'import { getLicenseEntitlements } from "@lbkmail/plugin-sdk/host/lib/licenses/service";\n', to: "" },
+			{ from: '\tconst canManageHosts = user.role === "admin" && (await getLicenseEntitlements(env)).canShareMailboxes;', to: '\tconst canManageHosts = user.role === "admin";' },
+		],
+	},
+	{
+		file: "plugin-app-email/src/routes/mailboxes/route.ts",
+		edits: [
+			{ from: 'import { getLicenseEntitlements } from "@lbkmail/plugin-sdk/host/lib/licenses/service";\n', to: "" },
+			{ from: '\tconst [entitlements, senders] = await Promise.all([getLicenseEntitlements(env), senderOptions]);', to: '\tconst senders = await senderOptions;' },
+			{ from: '\t\tcanCreateShared: user.role === "admin" && entitlements.canShareMailboxes,', to: '\t\tcanCreateShared: user.role === "admin",' },
+			{ from: '\tif (mailboxType === "shared") {\n\t\tconst entitlements = await getLicenseEntitlements(env);\n\t\tif (user.role !== "admin" || !entitlements.canShareMailboxes) {\n\t\t\treturn NextResponse.json({ error: "A Team license is required to create shared inboxes" }, { status: 403 });\n\t\t}\n\t}', to: '\tif (mailboxType === "shared" && user.role !== "admin") {\n\t\treturn NextResponse.json({ error: "Only administrators can create shared inboxes" }, { status: 403 });\n\t}' },
+		],
+	},
+	{
+		file: "plugin-app-email/src/system/lib/mailboxes/settings-access.ts",
+		edits: [
+			{ from: 'import { getLicenseEntitlements } from "@lbkmail/plugin-sdk/host/lib/licenses/service";\n', to: "" },
+			{ from: 'if (!owner || !canManageUserAccount(user, owner) || !(await getLicenseEntitlements(env)).canManageAccounts) {', to: 'if (!owner || !canManageUserAccount(user, owner)) {' },
+		],
+	},
+	{
+		file: "plugin-app-calendar/src/pages/(calendar)/layout.tsx",
+		edits: [
+			{ from: 'import { LicenseIndicator } from "@lbkmail/plugin-sdk/host/components/license-indicator";\n', to: "" },
+			{ from: '                    <LicenseIndicator />\n', to: "" },
+		],
+	},
+	{
+		file: "plugin-app-drive/src/pages/(drive)/layout.tsx",
+		edits: [
+			{ from: 'import { LicenseIndicator } from "@lbkmail/plugin-sdk/host/components/license-indicator";\n', to: "" },
+			{ from: '\t\t\t\t\t<LicenseIndicator />\n', to: "" },
+		],
+	},
+	{
+		file: "plugin-app-email/src/pages/(dashboard)/layout.tsx",
+		edits: [
+			{ from: 'import { LicenseIndicator } from "@lbkmail/plugin-sdk/host/components/license-indicator";\n', to: "" },
+			{ from: '                      <LicenseIndicator />\n', to: "" },
+		],
+	},
+	// Plugin tests that seeded the removed license_settings table.
+	{
+		file: "plugin-app-calendar/tests/calls.test.mjs",
+		edits: [
+			{ from: '\tdatabase.db.exec("INSERT INTO license_settings (id, instance_id, plan, state, features, updated_at) VALUES (\'default\', \'video-test\', \'team\', \'active\', \'[]\', 1)");\n', to: "" },
+		],
+	},
+	{
+		file: "plugin-app-contacts/tests/contacts-details-route.test.mjs",
+		edits: [
+			{ from: '\t\tINSERT INTO license_settings (id, instance_id, plan, state, features, updated_at) VALUES (\'default\', \'contacts-route-test\', \'team\', \'active\', \'[]\', 1);\n', to: "" },
+		],
+	},
+	{
+		file: "plugin-app-contacts/tests/contacts-import-route.test.mjs",
+		edits: [
+			{ from: '\t\tINSERT INTO license_settings (id, instance_id, plan, state, features, updated_at) VALUES (\'default\', \'contacts-import-test\', \'team\', \'active\', \'[]\', 1);\n', to: "" },
+		],
+	},
+	{
+		file: "plugin-app-email/tests/messages-route-performance.test.mjs",
+		edits: [
+			{ from: '\t\tINSERT INTO license_settings (id, instance_id, plan, state, updated_at) VALUES (\'default\', \'test\', \'team\', \'active\', 0);\n', to: "" },
+			{ from: 'test("missing, disabled, private, invalid grants and inactive sharing remain inaccessible", async (t) => {', to: 'test("missing, disabled, private and invalid grants remain inaccessible", async (t) => {' },
+			{ from: '\tf.database.db.exec("UPDATE mailbox_access SET permission = \'read_only\'; UPDATE license_settings SET state = \'inactive\'");\n\tassert.equal((await GET(request("mailboxId=shared"))).status, 404);\n', to: "" },
+		],
+	},
+	{
+		file: "plugin-app-email/tests/mailbox-settings-management.test.mjs",
+		edits: [
+			{ from: 'async function fixture(t, plan = "team") {', to: 'async function fixture(t) {' },
+			{ from: '\t\tINSERT INTO license_settings (id, instance_id, plan, state, features, updated_at)\n\t\t\tVALUES (\'default\', \'settings-test\', \'team\', \'active\', \'[]\', 1);\n', to: "" },
+			{ from: '\tsql.prepare("UPDATE license_settings SET plan=?, state=? WHERE id=\'default\'").run(plan, plan === "community" ? "inactive" : "active");\n', to: "" },
+			{ from: 'test("administrative mailbox settings preserve the account license requirement", async t => {\n\tfor (const plan of ["community", "pro"]) {\n\t\tconst f = await fixture(t, plan);\n\t\tassert.equal((await f.read("primary", "m-sam")).status, plan === "pro" ? 200 : 404);\n\t\tassert.equal((await f.patch("primary", "m-sam", { displayName: "Licensed" })).status, plan === "pro" ? 200 : 404);\n\t\tassert.equal((await f.patch("sam", "m-sales", { displayName: "My Sales" })).status, 200);\n\t}\n});', to: 'test("the primary admin can manage any account mailbox settings", async t => {\n\tconst f = await fixture(t);\n\tassert.equal((await f.read("primary", "m-sam")).status, 200);\n\tassert.equal((await f.patch("primary", "m-sam", { displayName: "Managed" })).status, 200);\n\tassert.equal((await f.patch("sam", "m-sales", { displayName: "My Sales" })).status, 200);\n});' },
+		],
+	},
+	{
+		file: "plugin-email-tracking/tests/plugin-email-tracking.test.mjs",
+		edits: [
+			{ from: '\t\t// Sharing a mailbox is a licensed feature.\n\t\tawait db.insert(core.schema.licenseSettings).values({ id: "default", instanceId: "test", plan: "team", state: "active" });\n', to: "" },
+		],
+	},
 ];
 
 let changed = 0;
 for (const patch of patches) {
 	const path = join(packagesDir, patch.file);
 	if (!existsSync(path)) continue;
-	let text = readFileSync(path, "utf8");
-	const crlf = text.includes("\r\n");
-	const normalize = (value) => (crlf ? value.replace(/\n/g, "\r\n") : value);
+	// Patches are written with LF; normalise so a Windows checkout and a Linux build patch the same way.
+	let text = readFileSync(path, "utf8").replaceAll(String.fromCharCode(13, 10), String.fromCharCode(10));
 	for (const edit of patch.edits) {
-		const from = normalize(edit.from);
-		const to = normalize(edit.to);
-		if (text.includes(to)) continue;
-		if (!text.includes(from)) {
+		if (edit.to ? text.includes(edit.to) : !text.includes(edit.from)) continue;
+		if (!text.includes(edit.from)) {
 			console.warn(`patch-plugins: pattern not found in ${patch.file}`);
 			continue;
 		}
-		text = text.replace(from, to);
+		text = text.replaceAll(edit.from, edit.to);
 		changed += 1;
 	}
 	writeFileSync(path, text);
 }
-if (changed > 0) console.log(`Patched ${changed} plugin fragment${changed === 1 ? "" : "s"} for domain-scoped admins`);
+if (changed > 0) console.log(`Patched ${changed} plugin fragment${changed === 1 ? "" : "s"} for the LBK Mail fork`);
 
 // The fork ships only Vietnamese and English; drop the other catalogs bundled with the tracking plugin.
 const trackingStrings = join(packagesDir, "plugin-email-tracking/src/strings.json");

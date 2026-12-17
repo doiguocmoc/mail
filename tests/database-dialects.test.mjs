@@ -162,13 +162,15 @@ const appTables = (folder) =>
 		.flatMap((directory) => readdirSync(directory).filter((file) => file.endsWith(".sql") && !file.startsWith("0000_")).map((file) => join(directory, file)))
 		.flatMap((file) => [...readFileSync(file, "utf8").matchAll(/CREATE TABLE [`"]?(\w+)[`"]?/gi)].map((match) => match[1]));
 
-const migrationTables = (directory, folder) =>
-	new Set([
-		...readdirSync(join(root, directory))
-			.filter((name) => name.endsWith(".sql"))
-			.flatMap((name) => [...readFileSync(join(root, directory, name), "utf8").matchAll(/CREATE TABLE [`"]?(\w+)[`"]?/gi)].map((match) => match[1])),
-		...appTables(folder),
-	]);
+/** Tables a migration directory creates, minus the ones a later migration drops. */
+const migrationTables = (directory, folder) => {
+	const files = readdirSync(join(root, directory)).filter((name) => name.endsWith(".sql"));
+	const text = files.map((name) => readFileSync(join(root, directory, name), "utf8")).join(String.fromCharCode(10));
+	const created = new Set([...text.matchAll(/CREATE TABLE [`"]?(\w+)[`"]?/gi)].map((match) => match[1]));
+	for (const match of text.matchAll(/DROP TABLE (?:IF EXISTS )?[`"]?(\w+)[`"]?/gi)) created.delete(match[1]);
+	for (const table of appTables(folder)) created.add(table);
+	return created;
+};
 
 for (const [dialect, directory, folder] of [["postgres", "drizzle/migrations-pg", "pg"], ["mysql", "drizzle/migrations-mysql", "mysql"], ["sqlite", "drizzle/migrations", "sqlite"]]) {
 	// SQLite's history includes tables later dropped; its coverage is checked by backup-table-list.test.mjs.

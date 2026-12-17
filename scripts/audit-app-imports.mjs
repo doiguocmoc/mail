@@ -18,7 +18,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 export const SERVICES = [
 	["database", /^@\/db(\/|$)|^@\/lib\/database-errors/],
 	["storage", /^@\/lib\/(storage|uploads)(\/|$)/],
-	["auth and access", /^@\/lib\/(auth|api|api-keys|mailboxes\/access|mailboxes\/settings-access|licenses)(\/|$)/],
+	["auth and access", /^@\/lib\/(auth|api|api-keys|mailboxes\/access|mailboxes\/settings-access)(\/|$)/],
 	["mail sending and reading", /^@\/lib\/(email|mailboxes|messages|drafts|spam|deliverability|search|folders|threads|labels|follow-ups|attachments|contacts-mail)(\/|$)/],
 	["jobs and registers", /^@\/(lib\/(scheduled|apps|plugins|registers|tools|queues|mcp)|plugins)(\/|$)/],
 	["i18n", /^@\/lib\/i18n(\/|$)|^@\/components\/language/],

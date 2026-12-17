@@ -2,10 +2,6 @@
 
 Add accounts, create mailboxes, share inboxes and add aliases. For administrators.
 
-## Prerequisites
-
-- A Pro or Team license for account management. Shared inboxes need Team.
-
 ## Add a person
 
 1. Open **Admin → Accounts → New account**.

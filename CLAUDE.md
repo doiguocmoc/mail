@@ -2,6 +2,8 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+> **This is the LBK Mail self-hosted fork** (Cloudflare-free mail stack, Vietnamese default interface, domain-scoped admins, Admin-UI HTTPS). Read the fork section at the top of `AGENTS.md` and [`docs/du-an.md`](docs/du-an.md) before changing fork behaviour.
+
 > **IMPORTANT: never override a past decision without the user's explicit approval.** If a change would alter, reverse or remove something already decided, stop before editing, tell the user (referencing the PR or commit that made the decision, if found), and wait. An approved override submitted as a PR starts its description with `**Override past decision**: ...`, including that reference. Read the full rule in "Never override a past decision without approval" in AGENTS.md before making changes.
 
 > **Schema or migration change? Update all three dialects (SQLite, PostgreSQL, MySQL).** See "Database schema changes" in AGENTS.md and "Schema and migrations" below.
@@ -235,15 +237,15 @@ Two independent auth surfaces:
 - **Session cookie** (`ep_session`) — `getCurrentUser` / `requireUser` in `src/lib/auth/cookies.ts`, backed by `src/lib/auth/session.ts`. Used by dashboard/admin API routes. `requireUser` *throws*, which Next surfaces as a 500; prefer `requireSessionUser` from `src/lib/api/auth.ts`, which returns a proper 401 response. Most older routes still use `requireUser` and 500 on unauthenticated requests.
 - **API key bearer token** — `authenticateApiKey` + `requireScope` in `src/lib/api/auth.ts`, used by the public `/api/v1/*` surface.
 
-Mailbox content authorization goes through `src/lib/mailboxes/access.ts` (`getMailboxAccessLevel`, `listAccessibleMailboxes`, `listAccessibleMailboxIds`), which accounts for ownership and the `mailbox_access` sharing table. Message queries scope by accessible mailbox IDs, not by `userId` — see `src/app/api/messages/route.ts` for the canonical pattern. Mailbox details, aliases and avatars use `getMailboxSettingsAccess` in `packages/plugin-app-email/src/system/lib/mailboxes/settings-access.ts`: on an installation licensed for account management, the primary admin can configure other accounts' mailboxes, and admins with user-management permission can configure ordinary users' mailboxes. This does not grant access to their messages or sending identities. Primary mailbox names and avatars follow the mailbox owner's account identity.
+Mailbox content authorization goes through `src/lib/mailboxes/access.ts` (`getMailboxAccessLevel`, `listAccessibleMailboxes`, `listAccessibleMailboxIds`), which accounts for ownership and the `mailbox_access` sharing table. Message queries scope by accessible mailbox IDs, not by `userId` — see `src/app/api/messages/route.ts` for the canonical pattern. Mailbox details, aliases and avatars use `getMailboxSettingsAccess` in `packages/plugin-app-email/src/system/lib/mailboxes/settings-access.ts`: the primary admin can configure every account's mailboxes, and admins with user-management permission can configure ordinary users' mailboxes. This does not grant access to their messages or sending identities. Primary mailbox names and avatars follow the mailbox owner's account identity.
 
 ### Folders are mostly virtual
 
 `messages.status` is a free-text column driving the folder views: `received` (inbox), `sent`, `draft`, `spam`, `trash`, `archived`. Orthogonal to that are `starred`, `snoozedUntil`, and `folderId` (user-created folders in the `folders` table). A "folder" route under `src/app/(dashboard)/` is usually a status filter, not a table. Drafts are private to their author: `draftsVisibleTo` / `isOthersDraft` (`src/lib/email/draft-access.ts`) must gate every reader query. `messages.private_draft` is set when a row is created as a draft (and when a message is moved back to Drafts) and stays set wherever the row goes, so a trashed or filed draft stays private; it is cleared only by a real send or an explicit "sent" (`privateDraftForStatus`); a JMAP folder move is never a send, so `targetFromMailboxIds` keeps a private row off status `sent`. Thread views, conversation counts, Drive attachments and the auto-draft context apply the same predicate, and a backup from before the column derives it on restore like the migration backfill. `messages_nav_cover_idx` and `messages_counts_cover_idx` end with `user_id, private_draft` so the predicate stays on the index (MySQL's 3072-byte key budget drops them). Any select feeding `isOthersDraft` must include `privateDraft` (a missing value counts as private). `draftsVisibleTo` binds one parameter (`DRAFT_FILTER_PARAMS`): size D1 batches as 100 minus the query's fixed parameters, including it.
 
-### Licensing gates branding
+### Branding
 
-Pro/Team keys are validated against Paymug (`src/lib/licenses/`); only a one-way key hash is stored. Without an active license the app falls back to the default name, icon, and favicon, and custom branding is unavailable. `getLicenseEntitlements` is the gate.
+**Admin → Branding** stores `app_settings.app_name` and the icon under the `branding/app-icon` object-storage key; `src/lib/branding/service.ts` reads them and `/api/branding` (GET public, PUT primary admin) plus `/api/branding/icon` serve them. This fork has no licensing layer: the license page, the Paymug client, `license_settings` and every Pro/Team gate were removed, so all features are always available.
 
 ### Self-update
 

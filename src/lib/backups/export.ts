@@ -16,7 +16,9 @@ export const BACKUP_TABLES: DatabaseBackupTable[] = listBackupTables();
 /** Tables a database may lack (a migration not applied yet, or an app that is off): back up and restore without them. */
 const owned = appOwnedTables();
 const LATER_MIGRATION_TABLES: DatabaseBackupTable[] = BACKUP_TABLES.filter((table) => isLaterTable(table, owned));
-const REQUIRED_BACKUP_TABLES: DatabaseBackupTable[] = ["users", "domains", "mailboxes", "mailbox_access", "contacts", "folders", "mailbox_promotion_settings", "mailbox_sender_preferences", "api_keys", "messages", "message_attachments", "outbound_jobs", "routing_rules", "webhooks", "webhook_deliveries", "sessions", "audit_logs", "backup_settings", "backups", "app_settings", "license_settings"];
+const REQUIRED_BACKUP_TABLES: DatabaseBackupTable[] = ["users", "domains", "mailboxes", "mailbox_access", "contacts", "folders", "mailbox_promotion_settings", "mailbox_sender_preferences", "api_keys", "messages", "message_attachments", "outbound_jobs", "routing_rules", "webhooks", "webhook_deliveries", "sessions", "audit_logs", "backup_settings", "backups", "app_settings"];
+/** Tables removed after the backup format shipped: older backups may still list them, and restore ignores them. */
+const LEGACY_BACKUP_TABLES: DatabaseBackupTable[] = ["license_settings"];
 /**
  * Insert batches: one `db.batch` is one D1 query and one transaction, so rows go in as large batches, bounded by
  * statements (D1 runs a batch well inside its 30 s cap at this size) and by the bytes of the values, so a mailbox of
@@ -74,6 +76,9 @@ export const INTERNAL_TABLES = [
 	"domain_deletions",
 	// The migration ledger of PostgreSQL and MySQL databases.
 	"lbkmail_migrations",
+	// The license settings table was dropped in this fork. A database that has not applied the drop
+	// migration yet still holds it, and nothing reads it any more.
+	"license_settings",
 	// JMAP state counters, also derived: the jmap_messages_* triggers on
 	// `messages` insert and bump a row per mailbox as messages are restored.
 	// Exporting it would make restore fail, since the triggers recreate these
@@ -515,7 +520,7 @@ function isDatabaseBackupDocument(value: unknown): value is DatabaseBackupDocume
 	if (document.format !== "lbkmail-database-backup" || typeof document.version !== "number" || ![1, 2].includes(document.version) || !document.tables) return false;
 	if (document.includedTables) {
 		if (!Array.isArray(document.includedTables) || !document.includedTables.length || new Set(document.includedTables).size !== document.includedTables.length) return false;
-		if (!document.includedTables.every((table) => BACKUP_TABLES.includes(table) && Array.isArray(document.tables?.[table]))) return false;
+		if (!document.includedTables.every((table) => (BACKUP_TABLES.includes(table) || LEGACY_BACKUP_TABLES.includes(table)) && Array.isArray(document.tables?.[table]))) return false;
 	} else if (!REQUIRED_BACKUP_TABLES.every((table) => Array.isArray(document.tables?.[table]))) return false;
 	return BACKUP_TABLES.every((table) => {
 		const rows = document.tables?.[table];

@@ -64,7 +64,7 @@ test("ctx has only the declared capabilities", () => {
 	const factories = new Proxy({}, { get: (_, name) => () => (built.push(name), { name }) });
 	const context = createPluginContext({ id: "x", capabilities: ["storage"] }, factories);
 	assert.ok("storage" in context);
-	for (const member of ["db", "settings", "env", "http", "messages", "domains", "suppressions", "license", "realtime", "queue"]) assert.equal(member in context, false, member);
+	for (const member of ["db", "settings", "env", "http", "messages", "domains", "suppressions", "realtime", "queue"]) assert.equal(member in context, false, member);
 	assert.deepEqual(built, [], "factories run only on use");
 	assert.equal(context.storage, context.storage);
 	assert.deepEqual(built, ["storage"]);
@@ -84,8 +84,8 @@ test("plugin SQL is limited to its own tables", () => {
 		"SELECT * FROM users",
 		"SELECT * FROM message_tracking JOIN users ON 1 = 1",
 		"SELECT * FROM message_tracking, users",
-		"SELECT * FROM message_tracking t, license_settings",
-		"UPDATE license_settings SET state = 'active'",
+		"SELECT * FROM message_tracking t, app_settings",
+		"UPDATE app_settings SET app_name = 'x'",
 		"DELETE FROM message_opens; DELETE FROM users",
 		"DROP TABLE message_opens",
 		'SELECT * FROM "users"',

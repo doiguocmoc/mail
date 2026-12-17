@@ -2,6 +2,11 @@
 
 Guides for setting up and running LBK Mail. Looking for how to use the app? See the [usage guides](usage/README.md).
 
+## This fork
+
+- [Project goals and what has been done](du-an.md) (Tiếng Việt)
+- [Fork changes compared with upstream](../FORK.md)
+
 ## Deploy
 
 - [Deployment and configuration](deployment.md)

@@ -1,5 +1,29 @@
 # Repository agent instructions
 
+## Project: LBK Mail (self-hosted fork of Mailflare)
+
+This repository is the **LBK Mail** fork of [`coworkinc/mailflare`](https://github.com/coworkinc/mailflare) (AGPL-3.0). It is a self-hosted email and collaboration platform (Email, Calendar, Contacts, Booking, Drive, Video calls, Launcher) that runs on a single VPS with Docker and **does not depend on Cloudflare or any third-party mail relay**. Vietnamese is the default interface language. The owner runs it as their own product for several domains, each with its own admin, and expects domain configuration to be done in the Admin UI instead of shell commands.
+
+### What the fork has done
+
+- **Cloudflare-free mail stack**: inbound through LBK Mail's built-in SMTP listener (port 25), outbound through host Postfix on port 2525 with OpenDKIM signing (milter `:8891`), data (SQLite `lbkmail.sqlite`, blobs, attachments, backups) in the `/data` Docker volume. `lbkmail.config.json` lists only Cloudflare-free plugins (`email-smtp`, `email-tracking`, `email-notes`, `email-unified-inbox`, `email-client`, `calls-jitsi`, and the app plugins); `db-d1`, `storage-r2`, `email-cloudflare` and `calls-cloudflare` are excluded. Cloudflare code inherited from upstream stays compiled but inactive without `CF_TOKEN` / `CF_ACCOUNT_ID`; the fork's UI never asks for them.
+- **LBK Mail branding**: full rename from Mailflare (UI, emails, PWA manifest, `LBKMAIL_*` env vars, `@lbkmail/plugin-sdk`, `lbkmail.config.json`, Docker names, `app_settings.app_name` via migrations `0123`/`0047`). `scripts/rebrand-plugins.mjs` (using `scripts/rebrand-utils.mjs`) applies the same rename to downloaded plugins; it runs in `db:bundle` and in the Dockerfile after `fetch-plugins.mjs`.
+- **Admin-UI-driven configuration**: Public URL in Admin → General (`app_settings.app_url`, migrations `0124`/`0048`); automatic per-domain HTTPS through Caddy On-Demand TLS asking `/api/internal/caddy/ask`; a webmail link, SSL status and **Install SSL** button on each domain; and a per-domain custom webmail hostname (`domains.webmail_hostname`, migrations `0126`/`0050`, default `mail.<domain>`).
+- **Domain-scoped admins**: `domains.admin_user_id` (migrations `0125`/`0049`). The primary admin assigns domains in Admin → Accounts → Permissions → Managed domains. An admin with an assigned domain only sees that domain, its accounts and its mailboxes (strict isolation — no fallback to the creator's domains). Upstream Pro/Team licensing was removed entirely: the Licenses page, the Paymug client, `license_settings` and every `getLicenseEntitlements` gate are gone, so all features are always on.
+- **Real SPF/DNS checks**: the DNS page evaluates the published SPF record (`src/lib/domains/spf.ts`) and requires it to authorize the install's public address (from Admin → General Public URL / `APP_URL`), not just to exist; the manual DNS guide lists the `A mail.<domain>` record.
+- **Vietnamese-first interface**: only `vi` (default) and `en` are registered (`src/lib/i18n/locales.ts`); both catalogs are bundled in the app. New UI strings go into `src/lib/i18n/en.json` and `public/locales/vi.json`; do not restore the removed upstream locales.
+- **Plain-HTTP build flag**: `LBKMAIL_ALLOW_HTTP=1` drops `upgrade-insecure-requests` from the CSP for builds served without TLS; remove it once a TLS proxy is in front.
+- **Docs**: `README.md` (Vietnamese, user-facing), `FORK.md` (English list of changes), `docs/du-an.md` (Vietnamese project goals and history).
+
+### Fork conventions
+
+- Do not reintroduce Cloudflare plugins, Resend/SES or any third-party relay; the deployment is a single VPS with local Postfix/OpenDKIM.
+- Prefer an Admin UI setting over host/env edits for domain-level configuration (HTTPS, webmail host, public URL, admin-per-domain are all editable in the Admin UI by design).
+- Changes to upstream plugin behaviour go through `scripts/patch-plugins.mjs` (idempotent; wired into `db:bundle` and the Dockerfile), not by forking plugin repositories. Brand renames go through `scripts/rebrand-utils.mjs` / `scripts/rebrand-plugins.mjs`.
+- Data schema changes need all three dialect migrations and updated bundles (see "Database schema changes" below).
+- Keep hostnames, IPs, keys and passwords out of docs and commits.
+- The fork is pushed to `origin` (`github.com/doiguocmoc/mail`, branch `main`); `upstream` is `coworkinc/mailflare`.
+
 ## IMPORTANT: Never override a past decision without approval
 
 A past decision is any choice already made in this repository: behaviour, defaults, UI, architecture, schema, API contracts, dependencies, tooling or conventions. It can be recorded in code, comments, tests, docs, these instruction files, commit messages or merged PRs.

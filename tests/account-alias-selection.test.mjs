@@ -56,8 +56,6 @@ async function fixture(t, { rules = [], failAddress, slowAddress } = {}) {
 			('two', 'admin', 'two.test', 'zone-two', 'active', 1),
 			('pending', 'admin', 'pending.test', 'zone-pending', 'pending', 1),
 			('foreign', 'other', 'foreign.test', 'zone-foreign', 'active', 1);
-		INSERT INTO license_settings (id, instance_id, plan, state, features, updated_at)
-			VALUES ('default', 'test-instance', 'team', 'active', '[]', 1);
 	`);
 	database.db.prepare("INSERT INTO api_keys (id, user_id, name, prefix, key_hash, key_sha256, scopes, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
 		.run("key", "admin", "Test", key.prefix, key.hash, key.sha256, '["accounts"]', 1);
@@ -232,22 +230,18 @@ for (const enabled of [true, false]) {
 	});
 }
 
-test("account creation enforces admin authorization; the license state does not block this fork", async (t) => {
+test("account creation enforces admin authorization", async (t) => {
 	const f = await fixture(t);
 	assert.equal((await f.post("api", {}, "invalid-test-key")).status, 401);
 	assert.equal((await f.post("dashboard", {}, "invalid-test-session")).status, 403);
-	f.database.db.exec("UPDATE license_settings SET state = 'inactive'");
 	assert.equal((await f.post("api")).status, 201);
 	assert.equal((await f.post("dashboard", { username: "sam-dashboard" })).status, 201);
 });
 
-test("account seats are unlimited in this fork", async (t) => {
+test("accounts are not limited by seats", async (t) => {
 	const f = await fixture(t);
-	const users = () => f.database.db.prepare("SELECT count(*) AS count FROM users WHERE disabled = 0").get().count;
-	f.database.db.exec(`UPDATE license_settings SET plan = 'pro', seat_limit = ${users()}`);
 	assert.equal((await f.post("api")).status, 201);
 	assert.equal((await f.post("api", { username: "seat-two" })).status, 201);
-	f.database.db.exec("UPDATE license_settings SET seat_limit = 1, plan = 'community', state = 'inactive'");
 	assert.equal((await f.post("dashboard", { username: "seat-three" })).status, 201);
 });
 

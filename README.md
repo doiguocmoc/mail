@@ -69,7 +69,7 @@ Mã Cloudflare còn sót lại từ upstream chỉ là mã chết, không hoạt
 - **HTTPS & webmail theo domain**: mỗi domain có link webmail `https://mail.<domain>` trong
   **Admin → Domains**. Có thể đổi **Webmail hostname** cho từng domain, xem trạng thái SSL và bấm
   **Install SSL** để kích hoạt cấp chứng chỉ.
-- **Mở khoá toàn bộ tính năng**: các giới hạn license Pro/Team của upstream đã được tắt trong fork.
+- **Không còn giấy phép**: trang Giấy phép, API Paymug, bảng `license_settings` và mọi giới hạn Pro/Team của upstream đã bị xoá — mọi tính năng dùng được ngay.
 - **Kiểm tra DNS/SPF thực chất**: trang DNS kiểm tra bản ghi SPF có thực sự cho phép địa chỉ công
   khai của bản cài (suy ra từ Public URL / `APP_URL`) hay không, thay vì chỉ kiểm tra có bản ghi.
 - **Hai ngôn ngữ**: Tiếng Việt (mặc định) và English. Đổi trong **Settings → Account → General**
@@ -277,7 +277,8 @@ Hướng dẫn chi tiết (tiếng Anh) nằm trong [`docs/`](docs/README.md):
 - [Trợ lý email và MCP](docs/email-assistant-and-mcp.md)
 - [Ngôn ngữ giao diện](docs/localization.md)
 - [Hướng dẫn sử dụng](docs/usage/README.md)
-- [Thay đổi của bản fork](FORK.md)
+- [Mục tiêu dự án và những gì đã làm](docs/du-an.md)
+- [Thay đổi của bản fork (chi tiết kỹ thuật)](FORK.md)
 
 ## Giấy phép
 

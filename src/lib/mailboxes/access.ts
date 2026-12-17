@@ -3,7 +3,6 @@ import type { AppDatabase } from "@/db";
 import { domains, mailboxAccess, mailboxes, messages, users } from "@/db/schema";
 import { getAccountStatus } from "@/lib/accounts/deletion-utils";
 import type { SessionUser } from "@/lib/auth/types";
-import { isTeamMailboxSharingEnabled } from "./access-utils";
 import type { MailboxAccessLevel, MailboxPermission } from "./types";
 
 const permissionRank: Record<MailboxPermission, number> = {
@@ -52,7 +51,7 @@ async function resolveMailboxAccess(
 
 	const isOwner = mailbox.userId === user.id;
 	if (isOwner) return buildAccess(mailbox, "full_access", true);
-	if (mailbox.type !== "shared" || !(await isTeamMailboxSharingEnabled(db))) return null;
+	if (mailbox.type !== "shared") return null;
 
 	const [delegatedAccess] = await db
 		.select({ permission: mailboxAccess.permission })
@@ -67,7 +66,7 @@ async function resolveMailboxAccess(
 /** Enabled users who may send for the mailbox: its owner plus, on a shared mailbox, anyone granted send_on_behalf or more. */
 export async function listMailboxSenders(db: AppDatabase, mailbox: Pick<MailboxAccessLevel["mailbox"], "id" | "userId" | "type">) {
 	const ids = new Set([mailbox.userId]);
-	if (mailbox.type === "shared" && (await isTeamMailboxSharingEnabled(db))) {
+	if (mailbox.type === "shared") {
 		const grants = await db
 			.select({ userId: mailboxAccess.userId })
 			.from(mailboxAccess)
@@ -112,7 +111,7 @@ export async function listAccessibleMailboxes(db: AppDatabase, user: Pick<Sessio
 		.innerJoin(domains, eq(mailboxes.domainId, domains.id))
 		.leftJoin(users, eq(mailboxes.userId, users.id))
 		.where(and(eq(mailboxes.userId, user.id), eq(mailboxes.disabled, false)));
-	const [ownedRows, sharingEnabled] = await Promise.all([ownedQuery, isTeamMailboxSharingEnabled(db)]);
+	const ownedRows = await ownedQuery;
 	const owned = ownedRows
 		.map((row) => {
 			const { avatarKey, ownerLastSignInAt, ownerDisabled, ownerDeletedAt, ...mailbox } = row;
@@ -126,7 +125,6 @@ export async function listAccessibleMailboxes(db: AppDatabase, user: Pick<Sessio
 			};
 		});
 
-	if (!sharingEnabled) return owned;
 	const sharedRows = await db
 		.select({
 			id: mailboxes.id,

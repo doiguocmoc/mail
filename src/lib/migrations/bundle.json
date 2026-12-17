@@ -1177,6 +1177,12 @@
       "statements": [
         "ALTER TABLE domains ADD webmail_hostname text;"
       ]
+    },
+    {
+      "name": "0127_drop_license_settings.sql",
+      "statements": [
+        "DROP TABLE license_settings;"
+      ]
     }
   ]
 }
