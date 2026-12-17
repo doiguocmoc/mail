@@ -355,6 +355,6 @@ export function sanitizeEmailHtml(html: string | null, options: SanitizeEmailHtm
 	return prepareEmailHtml(html, options).html;
 }
 
-export function sanitizeEditorHtml(html: string): string {
-	return prepareEmailHtml(html, { editor: true }).html;
+export function sanitizeEditorHtml(html: string, options: { allowRemote?: boolean } = {}): string {
+	return prepareEmailHtml(html, { editor: true, allowRemote: options.allowRemote }).html;
 }

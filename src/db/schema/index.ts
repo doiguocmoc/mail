@@ -34,10 +34,10 @@ export const users = sqliteTable("users", {
 	// Apps an admin can hide per account. Off removes the nav entry and blocks the app's API.
 	calendarEnabled: bool("calendar_enabled").notNull().default(true),
 	driveEnabled: bool("drive_enabled").notNull().default(true),
-	keyboardShortcutsEnabled: bool("keyboard_shortcuts_enabled").notNull().default(true),
+	keyboardShortcutsEnabled: bool("keyboard_shortcuts_enabled").notNull().default(false),
 	spamProtectionEnabled: bool("spam_protection_enabled").notNull().default(true),
 	// Score at which incoming mail moves to Spam: relaxed 85, normal 70, strict 55 (SPAM_STRICTNESS_THRESHOLDS).
-	spamStrictness: text("spam_strictness", { enum: ["relaxed", "normal", "strict"] }).notNull().default("strict"),
+	spamStrictness: text("spam_strictness", { enum: ["relaxed", "normal", "strict"] }).notNull().default("normal"),
 	/** Days a message may stay in Trash or Spam before the scheduled purge deletes it; null keeps it forever. */
 	trashRetentionDays: integer("trash_retention_days"),
 	// Off shows the mailbox only. On shows Name <mailbox> on To, Cc, and Bcc.
@@ -930,7 +930,7 @@ export const messageOpens = sqliteTable(
 export const userComposePreferences = sqliteTable("user_compose_preferences", {
 	userId: text("user_id").primaryKey().references(() => users.id, { onDelete: "cascade" }),
 	trackOpensDefault: bool("track_opens_default").notNull().default(false),
-	undoSendSeconds: integer("undo_send_seconds").notNull().default(15),
+	undoSendSeconds: integer("undo_send_seconds").notNull().default(0),
 	updatedAt: timestamp("updated_at").notNull().$defaultFn(() => new Date()),
 });
 

@@ -19,7 +19,7 @@ const STRICTNESS_OPTIONS = [
 export function SpamFilterSettings() {
 	const { t } = useLanguage();
 	const [enabled, setEnabled] = useState(true);
-	const [strictness, setStrictness] = useState<Strictness>("strict");
+	const [strictness, setStrictness] = useState<Strictness>("normal");
 	const [loading, setLoading] = useState(true);
 	const [loaded, setLoaded] = useState(false);
 	const [error, setError] = useState<string | null>(null);
@@ -30,7 +30,7 @@ export function SpamFilterSettings() {
 				const data = await response.json() as SpamSettings;
 				if (!response.ok) throw new Error(data.error ?? t("settings.spam.loadFailed"));
 				setEnabled(data.enabled !== false);
-				setStrictness(data.strictness ?? "strict");
+				setStrictness(data.strictness ?? "normal");
 			})
 			.catch((nextError) => setError(nextError instanceof Error ? nextError.message : t("settings.spam.loadFailed")))
 			.finally(() => { setLoading(false); setLoaded(true); });

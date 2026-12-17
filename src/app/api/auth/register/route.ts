@@ -56,6 +56,8 @@ export async function POST(request: Request) {
 		id: userId,
 		// Opening a message must not tell the sender; the column default predates this and stays "allow".
 		remoteContentMode: "ask",
+		keyboardShortcutsEnabled: false,
+		spamStrictness: "normal",
 		email,
 		resetEmail: firstRunParsed.data.resetEmail,
 		passwordHash: usePasskey ? PASSWORDLESS_PASSWORD_HASH : hashPassword(password!),

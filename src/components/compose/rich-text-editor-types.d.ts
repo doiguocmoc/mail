@@ -20,6 +20,14 @@ export type RichTextEditorProps = {
 	footerContent?: React.ReactNode;
 	/** Shown at the end of the message, after the editable area and the quoted text, inside the scrolling body. */
 	bodyEndContent?: React.ReactNode;
+	/** Accessible label for the editable area; defaults to the message body label. */
+	ariaLabel?: string;
+	/** Render remote https:// images directly inside the editor (e.g. for signatures). */
+	allowRemoteImages?: boolean;
+	/** Allow pasting sanitized HTML (e.g. for formatted signatures). */
+	allowHtmlPaste?: boolean;
+	/** Max size in bytes for an inline image data URL (default 300 KB). */
+	maxInlineImageBytes?: number;
 };
 
 export type ToolbarCommand = {

@@ -17,7 +17,7 @@ export function useShortcutsEnabled() {
 			})
 			.catch((loadError) => {
 				if (cancelled) return;
-				setEnabledState(true);
+				setEnabledState(false);
 				setError(loadError instanceof Error ? loadError.message : "Failed to load shortcut settings");
 			})
 			.finally(() => {

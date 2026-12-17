@@ -383,6 +383,8 @@ export async function ensureDemoUser(env: AppEnv) {
 	await db.insert(users).values({
 		id,
 		remoteContentMode: "ask",
+		keyboardShortcutsEnabled: false,
+		spamStrictness: "normal",
 		email: demoCredentials.email,
 		passwordHash: hashPassword(demoCredentials.password),
 		name: "Demo User",
