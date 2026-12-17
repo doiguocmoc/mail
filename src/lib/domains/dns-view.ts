@@ -9,8 +9,23 @@ export type DomainDnsViewWithAudit = DomainDnsView & { audit: DomainDnsAudit };
 /** `saved` answers from the last check, when there is one, instead of looking DNS up again. */
 type DnsCheckOptions = { saved?: boolean };
 
-/** A saved check stops counting once the zone or a provider changes. */
-const settingsKey = (domain: DomainRow) => `${domain.zoneId}:${domain.receivingProvider}:${domain.sendingProvider}:audit3`;
+function dkimKeyFingerprint(key: string): string {
+	const trimmed = key.trim();
+	if (!trimmed) return "";
+	return `${trimmed.length}:${trimmed.slice(0, 8)}:${trimmed.slice(-8)}`;
+}
+
+/** A saved check stops counting once the zone, a provider, or server DNS settings change. */
+const settingsKey = (domain: DomainRow, env: AppEnv) => [
+	domain.zoneId,
+	domain.receivingProvider,
+	domain.sendingProvider,
+	process.env.MAIL_HOSTNAME?.trim() ?? "",
+	process.env.DKIM_SELECTOR?.trim() ?? "",
+	dkimKeyFingerprint(process.env.DKIM_PUBLIC_KEY ?? ""),
+	env.APP_URL?.trim() ?? "",
+	"audit4",
+].join(":");
 const objectKey = (domain: DomainRow, name: "view" | "ready") => `dns-checks/${domain.id}/${name}.json`;
 
 async function readSaved<T>(env: AppEnv, domain: DomainRow, name: "view" | "ready"): Promise<T | null> {
@@ -18,7 +33,7 @@ async function readSaved<T>(env: AppEnv, domain: DomainRow, name: "view" | "read
 		const object = await env.BUCKET.get(objectKey(domain, name));
 		if (!object) return null;
 		const saved = JSON.parse(await object.text()) as { settings: string; value: T };
-		return saved.settings === settingsKey(domain) ? saved.value : null;
+		return saved.settings === settingsKey(domain, env) ? saved.value : null;
 	} catch (error) {
 		console.warn("Failed to read a saved DNS check", error);
 		return null;
@@ -27,7 +42,7 @@ async function readSaved<T>(env: AppEnv, domain: DomainRow, name: "view" | "read
 
 async function save<T>(env: AppEnv, domain: DomainRow, name: "view" | "ready", value: T): Promise<void> {
 	try {
-		await env.BUCKET.put(objectKey(domain, name), JSON.stringify({ settings: settingsKey(domain), value }));
+		await env.BUCKET.put(objectKey(domain, name), JSON.stringify({ settings: settingsKey(domain, env), value }));
 	} catch (error) {
 		console.warn("Failed to save a DNS check", error);
 	}
@@ -44,7 +59,10 @@ export async function getDomainDnsView(
 		if (saved) return saved;
 	}
 	const dns = await getDomainDns(env, domain);
-	const audit = await auditDomainDns(domain.hostname, dns, domain.sendingProvider, { senderAddresses: await resolveSenderAddresses(env) });
+	const audit = await auditDomainDns(domain.hostname, dns, domain.sendingProvider, {
+		senderAddresses: await resolveSenderAddresses(env),
+		receivingProvider: domain.receivingProvider,
+	});
 	const view = { ...dns, audit };
 	await save(env, domain, "view", view);
 	return view;

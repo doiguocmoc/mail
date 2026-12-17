@@ -58,9 +58,9 @@ export function reverseName(ip: string): string | null {
 }
 
 function decodeTxt(data: string): string {
-	const chunks = data.match(/"([^"]*)"/g);
+	const chunks = data.match(/"((?:\\.|[^"\\])*)"/g);
 	if (!chunks) return data.trim();
-	return chunks.map((chunk) => chunk.slice(1, -1)).join("");
+	return chunks.map((chunk) => chunk.slice(1, -1).replace(/\\(.)/g, "$1")).join("");
 }
 
 /**
@@ -76,6 +76,7 @@ export async function queryDns(name: string, type: DnsQueryType): Promise<string
 			`${DOH_ENDPOINT}?name=${encodeURIComponent(name)}&type=${type}`,
 			{
 				headers: { accept: "application/dns-json" },
+				cache: "no-store",
 				signal: controller.signal,
 			},
 		);

@@ -83,16 +83,24 @@ function parseMechanism(term: string): ParsedMechanism | null {
 		arg = slash >= 0 ? rest.slice(slash) : "";
 	}
 	// A term such as `redirect=example.com` is a modifier, not a mechanism.
-	if (!colon && !arg && name.includes("=")) return null;
+	if (colon < 0 && !arg && name.includes("=")) return null;
 	return { qualifier, name, arg };
 }
 
-function parseDomainArg(arg: string): { domain: string; prefix: number | null } {
+function parseDomainArg(arg: string): { domain: string; ipv4Prefix: number | null; ipv6Prefix: number | null } {
 	const slash = arg.indexOf("/");
-	if (slash < 0) return { domain: arg, prefix: null };
-	const prefixText = arg.slice(slash + 1).split("//")[0];
-	const prefix = /^\d+$/.test(prefixText) ? Number(prefixText) : null;
-	return { domain: arg.slice(0, slash), prefix };
+	if (slash < 0) return { domain: arg, ipv4Prefix: null, ipv6Prefix: null };
+	const domain = arg.slice(0, slash);
+	const suffix = arg.slice(slash);
+	if (suffix.startsWith("//")) {
+		const v6Text = suffix.slice(2);
+		const ipv6Prefix = /^\d+$/.test(v6Text) ? Number(v6Text) : null;
+		return { domain, ipv4Prefix: null, ipv6Prefix };
+	}
+	const [v4Text, v6Text] = suffix.slice(1).split("//");
+	const ipv4Prefix = v4Text && /^\d+$/.test(v4Text) ? Number(v4Text) : null;
+	const ipv6Prefix = v6Text && /^\d+$/.test(v6Text) ? Number(v6Text) : null;
+	return { domain, ipv4Prefix, ipv6Prefix };
 }
 
 function normalizeDomain(domain: string): string {
@@ -113,8 +121,14 @@ async function lookupSpfRecord(domain: string, state: SpfState, lookup: SpfLooku
 	return records[0].trim();
 }
 
-async function resolveAddresses(domain: string, ipVersion: 4 | 6, state: SpfState, lookup: SpfLookup): Promise<string[] | "temperror"> {
-	if (++state.lookups > MAX_LOOKUPS) return "temperror";
+async function resolveAddresses(
+	domain: string,
+	ipVersion: 4 | 6,
+	state: SpfState,
+	lookup: SpfLookup,
+	countLookup = true,
+): Promise<string[] | "temperror" | "permerror"> {
+	if (countLookup && ++state.lookups > MAX_LOOKUPS) return "permerror";
 	try {
 		return await lookup(domain, ipVersion === 4 ? "A" : "AAAA");
 	} catch {
@@ -155,23 +169,23 @@ async function mechanismMatches(
 		}
 		case "a": {
 			if (arg.includes("%")) return { matched: false };
-			const { domain, prefix } = parseDomainArg(arg);
+			const { domain, ipv4Prefix, ipv6Prefix } = parseDomainArg(arg);
 			const target = normalizeDomain(domain || currentDomain);
 			if (!target) return { matched: false };
 			const addresses = await resolveAddresses(target, ipv4 !== null ? 4 : 6, state, lookup);
-			if (addresses === "temperror") return { matched: false, error: "temperror" };
+			if (addresses === "temperror" || addresses === "permerror") return { matched: false, error: addresses };
 			if (ipv4 !== null) {
-				const effectivePrefix = prefix ?? 32;
+				const effectivePrefix = ipv4Prefix ?? 32;
 				if (!Number.isInteger(effectivePrefix) || effectivePrefix < 0 || effectivePrefix > 32) return { matched: false };
 				return { matched: addresses.some((address) => { const value = parseIpv4(address); return value !== null && ipv4InPrefix(ipv4, value, effectivePrefix); }) };
 			}
-			const effectivePrefix = prefix ?? 128;
+			const effectivePrefix = ipv6Prefix ?? 128;
 			if (!Number.isInteger(effectivePrefix) || effectivePrefix < 0 || effectivePrefix > 128) return { matched: false };
 			return { matched: addresses.some((address) => { const value = parseIpv6(address); return value !== null && ipv6 !== null && ipv6InPrefix(ipv6, value, effectivePrefix); }) };
 		}
 		case "mx": {
 			if (arg.includes("%")) return { matched: false };
-			const { domain, prefix } = parseDomainArg(arg);
+			const { domain, ipv4Prefix, ipv6Prefix } = parseDomainArg(arg);
 			const target = normalizeDomain(domain || currentDomain);
 			if (!target) return { matched: false };
 			if (++state.lookups > MAX_LOOKUPS) return { matched: false, error: "permerror" };
@@ -185,10 +199,10 @@ async function mechanismMatches(
 				.map((answer) => normalizeDomain(answer.trim().split(/\s+/).pop() ?? ""))
 				.filter(Boolean)
 				.slice(0, 10);
-			const effectivePrefix = prefix ?? (ipv4 !== null ? 32 : 128);
+			const effectivePrefix = ipv4 !== null ? (ipv4Prefix ?? 32) : (ipv6Prefix ?? 128);
 			for (const host of hosts) {
-				const addresses = await resolveAddresses(host, ipv4 !== null ? 4 : 6, state, lookup);
-				if (addresses === "temperror") return { matched: false, error: "temperror" };
+				const addresses = await resolveAddresses(host, ipv4 !== null ? 4 : 6, state, lookup, false);
+				if (addresses === "temperror" || addresses === "permerror") return { matched: false, error: addresses };
 				if (ipv4 !== null) {
 					if (!Number.isInteger(effectivePrefix) || effectivePrefix < 0 || effectivePrefix > 32) return { matched: false };
 					if (addresses.some((address) => { const value = parseIpv4(address); return value !== null && ipv4InPrefix(ipv4, value, effectivePrefix); })) return { matched: true };

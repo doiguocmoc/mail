@@ -96,7 +96,12 @@ export default function DomainDnsDetails({
 	return (
 		<SetupSnapshotContext.Provider value={dns.setup}>
 		<div className="px-4 pb-4 pt-4 sm:px-5 sm:pb-5">
-			<DomainWebmailLink domainId={domain.id} hostname={domain.hostname} webmailHostname={domain.webmailHostname} />
+			<DomainWebmailLink
+				domainId={domain.id}
+				hostname={domain.hostname}
+				webmailHostname={domain.webmailHostname}
+				webmailSslEnabled={domain.webmailSslEnabled}
+			/>
 			{audit && (
 				<section>
 					<div className="flex items-center justify-between gap-4">

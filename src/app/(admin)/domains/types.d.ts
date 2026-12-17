@@ -29,6 +29,8 @@ export type Domain = {
 	dnsSkipped?: boolean;
 	/** Custom webmail hostname; null uses mail.<hostname>. */
 	webmailHostname?: string | null;
+	/** Whether HTTPS/SSL has been explicitly installed for the domain's webmail link. */
+	webmailSslEnabled?: boolean;
 	/** Set while the domain waits to be removed. */
 	pendingDeletion?: import("@/lib/domains/deletion-types").PendingDomainDeletion | null;
 };

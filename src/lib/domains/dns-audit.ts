@@ -1,5 +1,6 @@
 import type { DnsRecord } from "@/lib/domains/types";
 import { queryDns, type DnsQueryType } from "@/lib/dns-query";
+import { isInboundSmtpMx, isResendInboundMx } from "./mx-targets";
 import { evaluateSpf } from "./spf";
 
 export type DnsAuthRecord = "mx" | "spf" | "dkim" | "dmarc";
@@ -28,6 +29,148 @@ type AuditInput = {
 
 function isTxt(record: DnsRecord) {
 	return record.type?.toUpperCase() === "TXT";
+}
+
+function normalizeHost(value: string): string {
+	return value.trim().toLowerCase().replace(/\.$/, "");
+}
+
+function parseDkimTags(value: string): Record<string, string> | null {
+	const tags: Record<string, string> = {};
+	for (const segment of value.split(";")) {
+		const trimmed = segment.trim();
+		if (!trimmed) continue;
+		const eq = trimmed.indexOf("=");
+		if (eq <= 0) return null;
+		const key = trimmed.slice(0, eq).trim().toLowerCase();
+		const val = trimmed.slice(eq + 1).trim();
+		tags[key] = val;
+	}
+	return Object.keys(tags).length > 0 ? tags : null;
+}
+
+function extractExpectedDkim(expected: DnsRecord[], dkimName: string): Record<string, string> | null {
+	const normalizedName = normalizeHost(dkimName);
+	const record =
+		expected.find((item) => isTxt(item) && normalizeHost(item.name ?? "") === normalizedName) ??
+		expected.find((item) => isTxt(item) && /_domainkey/i.test(item.name ?? ""));
+	if (!record?.content) return null;
+	return parseDkimTags(record.content);
+}
+
+function matchesDkim(publishedValue: string, expectedTags: Record<string, string> | null): boolean {
+	const tags = parseDkimTags(publishedValue);
+	if (!tags) return false;
+	if (tags.v !== undefined && tags.v !== "DKIM1") return false;
+	const pubKey = (tags.p ?? "").replace(/\s+/g, "");
+	if (!pubKey || !/^[A-Za-z0-9+/]+=*$/.test(pubKey)) return false;
+	if (expectedTags) {
+		const expectedKey = (expectedTags.p ?? "").replace(/\s+/g, "");
+		if (expectedKey) {
+			if (pubKey !== expectedKey) return false;
+			if ((tags.k ?? "rsa").toLowerCase() !== (expectedTags.k ?? "rsa").toLowerCase()) return false;
+		}
+	}
+	return true;
+}
+
+async function checkDmarc(hostname: string): Promise<DnsAuthCheck> {
+	const name = `_dmarc.${hostname}`;
+	try {
+		const answers = await queryDns(name, "TXT");
+		const records = answers.filter((value) => /^\s*v=DMARC1(?:\s*;|$)/.test(value));
+		if (records.length !== 1) return { record: "dmarc", label: "DMARC", name, status: "missing", found: [] };
+		const record = records[0].trim();
+		const hasValidPolicy = /(?:^|;)\s*p\s*=\s*(none|quarantine|reject)\s*(?:;|$)/i.test(record);
+		return {
+			record: "dmarc",
+			label: "DMARC",
+			name,
+			status: hasValidPolicy ? "ok" : "missing",
+			found: hasValidPolicy ? [record] : [],
+		};
+	} catch {
+		return { record: "dmarc", label: "DMARC", name, status: "unknown", found: [] };
+	}
+}
+
+async function checkMx(
+	hostname: string,
+	view: AuditInput,
+	expected: DnsRecord[],
+	options?: { senderAddresses?: string[]; receivingProvider?: string },
+): Promise<DnsAuthCheck> {
+	const base = { record: "mx" as const, label: "MX", name: hostname };
+	let answers: string[];
+	try {
+		answers = await queryDns(hostname, "MX");
+	} catch {
+		return { ...base, status: "unknown", found: [] };
+	}
+
+	const parsed: { raw: string; target: string }[] = [];
+	for (const answer of answers) {
+		const trimmed = answer.trim();
+		if (/^0\s*\.?$/.test(trimmed)) continue;
+		const match = /^\d+\s+(.+)$/.exec(trimmed);
+		if (!match) continue;
+		const target = normalizeHost(match[1]);
+		if (!target) continue;
+		parsed.push({ raw: trimmed, target });
+	}
+	if (parsed.length === 0) return { ...base, status: "missing", found: [] };
+
+	const receivingProvider = options?.receivingProvider;
+	if (receivingProvider === "resend") {
+		const found = parsed.filter((item) => isResendInboundMx(item.target)).map((item) => item.raw);
+		return { ...base, status: found.length > 0 ? "ok" : "missing", found };
+	}
+	if (receivingProvider === "ses") {
+		const found = parsed.filter((item) => isInboundSmtpMx(item.target)).map((item) => item.raw);
+		return { ...base, status: found.length > 0 ? "ok" : "missing", found };
+	}
+
+	const hasExpectedMx = expected.some((record) => record.type?.toUpperCase() === "MX");
+	if (view.routing.status === "manual" || hasExpectedMx) {
+		const expectedHosts = new Set(
+			expected
+				.filter((record) => record.type?.toUpperCase() === "MX")
+				.map((record) => normalizeHost((record.content ?? "").replace(/^\d+\s+/, "")))
+				.filter(Boolean),
+		);
+		if (expectedHosts.size === 0) {
+			expectedHosts.add(normalizeHost(manualSpfHost(hostname, view)));
+		}
+		const matchedHosts = parsed.filter((item) => expectedHosts.has(item.target));
+		if (matchedHosts.length === 0) return { ...base, status: "missing", found: [] };
+
+		const senderAddresses = options?.senderAddresses;
+		if (senderAddresses && senderAddresses.length > 0) {
+			const allowed = new Set(senderAddresses.map((address) => address.trim().toLowerCase()));
+			const validTargets = new Set<string>();
+			let temporaryError = false;
+			for (const target of new Set(matchedHosts.map((item) => item.target))) {
+				try {
+					const [v4, v6] = await Promise.all([queryDns(target, "A"), queryDns(target, "AAAA")]);
+					if ([...v4, ...v6].some((address) => allowed.has(address.trim().toLowerCase()))) {
+						validTargets.add(target);
+					}
+				} catch {
+					temporaryError = true;
+				}
+			}
+			const found = matchedHosts.filter((item) => validTargets.has(item.target)).map((item) => item.raw);
+			if (found.length === 0) {
+				return { ...base, status: temporaryError ? "unknown" : "missing", found: [] };
+			}
+			return { ...base, status: "ok", found };
+		}
+
+		return { ...base, status: "ok", found: matchedHosts.map((item) => item.raw) };
+	}
+
+	const found = parsed.map((item) => item.raw);
+	return { ...base, status: "ok", found };
 }
 
 async function check(
@@ -112,9 +255,9 @@ async function checkSpf(hostname: string, sendingProvider: string | undefined, m
 			const answers = await queryDns(name, "TXT");
 			const records = answers.filter((value) => /^v=spf1(?:\s|$)/i.test(value.trim())).map((value) => value.trim());
 			if (records.length === 0) return { ...base, status: "missing", found: [] };
-			if (!mailHost && !senderAddresses) return { ...base, status: "ok", found: records };
 			// Multiple SPF records for one name are a permanent SPF error.
 			if (records.length > 1) return { ...base, status: "missing", found: [] };
+			if (!mailHost && !senderAddresses) return { ...base, status: "ok", found: records };
 			let addresses: string[];
 			if (senderAddresses && senderAddresses.length > 0) {
 				addresses = senderAddresses;
@@ -169,7 +312,7 @@ export async function auditDomainDns(
 	hostname: string,
 	view: AuditInput,
 	sendingProvider?: string,
-	options?: { senderAddresses?: string[] },
+	options?: { senderAddresses?: string[]; receivingProvider?: string },
 ): Promise<DomainDnsAudit> {
 	const expected = [...view.routing.records, ...view.routing.missing, ...view.sending];
 	// Cloudflare reports the selector it signs with, which is more reliable than
@@ -181,15 +324,16 @@ export async function auditDomainDns(
 		expected.find((record) => isTxt(record) && /_domainkey/i.test(record.name ?? ""))?.name ??
 		(sendingProvider === "resend" ? `resend._domainkey.${hostname}` : undefined);
 
+	const expectedDkimTags = dkimName ? extractExpectedDkim(expected, dkimName) : null;
 	const manualHost = view.routing.status === "manual" ? manualSpfHost(hostname, view) : undefined;
 	const [mx, spf, dmarc] = await Promise.all([
-		check("mx", "MX", hostname, "MX", (value) => !/^0\s*\.?$/.test(value.trim())),
+		checkMx(hostname, view, expected, options),
 		checkSpf(hostname, sendingProvider, manualHost, options?.senderAddresses),
-		check("dmarc", "DMARC", `_dmarc.${hostname}`, "TXT", (value) => /v=DMARC1/i.test(value)),
+		checkDmarc(hostname),
 	]);
 
 	const dkim: DnsAuthCheck = dkimName
-		? await check("dkim", "DKIM", dkimName, "TXT", () => true)
+		? await check("dkim", "DKIM", dkimName, "TXT", (value) => matchesDkim(value, expectedDkimTags))
 		: {
 				record: "dkim",
 				label: "DKIM",

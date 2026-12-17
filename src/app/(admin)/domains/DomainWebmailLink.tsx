@@ -14,15 +14,20 @@ type WebmailStatus = {
 	reason?: "dns" | "certificate" | "http";
 };
 
-type Props = { domainId: string; hostname: string; webmailHostname?: string | null };
+type Props = { domainId: string; hostname: string; webmailHostname?: string | null; webmailSslEnabled?: boolean };
 
 /** The domain's webmail address (default https://mail.<domain>) with SSL status, install button and custom hostname editor. */
-export default function DomainWebmailLink({ domainId, hostname, webmailHostname }: Props) {
+export default function DomainWebmailLink({ domainId, hostname, webmailHostname, webmailSslEnabled = false }: Props) {
 	const { t } = useLanguage();
 	const defaultHost = `mail.${hostname.toLowerCase()}`;
 	const initialHost = webmailHostname?.trim().toLowerCase() || defaultHost;
-	const [status, setStatus] = useState<WebmailStatus>({ hostname: initialHost, url: `https://${initialHost}`, ssl: "pending" });
-	const [loading, setLoading] = useState(true);
+	const [status, setStatus] = useState<WebmailStatus>({
+		hostname: initialHost,
+		url: `https://${initialHost}`,
+		ssl: "pending",
+		reason: webmailSslEnabled ? undefined : "dns",
+	});
+	const [loading, setLoading] = useState(Boolean(webmailSslEnabled));
 	const [installing, setInstalling] = useState(false);
 	const [editing, setEditing] = useState(false);
 	const [saving, setSaving] = useState(false);
@@ -30,7 +35,12 @@ export default function DomainWebmailLink({ domainId, hostname, webmailHostname 
 	const [error, setError] = useState<string | null>(null);
 
 	useEffect(() => {
+		if (!webmailSslEnabled) {
+			setLoading(false);
+			return;
+		}
 		let active = true;
+		setLoading(true);
 		void fetch(`/api/domains/${domainId}/ssl`, { cache: "no-store" })
 			.then(async (response) => {
 				const data = (await response.json()) as WebmailStatus & { error?: string };
@@ -43,7 +53,7 @@ export default function DomainWebmailLink({ domainId, hostname, webmailHostname 
 			.catch(() => undefined)
 			.finally(() => { if (active) setLoading(false); });
 		return () => { active = false; };
-	}, [domainId]);
+	}, [domainId, webmailSslEnabled]);
 
 	async function installSsl() {
 		setInstalling(true);
@@ -109,7 +119,7 @@ export default function DomainWebmailLink({ domainId, hostname, webmailHostname 
 			</div>
 			{!active && !loading && !error && (
 				<p className="mt-2 text-xs text-neutral-500">
-					{t(status.reason === "dns" ? "domains.sslDnsHint" : "domains.sslFailed")}
+					{t(status.reason === "dns" ? "domains.sslDnsHint" : "domains.sslFailed", { domain: hostname })}
 				</p>
 			)}
 			{editing && (

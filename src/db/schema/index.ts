@@ -88,6 +88,8 @@ export const domains = sqliteTable(
 		adminUserId: text("admin_user_id"),
 		/** Custom webmail hostname (Admin -> Domains -> Webmail link); null means mail.<hostname>. */
 		webmailHostname: text("webmail_hostname"),
+		/** Whether the operator explicitly enabled/installed HTTPS for the domain's webmail link. */
+		webmailSslEnabled: bool("webmail_ssl_enabled").notNull().default(false),
 		hostname: text("hostname").notNull(),
 		zoneId: text("zone_id").notNull(),
 		status: text("status", { enum: ["pending", "active", "error"] })

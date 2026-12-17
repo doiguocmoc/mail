@@ -20,8 +20,15 @@ export function webmailHostname(domainHostname: string, custom?: string | null):
 export async function allowedPublicHostnames(env: AppEnv): Promise<Set<string>> {
 	const db = getDb(env);
 	const allowed = new Set<string>();
-	const rows = await db.select({ hostname: domains.hostname, webmailHostname: domains.webmailHostname }).from(domains);
+	const rows = await db
+		.select({
+			hostname: domains.hostname,
+			webmailHostname: domains.webmailHostname,
+			webmailSslEnabled: domains.webmailSslEnabled,
+		})
+		.from(domains);
 	for (const row of rows) {
+		if (!row.webmailSslEnabled) continue;
 		const host = normalizePublicHostname(row.hostname);
 		if (!host) continue;
 		allowed.add(host);

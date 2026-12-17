@@ -757,6 +757,12 @@
       "statements": [
         "DROP TABLE license_settings;"
       ]
+    },
+    {
+      "name": "0051_webmail_ssl_enabled.sql",
+      "statements": [
+        "ALTER TABLE domains ADD COLUMN webmail_ssl_enabled boolean NOT NULL DEFAULT false;"
+      ]
     }
   ]
 }
