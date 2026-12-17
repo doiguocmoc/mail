@@ -157,7 +157,7 @@ lưu trong `/data/blobs/backups`, kết quả kiểm tra DNS lưu trong `/data/b
 | `d175b452` | 2026-12-17 | HTTPS On-Demand tự động và nút Install SSL theo domain |
 | `ff10de6f` | 2026-12-17 | Hostname webmail tuỳ chỉnh theo domain |
 | `d7ffdd6f` | 2026-12-17 | Chỉ giữ Tiếng Việt (mặc định) và English |
-| (chưa đặt) | 2026-12-17 | Bỏ hoàn toàn mã giấy phép (trang, API, bảng, kiểm tra) |
+| `4481380e` | 2026-12-17 | Bỏ hoàn toàn mã giấy phép (trang, API, bảng, kiểm tra) |
 | `4ec7c665` | 2026-12-17 | Viết lại README tiếng Việt cho bản fork |
 
 ## 5. Migration đã thêm
@@ -171,6 +171,7 @@ bundle:
 | `0124_app_url.sql` | `0048_app_url.sql` | `0048_app_url.sql` | Thêm `app_settings.app_url` (Public URL) |
 | `0125_domain_admin.sql` | `0049_domain_admin.sql` | `0049_domain_admin.sql` | Thêm `domains.admin_user_id` (admin theo domain) |
 | `0126_webmail_hostname.sql` | `0050_webmail_hostname.sql` | `0050_webmail_hostname.sql` | Thêm `domains.webmail_hostname` (host webmail tuỳ chỉnh) |
+| `0127_drop_license_settings.sql` | `0051_drop_license_settings.sql` | `0051_drop_license_settings.sql` | Xoá bảng `license_settings` (bỏ giấy phép) |
 
 ## 6. Trạng thái triển khai và việc còn lại
 
@@ -178,7 +179,8 @@ Trạng thái ghi nhận ngày 2026-12-17:
 
 - **Đã chạy trên VPS**: bản build từ commit `ff10de6f` (HTTPS On-Demand, webmail hostname tuỳ chỉnh,
   admin theo domain, Public URL, kiểm tra SPF thực chất, thương hiệu LBK Mail).
-- **Đã có trong repo, chờ build lại để lên VPS**: `d7ffdd6f` (chỉ còn Tiếng Việt/English). Commit
+- **Đã có trong repo, chờ build lại để lên VPS**: `d7ffdd6f` (chỉ còn Tiếng Việt/English) và
+  `4481380e` (bỏ toàn bộ giấy phép, kèm migration `0127`/`0051` xoá bảng `license_settings`). Commit
   `4ec7c665` và tài liệu này chỉ là thay đổi tài liệu.
 - **Việc phía máy chủ cho mỗi domain mới** (chưa tự động hoá trong Admin): thêm domain vào cấu hình
   Postfix (`myhostname`/`mydomain` khi cần) và thêm dòng KeyTable/signing.table của OpenDKIM trên
