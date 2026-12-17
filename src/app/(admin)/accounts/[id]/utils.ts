@@ -1,11 +1,7 @@
 import { authFetch } from "@/lib/auth/client";
 import { requestError } from "@/lib/http/client-error";
 import { appendOptimizedAvatar } from "@/lib/avatar-upload-client";
-import type {
-	ManagedAccount,
-	ManagedDomain,
-	ManagedMailbox,
-} from "./types";
+import type { ManagedAccount, ManagedDomain } from "./types";
 
 export async function fetchManagedAccount(accountId: string): Promise<ManagedAccount> {
 	const response = await authFetch(`/api/accounts/${accountId}`);
@@ -81,41 +77,9 @@ export function getManagedAccountAvatarUrl(accountId: string, version: number): 
 	return `/api/accounts/${accountId}/avatar${version ? `?v=${version}` : ""}`;
 }
 
-export async function fetchManagedMailboxes(accountId: string): Promise<ManagedMailbox[]> {
-	const response = await authFetch(`/api/accounts/${accountId}/mailboxes`);
-	const data = (await response.json()) as { mailboxes?: ManagedMailbox[]; error?: string };
-	if (!response.ok) throw new Error(data.error ?? "Unable to load mailboxes");
-	return data.mailboxes ?? [];
-}
-
 export async function fetchManagedDomains(): Promise<ManagedDomain[]> {
 	const response = await authFetch("/api/domains");
 	const data = (await response.json()) as { domains?: ManagedDomain[]; error?: string };
 	if (!response.ok) throw new Error(data.error ?? "Unable to load domains");
 	return data.domains ?? [];
-}
-
-export async function addManagedMailbox(
-	account: ManagedAccount,
-	input: { domainId: string; localPart: string },
-): Promise<void> {
-	const response = await authFetch("/api/mailboxes", {
-		method: "POST",
-		headers: { "Content-Type": "application/json" },
-		body: JSON.stringify({
-			ownerUserId: account.id,
-			domainId: input.domainId,
-			localPart: input.localPart,
-			displayName: account.name,
-			type: "personal",
-		}),
-	});
-	const data = (await response.json()) as { error?: string };
-	if (!response.ok) throw new Error(data.error ?? "Unable to add mailbox");
-}
-
-export async function removeManagedMailbox(mailboxId: string): Promise<void> {
-	const response = await authFetch(`/api/mailboxes/${mailboxId}`, { method: "DELETE" });
-	const data = (await response.json()) as { error?: string };
-	if (!response.ok) throw new Error(data.error ?? "Unable to remove mailbox");
 }

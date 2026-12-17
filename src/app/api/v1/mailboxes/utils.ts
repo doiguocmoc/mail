@@ -33,11 +33,16 @@ export async function POST(request: Request) {
 	if (!parsed.success) return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
 	const db = getDb(env);
 	const mailboxType = parsed.data.type ?? "personal";
-	const ownerUserId = mailboxType === "shared" ? auth.userId : parsed.data.ownerUserId ?? auth.userId;
+	if (mailboxType === "shared") {
+		return NextResponse.json({ error: "Shared mailboxes are not supported" }, { status: 403 });
+	}
+	const ownerUserId = parsed.data.ownerUserId ?? auth.userId;
 	if (ownerUserId !== auth.userId) {
 		const [owner] = await db.select({ id: users.id }).from(users).where(and(eq(users.id, ownerUserId), eq(users.createdByUserId, auth.userId))).limit(1);
 		if (!owner) return NextResponse.json({ error: "Account not found" }, { status: 404 });
 	}
+	const [existingOwnerMailbox] = await db.select({ id: mailboxes.id }).from(mailboxes).where(eq(mailboxes.userId, ownerUserId)).limit(1);
+	if (existingOwnerMailbox) return NextResponse.json({ error: "Each account can only have one mailbox" }, { status: 409 });
 	const [domain] = await db.select().from(domains).where(and(eq(domains.id, parsed.data.domainId), eq(domains.userId, auth.userId))).limit(1);
 	if (!domain) return NextResponse.json({ error: "Domain not found" }, { status: 404 });
 	if (await isDomainPendingDeletion(env, domain.id)) return NextResponse.json({ error: "This domain is scheduled for removal" }, { status: 409 });

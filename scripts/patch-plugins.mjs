@@ -44,6 +44,34 @@ const patches = [
 \t\t(!assignedScope && user.canManageMailboxes && !!user.createdByUserId && domain.userId === user.createdByUserId)
 \t);`,
 			},
+			{
+				from: '\t\tcanCreateShared: user.role === "admin",',
+				to: '\t\tcanCreateShared: false,',
+			},
+			{
+				from: `\tconst mailboxType = parsed.data.type ?? "personal";
+\tif (mailboxType === "shared" && user.role !== "admin") {
+\t\treturn NextResponse.json({ error: "Only administrators can create shared inboxes" }, { status: 403 });
+\t}
+\tconst ownerUserId = mailboxType === "shared" ? user.id : parsed.data.ownerUserId ?? user.id;`,
+				to: `\tconst mailboxType = parsed.data.type ?? "personal";
+\tif (mailboxType === "shared") {
+\t\treturn NextResponse.json({ error: "Shared mailboxes are not supported" }, { status: 403 });
+\t}
+\tconst ownerUserId = parsed.data.ownerUserId ?? user.id;`,
+			},
+			{
+				from: `\t\tif (!owner || !canManageUserAccount(user, owner)) return NextResponse.json({ error: "Account not found" }, { status: 404 });
+\t}
+\tconst [domain] = await db`,
+				to: `\t\tif (!owner || !canManageUserAccount(user, owner)) return NextResponse.json({ error: "Account not found" }, { status: 404 });
+\t}
+\tconst [existingOwnerMailbox] = await db.select({ id: mailboxes.id }).from(mailboxes).where(eq(mailboxes.userId, ownerUserId)).limit(1);
+\tif (existingOwnerMailbox) {
+\t\treturn NextResponse.json({ error: "Each account can only have one mailbox" }, { status: 409 });
+\t}
+\tconst [domain] = await db`,
+			},
 		],
 	},
 	{
@@ -91,6 +119,14 @@ const patches = [
 \t\tallowed = mailbox.userId === user.id || (!!owner && owner.createdByUserId === user.id && canManageUserAccount(user, owner));`,
 				to: `\t\tconst [owner] = await db.select({ createdByUserId: users.createdByUserId, role: users.role, isPrimaryAdmin: users.isPrimaryAdmin, adminUserId: domains.adminUserId }).from(users).innerJoin(domains, eq(domains.id, mailbox.domainId)).where(eq(users.id, mailbox.userId)).limit(1);
 \t\tallowed = mailbox.userId === user.id || (!!owner && (owner.createdByUserId === user.id || owner.adminUserId === user.id) && canManageUserAccount(user, owner));`,
+			},
+			{
+				from: '\t\t\tcanManageSharing: user.role === "admin" && mailbox.type === "shared" && mailbox.userId === user.id,',
+				to: '\t\t\tcanManageSharing: false,',
+			},
+			{
+				from: '\t\t\tcanManageSharing: user.role === "admin" && mailbox!.type === "shared" && mailbox!.userId === user.id,',
+				to: '\t\t\tcanManageSharing: false,',
 			},
 		],
 	},

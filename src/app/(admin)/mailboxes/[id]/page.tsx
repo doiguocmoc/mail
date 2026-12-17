@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 import { useSettingsHeaderClass } from "@/components/settings/settings-heading";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { confirmDestructive } from "@/components/ui/confirm-dialog";
-import { AtSign, Check, Copy, Sparkles, Trash2, UserPlus } from "@/components/icons";
+import { AtSign, Check, Copy, Sparkles, Trash2 } from "@/components/icons";
 import { useParams, usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { useLanguage } from "@/components/language-provider";
@@ -29,10 +29,7 @@ import {
   deleteMailboxAlias,
   fetchMailbox,
   fetchMailboxAliases,
-  fetchSharedInboxAccess,
   getMailboxAddress,
-  grantSharedInboxAccess,
-  revokeSharedInboxAccess,
   updateMailboxAlias,
   updateMailboxSettings,
 } from "./utils";
@@ -48,7 +45,6 @@ export default function MailboxSettingsPage() {
   const qc = useQueryClient();
   const [displayName, setDisplayName] = useState("");
   const [useAllDomains, setUseAllDomains] = useState(true);
-  const [selectedUserId, setSelectedUserId] = useState("");
   const [aliasLocalPart, setAliasLocalPart] = useState("");
   const [aliasDomainId, setAliasDomainId] = useState("");
   const [aliasLabel, setAliasLabel] = useState("");
@@ -138,23 +134,6 @@ export default function MailboxSettingsPage() {
     setTimeout(() => setCopiedAliasId((current) => (current === aliasId ? null : current)), 1500);
   }
 
-  const sharedAccess = useQuery({
-    queryKey: ["mailbox", mailboxId, "access"],
-    queryFn: () => fetchSharedInboxAccess(mailboxId),
-    enabled: mailbox.data?.canManageSharing === true,
-  });
-  const addMember = useMutation({
-    mutationFn: () => grantSharedInboxAccess(mailboxId, selectedUserId),
-    onSuccess: async () => {
-      setSelectedUserId("");
-      await qc.invalidateQueries({ queryKey: ["mailbox", mailboxId, "access"] });
-    },
-  });
-  const removeMember = useMutation({
-    mutationFn: (userId: string) => revokeSharedInboxAccess(mailboxId, userId),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["mailbox", mailboxId, "access"] }),
-  });
-
   const address = mailbox.data ? getMailboxAddress(mailbox.data) : "";
   // In the settings modal a card keeps its top border as the divider instead of being a box.
   const cardClass = settingsModal ? "pt-6" : "rounded-3xl border-0 bg-white p-6";
@@ -175,9 +154,6 @@ export default function MailboxSettingsPage() {
           )}
         </div>
         <div className="flex shrink-0 items-center gap-2">
-          {mailbox.data?.type === "shared" && (
-            <Badge variant="secondary">{t("mailboxes.shared")}</Badge>
-          )}
           {mailbox.data?.isPrimary && (
             <Badge variant="secondary">{t("mailbox.primary")}</Badge>
           )}
@@ -385,86 +361,6 @@ export default function MailboxSettingsPage() {
         </CardContent>
       </Card>
 
-      {mailbox.data?.canManageSharing && (
-        <Card className={cardClass}>
-          <CardHeader className="py-0">
-            <CardTitle>{t("mailbox.sharedAccess")}</CardTitle>
-            <CardDescription>
-              {t("mailbox.sharedAccessDescription")}
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4 pt-5">
-            {sharedAccess.isLoading && <Skeleton className="h-16 w-full rounded-2xl" />}
-            {(sharedAccess.data?.members ?? []).map((member) => (
-              <div
-                key={member.userId}
-                className="flex items-center justify-between gap-3 rounded-2xl bg-neutral-50 px-4 py-3"
-              >
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-neutral-900">
-                    {member.userName}
-                  </p>
-                  <p className="truncate text-xs text-neutral-500">{member.userEmail}</p>
-                </div>
-                <Button
-                  type="button"
-                  size="icon"
-                  variant="ghost"
-                  aria-label={t("mailbox.removeAddress", { address: member.userName })}
-                  disabled={removeMember.isPending}
-                  onClick={() => removeMember.mutate(member.userId)}
-                >
-                  <Trash2 className="h-4 w-4 text-red-600" />
-                </Button>
-              </div>
-            ))}
-            {sharedAccess.data && sharedAccess.data.members.length === 0 && (
-              <p className="rounded-2xl bg-neutral-50 px-4 py-3 text-sm text-neutral-500">
-                {t("mailbox.noMembers")}
-              </p>
-            )}
-            {sharedAccess.isError && (
-              <p className="text-sm text-red-600">
-                {sharedAccess.error instanceof Error
-                  ? sharedAccess.error.message
-                  : t("mailbox.sharedLoadFailed")}
-              </p>
-            )}
-            <div className="flex gap-2">
-              <Select
-                value={selectedUserId}
-                onChange={(event) => setSelectedUserId(event.target.value)}
-                className="h-10 min-w-0 flex-1 text-sm"
-              >
-                <option value="">{t("mailbox.chooseAccount")}</option>
-                {(sharedAccess.data?.availableUsers ?? [])
-                  .filter(
-                    (account) =>
-                      !sharedAccess.data?.members.some((member) => member.userId === account.id),
-                  )
-                  .map((account) => (
-                    <option key={account.id} value={account.id}>
-                      {account.name} ({account.email})
-                    </option>
-                  ))}
-              </Select>
-              <Button
-                type="button"
-                disabled={!selectedUserId || addMember.isPending}
-                onClick={() => addMember.mutate()}
-              >
-                <UserPlus className="h-4 w-4" />
-                {addMember.isPending ? t("account.mailboxes.adding") : t("mailbox.addUser")}
-              </Button>
-            </div>
-            {addMember.isError && (
-              <p className="text-sm text-red-600">
-                {addMember.error instanceof Error ? addMember.error.message : t("mailbox.accountAddFailed")}
-              </p>
-            )}
-          </CardContent>
-        </Card>
-      )}
       <Card className={cardClass}>
         <CardHeader className="py-0">
           <CardTitle className="text-red-700">{t("mailbox.dangerZone")}</CardTitle>

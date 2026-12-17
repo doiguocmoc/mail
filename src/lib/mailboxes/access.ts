@@ -1,6 +1,6 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import type { AppDatabase } from "@/db";
-import { domains, mailboxAccess, mailboxes, messages, users } from "@/db/schema";
+import { domains, mailboxes, messages, users } from "@/db/schema";
 import { getAccountStatus } from "@/lib/accounts/deletion-utils";
 import type { SessionUser } from "@/lib/auth/types";
 import type { MailboxAccessLevel, MailboxPermission } from "./types";
@@ -49,38 +49,21 @@ async function resolveMailboxAccess(
 ): Promise<MailboxAccessLevel | null> {
 	if (mailbox.disabled) return null;
 
-	const isOwner = mailbox.userId === user.id;
+	const isOwner = mailbox.userId === user.id && mailbox.type === "personal";
 	if (isOwner) return buildAccess(mailbox, "full_access", true);
-	if (mailbox.type !== "shared") return null;
-
-	const [delegatedAccess] = await db
-		.select({ permission: mailboxAccess.permission })
-		.from(mailboxAccess)
-		.where(and(eq(mailboxAccess.mailboxId, mailbox.id), eq(mailboxAccess.userId, user.id)))
-		.limit(1);
-	if (delegatedAccess) return buildAccess(mailbox, delegatedAccess.permission, false);
 
 	return null;
 }
 
-/** Enabled users who may send for the mailbox: its owner plus, on a shared mailbox, anyone granted send_on_behalf or more. */
+/** Enabled users who may send for the mailbox: its owner only. */
 export async function listMailboxSenders(db: AppDatabase, mailbox: Pick<MailboxAccessLevel["mailbox"], "id" | "userId" | "type">) {
-	const ids = new Set([mailbox.userId]);
-	if (mailbox.type === "shared") {
-		const grants = await db
-			.select({ userId: mailboxAccess.userId })
-			.from(mailboxAccess)
-			.where(and(eq(mailboxAccess.mailboxId, mailbox.id), inArray(mailboxAccess.permission, ["send_on_behalf", "send_as", "full_access"])));
-		for (const grant of grants) ids.add(grant.userId);
-	}
-	const all = [...ids];
-	const senders: { id: string; name: string; email: string }[] = [];
-	// D1 allows at most 100 bound parameters per statement.
-	for (let index = 0; index < all.length; index += 90) {
-		const rows = await db.select({ id: users.id, name: users.name, email: users.email, disabled: users.disabled }).from(users).where(inArray(users.id, all.slice(index, index + 90)));
-		for (const { id, name, email, disabled } of rows) if (!disabled) senders.push({ id, name, email });
-	}
-	return senders;
+	if (mailbox.type !== "personal") return [];
+	const rows = await db
+		.select({ id: users.id, name: users.name, email: users.email, disabled: users.disabled })
+		.from(users)
+		.where(eq(users.id, mailbox.userId))
+		.limit(1);
+	return rows.filter((row) => !row.disabled).map(({ id, name, email }) => ({ id, name, email }));
 }
 
 export async function listAccessibleMailboxes(db: AppDatabase, user: Pick<SessionUser, "id" | "email" | "role">) {
@@ -110,7 +93,7 @@ export async function listAccessibleMailboxes(db: AppDatabase, user: Pick<Sessio
 		.from(mailboxes)
 		.innerJoin(domains, eq(mailboxes.domainId, domains.id))
 		.leftJoin(users, eq(mailboxes.userId, users.id))
-		.where(and(eq(mailboxes.userId, user.id), eq(mailboxes.disabled, false)));
+		.where(and(eq(mailboxes.userId, user.id), eq(mailboxes.type, "personal"), eq(mailboxes.disabled, false)));
 	const ownedRows = await ownedQuery;
 	const owned = ownedRows
 		.map((row) => {
@@ -118,56 +101,15 @@ export async function listAccessibleMailboxes(db: AppDatabase, user: Pick<Sessio
 			return {
 				...mailbox,
 				hasAvatar: !!avatarKey,
-				status: row.type === "shared" ? "active" as const : getAccountStatus({ disabled: !!ownerDisabled, deletedAt: ownerDeletedAt }),
-				lastSignInAt: row.type === "shared" ? null : ownerLastSignInAt ?? null,
+				status: getAccountStatus({ disabled: !!ownerDisabled, deletedAt: ownerDeletedAt }),
+				lastSignInAt: ownerLastSignInAt ?? null,
 				permission: "full_access" as MailboxPermission,
 				isPrimary: `${row.localPart}@${row.hostname}` === user.email,
 			};
 		});
 
-	const sharedRows = await db
-		.select({
-			id: mailboxes.id,
-			userId: mailboxes.userId,
-			domainId: mailboxes.domainId,
-		localPart: mailboxes.localPart,
-		displayName: mailboxes.displayName,
-		signature: mailboxes.signature,
-		autoReplyEnabled: mailboxes.autoReplyEnabled,
-		autoReplySubject: mailboxes.autoReplySubject,
-		autoReplyBody: mailboxes.autoReplyBody,
-		autoReplyStartAt: mailboxes.autoReplyStartAt,
-		autoReplyEndAt: mailboxes.autoReplyEndAt,
-		useAllDomains: mailboxes.useAllDomains,
-			avatarKey: mailboxes.avatarKey,
-			type: mailboxes.type,
-			disabled: mailboxes.disabled,
-			createdAt: mailboxes.createdAt,
-			hostname: domains.hostname,
-			permission: mailboxAccess.permission,
-		})
-		.from(mailboxAccess)
-		.innerJoin(mailboxes, eq(mailboxAccess.mailboxId, mailboxes.id))
-		.innerJoin(domains, eq(mailboxes.domainId, domains.id))
-		.where(
-			and(
-				eq(mailboxAccess.userId, user.id),
-				eq(mailboxes.type, "shared"),
-				eq(mailboxes.disabled, false),
-			),
-		);
-	const shared = sharedRows.map((row) => {
-		const { avatarKey, ...mailbox } = row;
-		return {
-			...mailbox,
-			hasAvatar: !!avatarKey,
-			status: "active" as const,
-			lastSignInAt: null,
-			isPrimary: false,
-		};
-	});
-
-	return [...owned, ...shared];
+	const primary = owned.find((mailbox) => mailbox.isPrimary) ?? owned[0];
+	return primary ? [primary] : [];
 }
 
 export async function listAccessibleMailboxIds(db: AppDatabase, user: Pick<SessionUser, "id" | "email" | "role">) {
