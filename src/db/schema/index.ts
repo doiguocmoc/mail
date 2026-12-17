@@ -94,8 +94,6 @@ export const domains = sqliteTable(
 		/** Whether the operator explicitly enabled/installed HTTPS for the domain's webmail link. */
 		webmailSslEnabled: bool("webmail_ssl_enabled").notNull().default(false),
 		storagePlan: text("storage_plan", { enum: ["standard", "pro", "max"] }).notNull().default("standard"),
-	/** Optional per-account storage override in bytes; null uses the account's plan limit. */
-	storageLimitBytes: integer("storage_limit_bytes"),
 		hostname: text("hostname").notNull(),
 		zoneId: text("zone_id").notNull(),
 		status: text("status", { enum: ["pending", "active", "error"] })
