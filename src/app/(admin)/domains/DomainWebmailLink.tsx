@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { CheckCircle2, AlertTriangle, LoaderCircle } from "@/components/icons";
 import { useLanguage } from "@/components/language-provider";
+import { authFetch } from "@/lib/auth/client";
 
 type WebmailStatus = {
 	hostname: string;
@@ -41,7 +42,7 @@ export default function DomainWebmailLink({ domainId, hostname, webmailHostname,
 		}
 		let active = true;
 		setLoading(true);
-		void fetch(`/api/domains/${domainId}/ssl`, { cache: "no-store" })
+		void authFetch(`/api/domains/${domainId}/ssl`, { cache: "no-store" })
 			.then(async (response) => {
 				const data = (await response.json().catch(() => null)) as (WebmailStatus & { error?: string }) | null;
 				if (!active) return;
@@ -59,7 +60,7 @@ export default function DomainWebmailLink({ domainId, hostname, webmailHostname,
 		setInstalling(true);
 		setError(null);
 		try {
-			const response = await fetch(`/api/domains/${domainId}/ssl`, { method: "POST" });
+			const response = await authFetch(`/api/domains/${domainId}/ssl`, { method: "POST" });
 			const data = (await response.json().catch(() => null)) as (WebmailStatus & { error?: string }) | null;
 			if (!response.ok || !data) throw new Error(data?.error ?? t("domains.sslFailed"));
 			setStatus(data);
@@ -75,7 +76,7 @@ export default function DomainWebmailLink({ domainId, hostname, webmailHostname,
 		setSaving(true);
 		setError(null);
 		try {
-			const response = await fetch(`/api/domains/${domainId}/ssl`, {
+			const response = await authFetch(`/api/domains/${domainId}/ssl`, {
 				method: "PATCH",
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify({ hostname: hostInput.trim() }),

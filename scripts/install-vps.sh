@@ -207,7 +207,7 @@ EOF
   fi
 
   systemctl enable --now caddy
-  systemctl reload caddy || systemctl restart caddy
+  systemctl restart caddy
 
   # Keep LBKMAIL_ALLOW_HTTP=1 from docker-compose.yml so http://<ip>/setup
   # does not get upgrade-insecure-requests CSP header; domain still uses HTTPS via Caddy.
