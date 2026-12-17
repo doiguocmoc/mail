@@ -216,13 +216,9 @@ EOF
   systemctl enable --now caddy
   systemctl reload caddy || systemctl restart caddy
 
-  cat <<'EOF' > "$INSTALL_DIR/docker-compose.override.yml"
-services:
-  lbkmail:
-    build:
-      args:
-        LBKMAIL_ALLOW_HTTP: ""
-EOF
+  # Keep LBKMAIL_ALLOW_HTTP=1 from docker-compose.yml so http://<ip>/setup
+  # does not get upgrade-insecure-requests CSP header; domain still uses HTTPS via Caddy.
+  rm -f "$INSTALL_DIR/docker-compose.override.yml"
   APP_URL="https://${MAIL_HOSTNAME}"
   IP_SETUP_URL="http://${PUBLIC_IP:-<vps-ip>}/setup"
   TRUST_PROXY="1"
