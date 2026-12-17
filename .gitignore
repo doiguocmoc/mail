@@ -188,3 +188,4 @@ venv/
 /implementations/**/node_modules
 server/.cache/
 .tmp/
+docker-compose.override.yml
