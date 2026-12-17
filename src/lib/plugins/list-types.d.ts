@@ -29,6 +29,8 @@ export type CatalogPlugin = {
 	legacy: boolean;
 	/** Always in the build and never switched off or removed (Email while apps are being extracted). */
 	required?: boolean;
+	/** Whether the plugin starts switched on when no admin choice is saved (default true). */
+	defaultEnabled?: boolean;
 	/** The system versions it works with, as a range. */
 	lbkmail?: string | null;
 	requires: string[];

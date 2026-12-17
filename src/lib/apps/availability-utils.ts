@@ -1,7 +1,7 @@
 import type { CatalogPlugin } from "@/lib/plugins/list-types";
 import type { PluginState } from "@/lib/plugins/types";
 
-type Catalog = Pick<CatalogPlugin, "id" | "kind" | "requires" | "app" | "name">[];
+type Catalog = Pick<CatalogPlugin, "id" | "kind" | "requires" | "app" | "name" | "defaultEnabled">[];
 
 /**
  * What the menu reads as the app's name: its translation key, else its plain name. A translator returns an unknown key
@@ -17,7 +17,7 @@ export function appLabelKey(entry: Pick<CatalogPlugin, "name" | "app">): string 
 export function isAppOn(catalog: Catalog, built: ReadonlySet<string>, states: ReadonlyMap<string, Pick<PluginState, "enabled">>, id: string, seen: string[] = []): boolean {
 	const entry = catalog.find((candidate) => candidate.id === id);
 	if (!entry || entry.kind !== "app" || !built.has(id) || seen.includes(id)) return false;
-	if (!(states.get(id)?.enabled ?? true)) return false;
+	if (!(states.get(id)?.enabled ?? entry.defaultEnabled ?? true)) return false;
 	return entry.requires.every((needed) => isAppOn(catalog, built, states, needed, [...seen, id]));
 }
 

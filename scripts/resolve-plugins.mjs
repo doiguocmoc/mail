@@ -233,7 +233,7 @@ export const builtApps: BuiltApp[] = ${JSON.stringify(apps.map((plugin) => ({ id
 	// Migrations of the plugins in this build, each after the plugins it needs; the host applies them after core.
 	const migrationPlugins = orderByDependencies(selected).filter((plugin) => plugin.tables?.length).map((plugin) => ({ id: plugin.id, tables: plugin.tables, migrations: migrationFiles.get(plugin.id) }));
 	writeFileSync(join(output, "generated-migrations.json"), `${JSON.stringify({ plugins: migrationPlugins }, null, "\t")}\n`);
-	const available = catalog.map(({ directory, mailConnector, provider, sends, id, tables, files, isolated, sdk, repository, cleanupBlocked, dataRemoval, name, description, version, kind, legacy, required, requires, uses, lbkmail, capabilities, driver, app }) => {
+	const available = catalog.map(({ directory, mailConnector, provider, sends, id, tables, files, isolated, sdk, repository, cleanupBlocked, dataRemoval, name, description, version, kind, legacy, required, defaultEnabled, requires, uses, lbkmail, capabilities, driver, app }) => {
 		const requiresMap = dependencyMap(requires, `${id} requires`);
 		const usesMap = dependencyMap(uses, `${id} uses`);
 		return {
@@ -249,6 +249,7 @@ export const builtApps: BuiltApp[] = ${JSON.stringify(apps.map((plugin) => ({ id
 			...(repository ? { repository } : {}),
 			...(cleanupBlocked ? { cleanupBlocked } : {}),
 			...(dataRemoval ? { dataRemoval } : {}),
+			...(defaultEnabled === false ? { defaultEnabled: false } : {}),
 			id,
 			name,
 			description: description ?? null,

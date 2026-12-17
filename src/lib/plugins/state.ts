@@ -2,14 +2,22 @@ import { getDb } from "@/db";
 import { pluginStates } from "@/db/schema";
 import { isMissingTableError } from "@/lib/database-errors";
 import { plugins } from "@/plugins/generated";
+import catalogJson from "@/plugins/catalog.json";
 import { RENAMED_PLUGINS } from "./list-utils";
+import type { PluginCatalog } from "./list-types";
 import type { PluginState } from "./types";
 
 const CACHE_MS = 15_000;
+const catalog = catalogJson as unknown as PluginCatalog;
 
-/** Whether a plugin is on: the admin's saved choice, else on. Everything in a build starts on. */
+/** Default enabled state of a plugin when no admin choice is saved: manifest `defaultEnabled`, else true. */
+export function isDefaultEnabled(id: string): boolean {
+	return catalog.available.find((candidate) => candidate.id === id)?.defaultEnabled ?? true;
+}
+
+/** Whether a plugin is on: the admin's saved choice, else its manifest `defaultEnabled` (default true). */
 export function isEnabledIn(states: Map<string, PluginState>, id: string): boolean {
-	return states.get(id)?.enabled ?? true;
+	return states.get(id)?.enabled ?? isDefaultEnabled(id);
 }
 // Per process or isolate, keyed by binding so tests and multiple databases never share answers.
 const cache = new WeakMap<object, { at: number; states: Map<string, PluginState> }>();
@@ -55,7 +63,7 @@ export async function getPluginStates(env: AppEnv): Promise<Map<string, PluginSt
 }
 
 export async function savePluginState(env: AppEnv, pluginId: string, patch: Partial<typeof pluginStates.$inferInsert>): Promise<void> {
-	const values = { enabled: true, ...patch, pluginId, updatedAt: new Date() };
+	const values = { enabled: isDefaultEnabled(pluginId), ...patch, pluginId, updatedAt: new Date() };
 	await getDb(env).insert(pluginStates).values(values).onConflictDoUpdate({ target: pluginStates.pluginId, set: { ...patch, updatedAt: values.updatedAt } });
 	cache.delete(env.DB);
 }

@@ -38,19 +38,22 @@ test("gating rewrites handlers once and keeps the rest", () => {
 	assert.equal(gateSource(gated, "app-x"), null, "running again changes nothing");
 });
 
-const catalog = [
+	const catalog = [
 	{ id: "app-email", kind: "app", requires: [], app: { href: "/inbox", labelKey: "a", icon: "Inbox", order: 10, routes: [], pages: [] } },
 	{ id: "app-calendar", kind: "app", requires: [], app: { href: "/calendar", labelKey: "b", icon: "C", order: 20, account: "calendarEnabled", routes: ["calendar"], pages: [] } },
 	{ id: "app-booking", kind: "app", requires: ["app-calendar", "app-email"], app: { href: "/booking", labelKey: "c", icon: "B", order: 30, account: "calendarEnabled", routes: ["booking"], pages: [] } },
+	{ id: "app-drive", kind: "app", defaultEnabled: false, requires: [], app: { href: "/drive", labelKey: "d", icon: "D", order: 40, account: "driveEnabled", routes: ["drive"], pages: [] } },
 	{ id: "app-calls", kind: "app", requires: [] },
 	{ id: "tracking", kind: "feature", requires: ["app-email"] },
 ];
-const built = new Set(["app-email", "app-calendar", "app-booking", "app-calls", "tracking"]);
+const built = new Set(["app-email", "app-calendar", "app-booking", "app-drive", "app-calls", "tracking"]);
 
 test("an app is available when built, on, and everything it requires is available", () => {
 	const states = new Map();
 	assert.equal(isAppOn(catalog, built, states, "app-booking"), true);
 	assert.equal(isAppOn(catalog, built, states, "app-calls"), true, "an app nobody switched is on");
+	assert.equal(isAppOn(catalog, built, states, "app-drive"), false, "defaultEnabled: false starts off");
+	assert.equal(isAppOn(catalog, built, new Map([["app-drive", { enabled: true }]]), "app-drive"), true, "saved enabled overrides defaultEnabled: false");
 	assert.equal(isAppOn(catalog, built, new Map([["app-calls", { enabled: false }]]), "app-calls"), false);
 	assert.equal(isAppOn(catalog, built, new Map([["app-calendar", { enabled: false }]]), "app-booking"), false, "Booking needs Calendar");
 	assert.equal(isAppOn(catalog, new Set(["app-email", "app-booking"]), states, "app-booking"), false, "Calendar is not in the build");
@@ -61,6 +64,7 @@ test("an app is available when built, on, and everything it requires is availabl
 test("an account sees the apps that are on and that its own switches allow, in menu order", () => {
 	const ids = (account, states = new Map()) => visibleApps(catalog, built, states, account).map((app) => app.id);
 	assert.deepEqual(ids({}), ["app-email", "app-calendar", "app-booking"]);
+	assert.deepEqual(ids({}, new Map([["app-drive", { enabled: true }]])), ["app-email", "app-calendar", "app-booking", "app-drive"]);
 	assert.deepEqual(ids({ calendarEnabled: false }), ["app-email"]);
 	assert.deepEqual(ids({ calendarEnabled: true, driveEnabled: false }), ["app-email", "app-calendar", "app-booking"]);
 	assert.deepEqual(ids({}, new Map([["app-calendar", { enabled: false }]])), ["app-email"]);
@@ -94,6 +98,12 @@ test("the real catalog is valid", () => {
 	const real = JSON.parse(readFileSync(join(root, "src/plugins/catalog.json"), "utf8")).available;
 	assert.doesNotThrow(() => validateCatalog(real));
 	assert.deepEqual(real.filter((plugin) => plugin.kind === "app").map((plugin) => plugin.id).sort(), ["app-booking", "app-calendar", "app-contacts", "app-drive", "app-email", "email-client"]);
+	const byId = new Map(real.map((plugin) => [plugin.id, plugin]));
+	assert.equal(byId.get("app-booking")?.defaultEnabled, false);
+	assert.equal(byId.get("app-drive")?.defaultEnabled, false);
+	assert.notEqual(byId.get("app-calendar")?.defaultEnabled, false);
+	assert.notEqual(byId.get("app-contacts")?.defaultEnabled, false);
+	assert.notEqual(byId.get("app-email")?.defaultEnabled, false);
 });
 
 test("core reaches an app's code only through the generated registry, and a thin entry that exists hands over to its app", () => {

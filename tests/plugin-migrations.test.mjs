@@ -129,18 +129,23 @@ test("a baseline is only recorded where the tables already exist", async () => {
 
 test("an app that is switched off waits for its migrations", async () => {
 	const { sqlite, db } = database();
-	// Every app is on by default; saved choices override.
+	// Default-on apps apply immediately; default-off apps (Booking, Drive) wait until enabled.
 	let applied = await lib.applyPluginMigrations(db, "sqlite", { bundle });
-	assert.ok(applied.includes("plugin:app-booking/0000_baseline"));
 	assert.ok(applied.includes("plugin:app-calendar/0000_baseline"));
-	// A table made by a numbered file goes with the ledger rows, as "Remove data" does it.
-	for (const table of ["bookings", "email_client_messages", "email_client_folders", "email_client_accounts"]) sqlite.exec(`DROP TABLE ${table}`);
-	sqlite.prepare("DELETE FROM plugin_migrations").run();
-	sqlite.prepare("INSERT INTO plugin_states (plugin_id, enabled, updated_at) VALUES ('app-drive', 0, 1)").run();
-	applied = await lib.applyPluginMigrations(db, "sqlite", { bundle });
-	assert.ok(!applied.some((name) => name.includes("app-drive")));
+	assert.ok(!applied.some((name) => name.includes("app-booking") || name.includes("app-drive")));
 	assert.deepEqual(await lib.getPendingPluginMigrations(db, "sqlite", { bundle, only: "app-drive" }), []);
-	assert.deepEqual(await lib.applyPluginMigrations(db, "sqlite", { bundle, only: "app-drive", includeDisabled: true }), ["plugin:app-drive/0000_baseline"]);
+	assert.deepEqual(await lib.getPendingPluginMigrations(db, "sqlite", { bundle, only: "app-booking" }), []);
+	// Turning Drive on lets its migrations run.
+	sqlite.prepare("INSERT INTO plugin_states (plugin_id, enabled, updated_at) VALUES ('app-drive', 1, 1)").run();
+	assert.deepEqual(await lib.applyPluginMigrations(db, "sqlite", { bundle, only: "app-drive" }), ["plugin:app-drive/0000_baseline"]);
+	// Explicitly turning Calendar off skips it until includeDisabled: true is set.
+	for (const table of ["bookings", "email_client_messages", "email_client_folders", "email_client_accounts"]) sqlite.exec(`DROP TABLE IF EXISTS ${table}`);
+	sqlite.prepare("DELETE FROM plugin_migrations").run();
+	sqlite.prepare("INSERT INTO plugin_states (plugin_id, enabled, updated_at) VALUES ('app-calendar', 0, 1)").run();
+	applied = await lib.applyPluginMigrations(db, "sqlite", { bundle });
+	assert.ok(!applied.some((name) => name.includes("app-calendar")));
+	assert.deepEqual(await lib.getPendingPluginMigrations(db, "sqlite", { bundle, only: "app-calendar" }), []);
+	assert.deepEqual(await lib.applyPluginMigrations(db, "sqlite", { bundle, only: "app-calendar", includeDisabled: true }), ["plugin:app-calendar/0000_baseline"]);
 });
 
 test("cleanup refuses while the app is on, and for Email", () => {

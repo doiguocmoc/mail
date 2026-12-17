@@ -555,6 +555,24 @@ const patches = [
 			},
 		],
 	},
+	{
+		file: "plugin-app-booking/package.json",
+		edits: [
+			{
+				from: '\t\t"kind": "app",\n\t\t"legacy": true,',
+				to: '\t\t"kind": "app",\n\t\t"legacy": true,\n\t\t"defaultEnabled": false,',
+			},
+		],
+	},
+	{
+		file: "plugin-app-drive/package.json",
+		edits: [
+			{
+				from: '\t\t"kind": "app",\n\t\t"legacy": true,',
+				to: '\t\t"kind": "app",\n\t\t"legacy": true,\n\t\t"defaultEnabled": false,',
+			},
+		],
+	},
 ];
 
 let changed = 0;

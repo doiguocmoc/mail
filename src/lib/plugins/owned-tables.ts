@@ -9,8 +9,8 @@ const catalog = catalogJson as unknown as PluginCatalog;
 export { appOwnedTables, ownerOfTable } from "./owned-tables-utils";
 
 /**
- * Ids (of `ids`, default every plugin) that are switched off: the saved choice, else on. Reads the table
- * itself so it works from migrations and backups; a database without it means every plugin is on.
+ * Ids (of `ids`, default every plugin) that are switched off: the saved choice, else manifest `defaultEnabled` (default true).
+ * Reads the table itself so it works from migrations and backups; a database without it uses the manifest defaults.
  */
 export async function switchedOffPlugins(db: D1Database, dialect: DatabaseDialect = dialectOf(db), ids: string[] = catalog.available.map((plugin) => plugin.id)): Promise<Set<string>> {
 	let saved = new Map<string, boolean>();
@@ -20,7 +20,8 @@ export async function switchedOffPlugins(db: D1Database, dialect: DatabaseDialec
 	} catch (error) {
 		if (!isMissingTableError(error)) throw error;
 	}
-	return new Set(ids.filter((id) => !(saved.get(id) ?? true)));
+	const defaults = new Map(catalog.available.map((plugin) => [plugin.id, plugin.defaultEnabled ?? true]));
+	return new Set(ids.filter((id) => !(saved.get(id) ?? defaults.get(id) ?? true)));
 }
 
 /**
