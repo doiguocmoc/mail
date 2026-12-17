@@ -3,6 +3,7 @@ import toast from "react-hot-toast";
 import { AlertTriangle, Check, Clock1 } from "@/components/icons";
 import { useLanguage } from "@/components/language-provider";
 import { Button, Tooltip } from "@/design-system";
+import { copyTextToClipboard } from "@/lib/clipboard";
 import { cn } from "@/lib/utils";
 import { isRootName, sortDnsRecords } from "./dns-record-utils";
 import type { DnsTableRecord } from "./types";
@@ -37,7 +38,7 @@ export default function DnsRecordTable({ records, hostname, rowClassName = "bg-w
 
 	async function copy(value: string) {
 		try {
-			await navigator.clipboard.writeText(value);
+			await copyTextToClipboard(value);
 			toast.success(t("common.copied"), { id: "dns-record-copied" });
 		} catch {
 			toast.error(t("source.couldNotCopy"), { id: "dns-record-copied" });
