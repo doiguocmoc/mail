@@ -4,7 +4,7 @@ import { InfoHint } from "@/design-system";
 import { SettingsHeading } from "@/components/settings/settings-heading";
 import { useLanguage } from "@/components/language-provider";
 import { PasswordSettings } from "@/components/settings/password-settings";
-import { PasskeySettings } from "@/components/settings/passkey-settings";
+// import { PasskeySettings } from "@/components/settings/passkey-settings";
 import { TwoStepSettings } from "@/components/settings/two-step-settings";
 import { DeviceSettings } from "@/components/settings/device-settings";
 
@@ -23,6 +23,7 @@ export default function SecuritySettingsPage() {
 					<h3 className="text-sm font-semibold text-neutral-900">{t("signIn.passwordTitle")}</h3>
 					<PasswordSettings />
 				</div>
+				{/* Passkey disabled — uncomment to re-enable
 				<div id="passkeys" data-setting-section="" className="scroll-mt-6 space-y-4 border-t border-neutral-100 pt-6">
 					<div>
 						<h3 className="text-sm font-semibold text-neutral-900">{t("passkey.settingsTitle")}</h3>
@@ -30,6 +31,7 @@ export default function SecuritySettingsPage() {
 					</div>
 					<PasskeySettings />
 				</div>
+				*/}
 			</div>
 			<div data-setting-section="">
 				<TwoStepSettings />

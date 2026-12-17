@@ -1,3 +1,4 @@
+/* MCP disabled — uncomment to re-enable
 import { z } from "zod";
 import { getEnv } from "@/lib/cloudflare";
 import { getCurrentUser } from "@/lib/auth/cookies";
@@ -10,7 +11,6 @@ import { withStoredMcpSecret } from "@/lib/agent/mcp/service";
 
 const schema = z.object({ server: mcpServerDraftSchema, id: z.string().max(100).optional() });
 
-/** Connects with the given details, saved or not, and lists what the server offers. */
 export async function POST(request: Request) {
 	const env = getEnv();
 	const user = await getCurrentUser(env, request);
@@ -26,4 +26,9 @@ export async function POST(request: Request) {
 	} catch (error) {
 		return Response.json({ error: error instanceof Error ? error.message : "Could not reach the MCP server" }, { status: 502 });
 	}
+}
+*/
+
+export async function POST() {
+	return Response.json({ error: "MCP is disabled" }, { status: 404 });
 }

@@ -55,8 +55,8 @@ export function StepUpDialog({
 
 	const passwordPathAllowed = hasPassword && (!requireSecondFactor || totpEnabled);
 	const needsCode = hasPassword && totpEnabled && (requireSecondFactor || action === "mfa.disable");
-	const showPasswordForm = !hasPasskey || showPassword || !passwordPathAllowed;
-	const canUsePasskey = hasPasskey;
+	const showPasswordForm = true; // !hasPasskey || showPassword || !passwordPathAllowed;
+	const canUsePasskey = false; // Passkey disabled — restore `hasPasskey` to re-enable
 
 	function close(next: boolean) {
 		onOpenChange(next);

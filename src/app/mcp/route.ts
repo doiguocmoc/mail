@@ -1,3 +1,4 @@
+/* MCP disabled — uncomment to re-enable
 import { getEnv } from "@/lib/cloudflare";
 import { authenticateMcpRequest } from "@/lib/mcp/auth";
 import { createLbkmailMcpHandler } from "@/lib/mcp/server";
@@ -23,3 +24,12 @@ async function handle(request: Request) {
 export const POST = handle;
 export const GET = handle;
 export const DELETE = handle;
+*/
+
+async function disabledMcp() {
+	return Response.json({ error: "MCP is disabled" }, { status: 404 });
+}
+
+export const POST = disabledMcp;
+export const GET = disabledMcp;
+export const DELETE = disabledMcp;

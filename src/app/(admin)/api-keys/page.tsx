@@ -1,5 +1,12 @@
 "use client";
 
+import { notFound } from "next/navigation";
+
+export default function ApiKeysPage() {
+	notFound();
+}
+
+/* API Keys disabled — uncomment the original implementation below to re-enable
 import { mobilePrimaryActionClass } from "@/components/page-header-utils";
 import { confirmDestructive } from "@/components/ui/confirm-dialog";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -186,3 +193,4 @@ export default function ApiKeysPage() {
 		</div>
 	);
 }
+*/

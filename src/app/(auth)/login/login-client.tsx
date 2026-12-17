@@ -2,14 +2,16 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, /* useEffect, useRef, */ useState } from "react";
+/* Passkey disabled — uncomment to re-enable
 import {
 	browserSupportsWebAuthn,
 	browserSupportsWebAuthnAutofill,
 	startAuthentication,
 	WebAuthnAbortService,
 } from "@simplewebauthn/browser";
-import { KeyRound, Mail, ShieldCheck } from "@/components/icons";
+*/
+import { /* KeyRound, */ Mail, ShieldCheck } from "@/components/icons";
 import { useLanguage } from "@/components/language-provider";
 import { AppSlot } from "@/plugins/app-pages";
 import { AuthShell } from "@/components/auth/auth-shell";
@@ -18,14 +20,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { TurnstileField } from "@/components/auth/turnstile";
 import { authErrorText } from "@/lib/auth/error-messages";
-import { isPasskeyCancellation } from "@/lib/auth/webauthn/browser-errors";
+// import { isPasskeyCancellation } from "@/lib/auth/webauthn/browser-errors";
 import {
-	finishPasskeyLogin,
-	requestPasskeyLoginOptions,
+	/* finishPasskeyLogin,
+	requestPasskeyLoginOptions, */
 	submitLogin,
 	submitMfaCode,
-	submitPasskeyLogin,
-	submitPasskeyMfa,
+	/* submitPasskeyLogin,
+	submitPasskeyMfa, */
 } from "./utils";
 
 export function LoginClient({ adding = false }: { adding?: boolean }) {
@@ -38,7 +40,7 @@ export function LoginClient({ adding = false }: { adding?: boolean }) {
   const [challengeToken, setChallengeToken] = useState<string | null>(null);
   const [methods, setMethods] = useState<string[]>([]);
   const [code, setCode] = useState("");
-  const runningRef = useRef(false);
+  // const runningRef = useRef(false);
   // Set while another kind of account is being added: its app shows its own sign-in instead of this form.
   const [externalAccount, setExternalAccount] = useState(false);
 
@@ -47,6 +49,7 @@ export function LoginClient({ adding = false }: { adding?: boolean }) {
     router.refresh();
   }, [router]);
 
+  /* Passkey disabled — uncomment to re-enable
   // Offer saved passkeys through the browser's credential picker. This is
   // conditional mediation: it never opens a modal on its own.
   useEffect(() => {
@@ -121,6 +124,7 @@ export function LoginClient({ adding = false }: { adding?: boolean }) {
       setLoading(false);
     }
   }
+  */
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -196,6 +200,7 @@ export function LoginClient({ adding = false }: { adding?: boolean }) {
         description={description}
       >
         <form onSubmit={onSubmitCode} className="space-y-5">
+          {/* Passkey MFA disabled — uncomment to re-enable
           {canUsePasskey && (
             <div className="space-y-4">
               <Button
@@ -212,6 +217,7 @@ export function LoginClient({ adding = false }: { adding?: boolean }) {
               )}
             </div>
           )}
+          */}
           {hasCodeMethods && (
             <>
               <div className="space-y-2">
@@ -317,6 +323,7 @@ export function LoginClient({ adding = false }: { adding?: boolean }) {
         >
           {loading ? t("auth.signingIn") : t("auth.signIn")}
         </Button>
+        {/* Passkey disabled — uncomment to re-enable
         <p className="text-center text-xs uppercase tracking-wide text-neutral-400">{t("passkey.or")}</p>
         <Button
           type="button"
@@ -336,6 +343,7 @@ export function LoginClient({ adding = false }: { adding?: boolean }) {
             {t("passkey.lostAllHint")}
           </p>
         </details>
+        */}
       </form>
     </AuthShell>
   );

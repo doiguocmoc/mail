@@ -313,6 +313,65 @@ const patches = [
 		file: "plugin-app-email/src/system/components/dashboard-nav.tsx",
 		edits: [
 			{
+				from: 'import { usePathname } from "next/navigation";',
+				to: 'import { usePathname, useRouter } from "next/navigation";',
+			},
+			{
+				from: 'import { Button } from "@lbkmail/plugin-sdk/host/components/ui/button";',
+				to: 'import { Button } from "@lbkmail/plugin-sdk/host/components/ui/button";\nimport { confirmDestructive } from "@lbkmail/plugin-sdk/host/design-system";',
+			},
+			{
+				from: 'import { setConversationLabel } from "../lib/labels/client";',
+				to: 'import { deleteLabel, setConversationLabel } from "../lib/labels/client";',
+			},
+			{
+				from: '  const pathname = usePathname();',
+				to: '  const pathname = usePathname();\n  const router = useRouter();',
+			},
+			{
+				from: '  const [addingFolder, setAddingFolder] = useState(false);',
+				to: '  const [addingFolder, setAddingFolder] = useState(false);\n  const [deletingFolder, setDeletingFolder] = useState(false);',
+			},
+			{
+				from: `    } catch {
+      setFolderError(t("auth.serverUnreachable"));
+    } finally {
+      setAddingFolder(false);
+    }
+  }`,
+				to: `    } catch {
+      setFolderError(t("auth.serverUnreachable"));
+    } finally {
+      setAddingFolder(false);
+    }
+  }
+
+  async function removeFolder() {
+    if (!editingFolderId || addingFolder || deletingFolder) return;
+    const targetName = folders.find((item) => item.id === editingFolderId)?.name ?? newFolderName;
+    if (!(await confirmDestructive(t("label.deleteConfirm", { name: targetName })))) return;
+
+    setDeletingFolder(true);
+    setFolderError(null);
+    try {
+      const deletedId = editingFolderId;
+      await deleteLabel(deletedId);
+      setFolders((items) => items.filter((item) => item.id !== deletedId));
+      setFolderDialogOpen(false);
+      setEditingFolderId(null);
+      setNewFolderName("");
+      setNewFolderColor(DEFAULT_FOLDER_COLOR);
+      if (pathname === \`/labels/\${deletedId}\` || pathname.startsWith(\`/labels/\${deletedId}/\`)) {
+        router.replace("/inbox");
+      }
+    } catch (error) {
+      setFolderError(error instanceof Error ? error.message : t("label.changeFailed"));
+    } finally {
+      setDeletingFolder(false);
+    }
+  }`,
+			},
+			{
 				from: `          {
             id: "more",
             before: minimal ? undefined : <NavToggle expanded={moreOpen} onClick={toggleMore} />,
@@ -330,6 +389,43 @@ const patches = [
         ]}
       />
       {!minimal && moreOpen && <NavToggle expanded={true} onClick={toggleMore} />}`,
+			},
+			{
+				from: `                  {folderError && <p role="alert" className="text-sm text-red-600">{folderError}</p>}
+                  <Button
+                    type="submit"
+                    disabled={addingFolder || !newFolderName.trim()}
+                  >
+                    {editingFolderId
+                      ? t(addingFolder ? "common.saving" : "common.save")
+                      : t(addingFolder ? "navigation.creating" : "navigation.createFolder")}
+                  </Button>`,
+				to: `                  {folderError && <p role="alert" className="text-sm text-red-600">{folderError}</p>}
+                  {editingFolderId ? (
+                    <div className="flex items-center justify-between gap-2">
+                      <Button
+                        type="submit"
+                        disabled={addingFolder || deletingFolder || !newFolderName.trim()}
+                      >
+                        {t(addingFolder ? "common.saving" : "common.save")}
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="destructive"
+                        disabled={addingFolder || deletingFolder}
+                        onClick={() => void removeFolder()}
+                      >
+                        {t("label.delete")}
+                      </Button>
+                    </div>
+                  ) : (
+                    <Button
+                      type="submit"
+                      disabled={addingFolder || !newFolderName.trim()}
+                    >
+                      {t(addingFolder ? "navigation.creating" : "navigation.createFolder")}
+                    </Button>
+                  )}`,
 			},
 		],
 	},

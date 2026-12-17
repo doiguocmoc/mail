@@ -5,7 +5,7 @@ import "./style.css"
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { createPortal } from "react-dom";
-import { ArrowLeft, HelpCircle, ListChecks, Maximize2, MessageCircle, Minimize2, Pause, PauseCircle, Plus, Send, Server, Settings2, Sparkles, Square, Trash2, X } from "@/components/icons";
+import { ArrowLeft, HelpCircle, ListChecks, Maximize2, MessageCircle, Minimize2, Pause, PauseCircle, Plus, Send, /* Server, */ Settings2, Sparkles, Square, Trash2, X } from "@/components/icons";
 import { useLanguage } from "@/components/language-provider";
 import { authFetch } from "@/lib/auth/client";
 import { getUserTimeZone } from "@/lib/time/utils";
@@ -24,12 +24,14 @@ import { QueuedAgentMessages } from "./queued-messages";
 import { SendReview } from "./send-review";
 import type { ReviewSnapshot } from "./send-review-types";
 import { approveAgentAction, requestDraftReview, requestUnsubscribe } from "./client-actions";
+/* MCP disabled — uncomment to re-enable
 import { offerToSaveMcpServers } from "./mcp-offer";
 import { McpPendingServers } from "./mcp-pending-servers";
 import { saveMcpServer } from "@/components/settings/mcp-credentials-utils";
 import { writeAlwaysSaveMcp } from "@/components/settings/mcp-preferences-utils";
 import { hasMcpRequest, hideSecrets, looksLikeSecret, parseMcpText } from "@/lib/agent/mcp/parse-utils";
 import type { McpTemporaryServer } from "@/lib/agent/mcp/types";
+*/
 import type { McpApprovalChoice, AgentConversation, AgentConversationsResponse, AgentErrorResponse, AgentEvent, AgentHistoryResponse, AgentJob, AgentJobsResponse, AgentMessage, AgentPanelProps, AgentPanelView, AgentSettings, AgentSettingsResponse, QueuedAgentMessage } from "./types";
 import { agentActionProposal, appendAgentReasoning, consumeAgentStream, editQueuedAgentMessage, enqueueAgentMessage, groupAgentMessages, isAgentScrollAtBottom, markAgentDraftSent, moveAgentTextToNote, normalizeAgentHistory, readAgentConversationId, removeQueuedAgentMessage, resizeAgentInput, saveAgentConversationId, shouldSubmitAgentInput, steerQueuedAgentMessage, uniqueAgentDraftActions } from "./utils";
 import { Select } from "@/components/ui/select";
@@ -67,11 +69,13 @@ export function AgentPanel({ open, fullSize, onClose, onToggleFullSize, variant 
 	const chatScrollRef = useRef<HTMLDivElement | null>(null);
 	const stickToBottomRef = useRef(true);
 	const selectedConversationRef = useRef<string | null>(null);
+	/* MCP disabled — uncomment to re-enable
 	// MCP servers pasted into this chat and not saved. They live in memory only and go with each request.
 	const temporaryMcpRef = useRef<McpTemporaryServer[]>([]);
 	const [temporaryMcp, setTemporaryMcpState] = useState<McpTemporaryServer[]>([]);
 	const setTemporaryMcp = useCallback((servers: McpTemporaryServer[]) => { temporaryMcpRef.current = servers; setTemporaryMcpState(servers); }, []);
 	const [savingMcp, setSavingMcp] = useState(false);
+	*/
 	// Attached files live in memory only and go with each request, like unsaved MCP servers.
 	const filesRef = useRef<AgentChatFile[]>([]);
 	const [files, setFilesState] = useState<AgentChatFile[]>([]);
@@ -88,8 +92,8 @@ export function AgentPanel({ open, fullSize, onClose, onToggleFullSize, variant 
 		] : [
 			{ label: t("agent.welcome.actions"), detail: t("agent.welcome.actionsDetail"), prompt: "Find action items in my recent email.", icon: ListChecks },
 		]),
-		{ label: t("agent.welcome.mcp"), detail: t("agent.welcome.mcpDetail"), prompt: "List my MCP servers and what their tools can do. If none are connected, explain how to add one.", icon: Server },
-		{ label: t("agent.welcome.howTo"), detail: t("agent.welcome.howToDetail"), prompt: "How do I add a passkey in LBK Mail?", icon: HelpCircle },
+		// { label: t("agent.welcome.mcp"), detail: t("agent.welcome.mcpDetail"), prompt: "List my MCP servers and what their tools can do. If none are connected, explain how to add one.", icon: Server },
+		// { label: t("agent.welcome.howTo"), detail: t("agent.welcome.howToDetail"), prompt: "How do I add a passkey in LBK Mail?", icon: HelpCircle },
 	];
 
 	// On the page the message box floats over the chat, so the chat keeps this much room under its last line.
@@ -150,7 +154,7 @@ export function AgentPanel({ open, fullSize, onClose, onToggleFullSize, variant 
 		queuedMessagesRef.current = [];
 		resumeRef.current = false;
 		// eslint-disable-next-line react-hooks/set-state-in-effect -- clears chat state in step with aborting the running stream and loading the new session
-		setTemporaryMcp([]); setFiles([]);
+		/* setTemporaryMcp([]); */ setFiles([]);
 		setQueuedMessages([]);
 		setBusy(false);
 		if (!open || !mailboxId) return;
@@ -178,7 +182,7 @@ export function AgentPanel({ open, fullSize, onClose, onToggleFullSize, variant 
 			if (!cancelled && selectedConversationRef.current === savedId) setLoadingConversation(false);
 		});
 		return () => { cancelled = true; abort.current?.abort(); };
-	}, [mailboxId, open, variant, refresh, setTemporaryMcp, setFiles]);
+	}, [mailboxId, open, variant, refresh, /* setTemporaryMcp, */ setFiles]);
 
 	useEffect(() => {
 		const closeMenu = (event: PointerEvent) => {
@@ -232,7 +236,7 @@ export function AgentPanel({ open, fullSize, onClose, onToggleFullSize, variant 
 		setQueuedMessages([]);
 		setBusy(false);
 		selectedConversationRef.current = id;
-		setTemporaryMcp([]); setFiles([]);
+		/* setTemporaryMcp([]); */ setFiles([]);
 		resumeRef.current = false;
 		stickToBottomRef.current = true;
 		saveAgentConversationId(mailboxId, id);
@@ -262,7 +266,7 @@ export function AgentPanel({ open, fullSize, onClose, onToggleFullSize, variant 
 		setQueuedMessages([]);
 		setBusy(false);
 		selectedConversationRef.current = null;
-		setTemporaryMcp([]); setFiles([]);
+		/* setTemporaryMcp([]); */ setFiles([]);
 		resumeRef.current = false;
 		stickToBottomRef.current = true;
 		if (mailboxId) saveAgentConversationId(mailboxId, null);
@@ -291,7 +295,7 @@ export function AgentPanel({ open, fullSize, onClose, onToggleFullSize, variant 
 				setQueuedMessages([]);
 				setBusy(false);
 				selectedConversationRef.current = null;
-				setTemporaryMcp([]); setFiles([]);
+				/* setTemporaryMcp([]); */ setFiles([]);
 				resumeRef.current = false;
 				if (mailboxId) saveAgentConversationId(mailboxId, null);
 				setConversationId(null);
@@ -322,7 +326,7 @@ export function AgentPanel({ open, fullSize, onClose, onToggleFullSize, variant 
 		setError(null);
 		setMessages((current) => [...current, ...(resume ? [] : [{ id: userMessageId, role: "user" as const, content: text, createdAt: new Date(startedAt).toISOString() }]), { id: assistantMessageId, role: "assistant", content: "", pending: true }]);
 		try {
-			const response = await authFetch("/api/agent/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mailboxId, ...(selectedConversationRef.current ? { conversationId: selectedConversationRef.current } : {}), ...(openEmailIdRef.current ? { currentMessageId: openEmailIdRef.current } : {}), ...(resume ? { resume: true } : { text }), timeZone: getUserTimeZone(), ...(temporaryMcpRef.current.length ? { mcpServers: temporaryMcpRef.current } : {}), ...(filesRef.current.length ? { files: filesRef.current } : {}) }), signal: controller.signal });
+			const response = await authFetch("/api/agent/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mailboxId, ...(selectedConversationRef.current ? { conversationId: selectedConversationRef.current } : {}), ...(openEmailIdRef.current ? { currentMessageId: openEmailIdRef.current } : {}), ...(resume ? { resume: true } : { text }), timeZone: getUserTimeZone(), /* ...(temporaryMcpRef.current.length ? { mcpServers: temporaryMcpRef.current } : {}), */ ...(filesRef.current.length ? { files: filesRef.current } : {}) }), signal: controller.signal });
 			if (!response.ok) throw new Error(((await response.json()) as AgentErrorResponse).error || t("agent.panel.unavailable"));
 			accepted = true;
 			const responseConversationId = response.headers.get("X-Conversation-Id");
@@ -381,7 +385,8 @@ export function AgentPanel({ open, fullSize, onClose, onToggleFullSize, variant 
 			if (!filesRef.current.length) return;
 			raw = t("agent.files.look");
 		}
-		let text = raw;
+		const text = raw;
+		/* MCP disabled — uncomment to re-enable
 		const pasted = parseMcpText(raw);
 		if (pasted.servers.length) {
 			// The token is taken out of the message before anything is sent.
@@ -407,6 +412,7 @@ export function AgentPanel({ open, fullSize, onClose, onToggleFullSize, variant 
 			setError(t("agent.mcp.unreadable"));
 			return;
 		}
+		*/
 		setInput("");
 		if (runningRef.current || queuedMessagesRef.current.length) {
 			queuedMessagesRef.current = enqueueAgentMessage(queuedMessagesRef.current, text);
@@ -471,7 +477,7 @@ export function AgentPanel({ open, fullSize, onClose, onToggleFullSize, variant 
 			const isMcp = item.toolName === "mcp_call_tool";
 			const proposal = agentActionProposal(item.content);
 			const unsubscribed = proposal?.action === "unsubscribe_sender" ? await requestUnsubscribe(String(proposal.input?.emailId ?? "")) : {};
-			const result = await approveAgentAction(item.recordId, isMcp ? { always: choice === "always", deny: choice === "deny", ...(temporaryMcpRef.current.length ? { mcpServers: temporaryMcpRef.current } : {}) } : unsubscribed);
+			const result = await approveAgentAction(item.recordId, isMcp ? { always: choice === "always", deny: choice === "deny" /* , ...(temporaryMcpRef.current.length ? { mcpServers: temporaryMcpRef.current } : {}) */ } : unsubscribed);
 			if (generation !== queueGenerationRef.current) return;
 			setMessages((current) => current.map((message) => message.id === item.id ? { ...message, content: JSON.stringify(result) } : message));
 			if (!isMcp) { window.dispatchEvent(new Event("lbkmail:messages-changed")); return; }
@@ -483,6 +489,7 @@ export function AgentPanel({ open, fullSize, onClose, onToggleFullSize, variant 
 		finally { setApprovingId(null); }
 	}
 
+	/* MCP disabled — uncomment to re-enable
 	async function saveTemporaryMcp(server: McpTemporaryServer, always: boolean) {
 		setSavingMcp(true);
 		setError(null);
@@ -493,6 +500,7 @@ export function AgentPanel({ open, fullSize, onClose, onToggleFullSize, variant 
 		} catch (cause) { setError(cause instanceof Error ? cause.message : t("mcp.saveFailed")); }
 		finally { setSavingMcp(false); }
 	}
+	*/
 
 	const draftActions = uniqueAgentDraftActions(messages);
 	const page = variant === "page";
@@ -543,7 +551,7 @@ export function AgentPanel({ open, fullSize, onClose, onToggleFullSize, variant 
 			    of the screen to the bottom when the chat opens. */}
 			<div ref={dockRef} className={page ? cn("launcher-box pointer-events-auto absolute inset-x-4 transition-[bottom] duration-300 motion-reduce:transition-none", !collapsed && "bg-linear-to-b from-transparent via-surface to-surface pt-8 pb-4") : "contents"} style={page ? { bottom: collapsed ? "max(0px, calc(40% - 6rem))" : 0 } : undefined}>
 			{!collapsed && <QueuedAgentMessages messages={queuedMessages} running={busy} onRemove={(id) => { queuedMessagesRef.current = removeQueuedAgentMessage(queuedMessagesRef.current, id); setQueuedMessages(queuedMessagesRef.current); }} onEdit={(id, text) => { queuedMessagesRef.current = editQueuedAgentMessage(queuedMessagesRef.current, id, text); setQueuedMessages(queuedMessagesRef.current); }} onSteer={(id) => { queuedMessagesRef.current = steerQueuedAgentMessage(queuedMessagesRef.current, id); setQueuedMessages(queuedMessagesRef.current); if (runningRef.current) abort.current?.abort(); else { const [next, ...remaining] = queuedMessagesRef.current; if (next) { queuedMessagesRef.current = remaining; setQueuedMessages(remaining); void send(next.text, next); } } }} />}
-			<McpPendingServers servers={temporaryMcp} busy={savingMcp || busy} onSave={(server, always) => void saveTemporaryMcp(server, always)} onRemove={(server) => setTemporaryMcp(temporaryMcpRef.current.filter((item) => item.id !== server.id))} />
+			{/* <McpPendingServers servers={temporaryMcp} busy={savingMcp || busy} onSave={(server, always) => void saveTemporaryMcp(server, always)} onRemove={(server) => setTemporaryMcp(temporaryMcpRef.current.filter((item) => item.id !== server.id))} /> */}
 			<ChatFileChips files={files} onRemove={(name) => setFiles(filesRef.current.filter((file) => file.name !== name))} />
 			<form className="relative mx-auto w-full max-w-3xl pb-2" onSubmit={(event) => { event.preventDefault(); void submitMessage(input); }}><textarea ref={inputRef} rows={1} className={cn("block w-full resize-none rounded-4xl pr-14 outline-none focus:border-line-strong disabled:opacity-50", page ? "border border-line bg-surface dark:bg-neutral-50 py-3.5 pl-14 text-base leading-6 shadow-xl shadow-neutral-200/70 dark:shadow-black/15" : "bg-blue-100/40 py-3 pl-12 text-sm leading-5")} value={input} onChange={(event) => setInput(event.target.value)} onKeyDown={(event) => { if (!shouldSubmitAgentInput(event)) return; event.preventDefault(); if ((input.trim() || files.length) && settings && providerConfigured && !loadingConversation) event.currentTarget.form?.requestSubmit(); }} placeholder={t("agent.panel.promptPlaceholder")} name="message" disabled={!settings || !providerConfigured || loadingConversation} />
 				<Input ref={fileInputRef} type="file" multiple accept={CHAT_FILE_ACCEPT} className="hidden" onChange={(event) => { const picked = Array.from(event.target.files ?? []); event.target.value = ""; if (picked.length) void attachFiles(picked); }} />

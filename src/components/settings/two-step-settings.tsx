@@ -152,6 +152,7 @@ export function TwoStepSettings() {
 			{/* An enabled authenticator stays visible on a passwordless account so it can be turned off. */}
 			{(status.passwordSet || status.totpEnabled) && (
 				<div className="divide-y divide-line-subtle border-y border-line-subtle">
+					{/* Passkey disabled — uncomment to re-enable
 					{status.passwordSet && (
 						<div className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
 							<div className="flex items-start gap-3">
@@ -168,6 +169,7 @@ export function TwoStepSettings() {
 							</Button>
 						</div>
 					)}
+					*/}
 					<div className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
 						<div className="flex items-start gap-3">
 							<Smartphone className={`mt-0.5 h-5 w-5 shrink-0 ${status.totpEnabled ? "text-green-600" : "text-neutral-400"}`} />

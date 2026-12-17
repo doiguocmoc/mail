@@ -1,3 +1,4 @@
+/* MCP disabled — uncomment to re-enable
 import { getEnv } from "@/lib/cloudflare";
 import { getCurrentUser } from "@/lib/auth/cookies";
 import { hasValidSessionMutationOrigin } from "@/lib/auth/origin";
@@ -13,7 +14,6 @@ async function authorize(request: Request) {
 	return { env, user };
 }
 
-/** Forgets the "always allow" choices, so every tool that may change something asks again. */
 export async function PATCH(request: Request, { params }: Context) {
 	const auth = await authorize(request);
 	if (auth.response) return auth.response;
@@ -27,3 +27,11 @@ export async function DELETE(request: Request, { params }: Context) {
 	await deleteMcpCredential(auth.env, auth.user.id, (await params).id);
 	return Response.json({ ok: true });
 }
+*/
+
+async function disabledMcp() {
+	return Response.json({ error: "MCP is disabled" }, { status: 404 });
+}
+
+export const PATCH = disabledMcp;
+export const DELETE = disabledMcp;

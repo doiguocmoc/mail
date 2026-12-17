@@ -1,3 +1,4 @@
+/* MCP disabled — uncomment to re-enable
 import { z } from "zod";
 import { getEnv } from "@/lib/cloudflare";
 import { getCurrentUser } from "@/lib/auth/cookies";
@@ -31,3 +32,11 @@ export async function POST(request: Request) {
 		return Response.json({ error: error instanceof Error ? error.message : "Could not save the MCP server" }, { status: 400 });
 	}
 }
+*/
+
+async function disabledMcp() {
+	return Response.json({ error: "MCP is disabled" }, { status: 404 });
+}
+
+export const GET = disabledMcp;
+export const POST = disabledMcp;

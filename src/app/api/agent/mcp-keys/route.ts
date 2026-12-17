@@ -1,3 +1,4 @@
+/* MCP disabled — uncomment to re-enable
 import { and, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/db";
@@ -94,3 +95,13 @@ export async function DELETE(request: Request) {
 	await getDb(env).delete(apiKeys).where(and(eq(apiKeys.id, id), eq(apiKeys.userId, user.id), eq(apiKeys.kind, "mcp")));
 	return Response.json({ ok: true });
 }
+*/
+
+async function disabledMcp() {
+	return Response.json({ error: "MCP is disabled" }, { status: 404 });
+}
+
+export const GET = disabledMcp;
+export const POST = disabledMcp;
+export const PATCH = disabledMcp;
+export const DELETE = disabledMcp;
