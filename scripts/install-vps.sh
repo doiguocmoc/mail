@@ -191,6 +191,22 @@ if [ "$SKIP_CADDY" != "1" ]; then
 	encode zstd gzip
 	reverse_proxy 127.0.0.1:3000
 }
+EOF
+
+  if [ -n "$PUBLIC_IP" ]; then
+    cat <<EOF >> /etc/caddy/Caddyfile
+
+http://${PUBLIC_IP} {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:3000 {
+		header_down Content-Security-Policy "; upgrade-insecure-requests" ""
+		header_down -Strict-Transport-Security
+	}
+}
+EOF
+  fi
+
+  cat <<'EOF' >> /etc/caddy/Caddyfile
 
 :80 {
 	redir https://{host}{uri} permanent
@@ -208,10 +224,12 @@ services:
         LBKMAIL_ALLOW_HTTP: ""
 EOF
   APP_URL="https://${MAIL_HOSTNAME}"
+  IP_SETUP_URL="http://${PUBLIC_IP:-<vps-ip>}/setup"
   TRUST_PROXY="1"
 else
   rm -f "$INSTALL_DIR/docker-compose.override.yml"
   APP_URL="http://${PUBLIC_IP:-127.0.0.1}:3000"
+  IP_SETUP_URL="http://${PUBLIC_IP:-<vps-ip>}:3000/setup"
   TRUST_PROXY="0"
 fi
 
@@ -282,6 +300,7 @@ cat <<EOF
   LBK Mail đã cài đặt xong!
 ====================================================================
   Truy cập thiết lập admin : ${APP_URL}/setup
+  Nếu chưa trỏ tên miền    : ${IP_SETUP_URL}
   IP công khai VPS         : ${PUBLIC_IP:-<vps-ip>}
   Mail hostname            : ${MAIL_HOSTNAME}
   Thư mục cài đặt          : ${INSTALL_DIR}
@@ -298,7 +317,7 @@ cat <<EOF
 
   Các bước tiếp theo:
   1. Trỏ các bản ghi DNS & PTR ở trên về VPS.
-  2. Mở ${APP_URL}/setup để tạo tài khoản Admin.
+  2. Mở ${APP_URL}/setup (hoặc ${IP_SETUP_URL} nếu chưa trỏ tên miền) để tạo tài khoản Admin.
   3. Vào Admin -> Domains, thêm ${DOMAIN}, kiểm tra Postfix & PTR Bridge
      và bấm "Install SSL" sau khi bản ghi A đã phân giải về VPS.
 ====================================================================

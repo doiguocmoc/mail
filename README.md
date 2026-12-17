@@ -110,7 +110,7 @@ Script [`scripts/install-vps.sh`](scripts/install-vps.sh) sẽ tự động th�
 ### Sau khi script chạy xong (3 bước)
 
 1. **Trỏ DNS & PTR** theo bảng script vừa in ra (quan trọng: `A mail.<domain> -> <vps-ip>` và `PTR` tại bảng điều khiển VPS).
-2. Mở `https://mail.<domain>/setup` để tạo tài khoản Admin (hoặc `http://<vps-ip>:3000/setup` nếu dùng `SKIP_CADDY=1`).
+2. Mở `https://mail.<domain>/setup` (hoặc `http://<vps-ip>/setup` nếu chưa trỏ tên miền) để tạo tài khoản Admin.
 3. Vào **Admin → Domains**, thêm `example.com`, kiểm tra thẻ **Postfix & PTR Bridge** và bấm **Install SSL** khi bản ghi `A` đã phân giải về VPS.
 
 > **Lưu ý về cổng 25 outbound**: nhiều nhà cung cấp VPS (Vultr, DigitalOcean, Hetzner, Linode, AWS...) chặn cổng 25 chiều ra theo mặc định. Bạn vẫn nhận thư bình thường, nhưng gửi thư trực tiếp ra ngoài cần mở ticket hỗ trợ mở cổng 25 (hoặc cấu hình `relayhost` cổng 587 cho Postfix trong lúc chờ).
