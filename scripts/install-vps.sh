@@ -184,7 +184,7 @@ if [ "$SKIP_CADDY" != "1" ]; then
 	}
 }
 
-:443 {
+https:// {
 	tls {
 		on_demand
 	}
@@ -205,13 +205,6 @@ http://${PUBLIC_IP} {
 }
 EOF
   fi
-
-  cat <<'EOF' >> /etc/caddy/Caddyfile
-
-:80 {
-	redir https://{host}{uri} permanent
-}
-EOF
 
   systemctl enable --now caddy
   systemctl reload caddy || systemctl restart caddy

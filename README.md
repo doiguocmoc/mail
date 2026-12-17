@@ -168,13 +168,10 @@ Cấu hình `/etc/caddy/Caddyfile`:
 		ask http://127.0.0.1:3000/api/internal/caddy/ask
 	}
 }
-:443 {
+https:// {
 	tls { on_demand }
 	encode zstd gzip
 	reverse_proxy 127.0.0.1:3000
-}
-:80 {
-	redir https://{host}{uri} permanent
 }
 ```
 Xóa `LBKMAIL_ALLOW_HTTP: "1"` trong `docker-compose.yml` (hoặc tạo `docker-compose.override.yml`), đặt `TRUST_PROXY=1` và `APP_URL=https://mail.example.com` trong `.env.docker`, rồi chạy `docker compose up -d --build`.

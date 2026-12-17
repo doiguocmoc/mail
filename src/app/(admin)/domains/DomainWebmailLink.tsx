@@ -43,12 +43,12 @@ export default function DomainWebmailLink({ domainId, hostname, webmailHostname,
 		setLoading(true);
 		void fetch(`/api/domains/${domainId}/ssl`, { cache: "no-store" })
 			.then(async (response) => {
-				const data = (await response.json()) as WebmailStatus & { error?: string };
+				const data = (await response.json().catch(() => null)) as (WebmailStatus & { error?: string }) | null;
 				if (!active) return;
-				if (response.ok) {
+				if (response.ok && data) {
 					setStatus(data);
 					setHostInput(data.hostname);
-				} else setError(data.error ?? null);
+				} else if (!response.ok) setError(data?.error ?? null);
 			})
 			.catch(() => undefined)
 			.finally(() => { if (active) setLoading(false); });
@@ -60,8 +60,8 @@ export default function DomainWebmailLink({ domainId, hostname, webmailHostname,
 		setError(null);
 		try {
 			const response = await fetch(`/api/domains/${domainId}/ssl`, { method: "POST" });
-			const data = (await response.json()) as WebmailStatus & { error?: string };
-			if (!response.ok) throw new Error(data.error ?? t("domains.sslFailed"));
+			const data = (await response.json().catch(() => null)) as (WebmailStatus & { error?: string }) | null;
+			if (!response.ok || !data) throw new Error(data?.error ?? t("domains.sslFailed"));
 			setStatus(data);
 		} catch (installError) {
 			setError(installError instanceof Error ? installError.message : t("domains.sslFailed"));
@@ -80,8 +80,8 @@ export default function DomainWebmailLink({ domainId, hostname, webmailHostname,
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify({ hostname: hostInput.trim() }),
 			});
-			const data = (await response.json()) as WebmailStatus & { error?: string };
-			if (!response.ok) throw new Error(data.error ?? t("domains.webmailHostInvalid"));
+			const data = (await response.json().catch(() => null)) as (WebmailStatus & { error?: string }) | null;
+			if (!response.ok || !data) throw new Error(data?.error ?? t("domains.webmailHostInvalid"));
 			setStatus(data);
 			setHostInput(data.hostname);
 			setEditing(false);
