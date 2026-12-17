@@ -1,5 +1,4 @@
-// Stands in for src/plugins/generated-video.ts in tests: the real Jitsi provider and one that can be made to fail.
-import jitsi from "../../packages/plugin-calls-jitsi/src/video";
+// Stands in for src/plugins/generated-video.ts in tests: a stub provider that can be made to fail.
 import type { VideoProvider } from "@lbkmail/plugin-sdk/video";
 
 export const control = { fail: false, created: 0, cancelled: [] as string[] };
@@ -18,5 +17,5 @@ const flaky: VideoProvider = {
 	},
 };
 
-export const videoProviders: VideoProvider[] = [jitsi, flaky];
+export const videoProviders: VideoProvider[] = [flaky];
 (globalThis as { __videoControl?: typeof control }).__videoControl = control;

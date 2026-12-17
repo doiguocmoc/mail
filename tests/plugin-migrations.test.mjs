@@ -131,7 +131,7 @@ test("an app that is switched off waits for its migrations", async () => {
 	const { sqlite, db } = database();
 	// Every app is on by default; saved choices override.
 	let applied = await lib.applyPluginMigrations(db, "sqlite", { bundle });
-	assert.ok(applied.includes("plugin:app-calls/0000_baseline"));
+	assert.ok(applied.includes("plugin:app-booking/0000_baseline"));
 	assert.ok(applied.includes("plugin:app-calendar/0000_baseline"));
 	// A table made by a numbered file goes with the ledger rows, as "Remove data" does it.
 	for (const table of ["bookings", "email_client_messages", "email_client_folders", "email_client_accounts"]) sqlite.exec(`DROP TABLE ${table}`);

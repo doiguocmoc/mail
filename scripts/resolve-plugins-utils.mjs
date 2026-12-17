@@ -60,8 +60,8 @@ export const COMMUNITY_REPOSITORY_PREFIX = "coworkinc-";
  * this LBK Mail should ship.
  */
 export const DEFAULT_PLUGINS = Object.fromEntries([
-	"app-booking", "app-calendar", "app-calls", "app-contacts", "app-drive", "app-email", "app-launcher", "calls-jitsi",
-	"email-client", "email-notes", "email-smtp", "email-unified-inbox",
+	"app-booking", "app-calendar", "app-contacts", "app-drive", "app-email",
+	"email-client", "email-smtp", "email-unified-inbox",
 ].map((id) => [id, "1.0.0"]).concat([["email-tracking", "1.0.1"]]));
 
 /** Plugins that changed their id: a list written before still names the old one. Same as `RENAMED_PLUGINS` in src/lib/plugins/list-utils.ts. */
