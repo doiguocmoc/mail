@@ -18,9 +18,13 @@ export function BrandingProvider({ children, initialBranding }: { children: Reac
 		if (document.title === "LBK Mail" || document.title === branding.appName) {
 			document.title = nextBranding.appName;
 		}
-		const faviconLink = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
-		if (faviconLink) {
-			faviconLink.href = `/api/branding/favicon?v=${nextVersion}`;
+		const nextFaviconVersion = nextBranding.faviconVersion || String(nextVersion);
+		const nextFaviconHref =
+			nextBranding.hasCustomFavicon || nextBranding.hasCustomIcon
+				? `/api/branding/favicon?v=${encodeURIComponent(nextFaviconVersion)}`
+				: "/icon-96.png";
+		for (const faviconLink of document.querySelectorAll<HTMLLinkElement>('link[rel="icon"], link[rel="shortcut icon"]')) {
+			faviconLink.href = nextFaviconHref;
 		}
 	}
 
@@ -34,10 +38,11 @@ export function BrandingProvider({ children, initialBranding }: { children: Reac
 		if (!initialBranding) void fetchBranding().then(applyBranding);
 	}, [initialBranding]);
 
+	const resolvedIconVersion = branding.iconVersion || String(iconVersion);
 	return (
 		<BrandingContext.Provider value={{
 			...branding,
-			iconUrl: branding.hasCustomIcon ? `/api/branding/icon?v=${iconVersion}` : "/icon-96.png",
+			iconUrl: branding.hasCustomIcon ? `/api/branding/icon?v=${encodeURIComponent(resolvedIconVersion)}` : "/icon-96.png",
 			refreshBranding,
 		}}>
 			{children}

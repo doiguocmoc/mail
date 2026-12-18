@@ -154,7 +154,7 @@ export default function DomainBrandingSection({
 		<div className="mb-4 rounded-xl border border-line bg-surface-subtle px-4 py-3">
 			<div className="flex flex-wrap items-center justify-between gap-3">
 				<div className="flex min-w-0 items-center gap-3">
-					<img src={currentFaviconUrl} alt="" className="h-8 w-8 shrink-0 rounded-lg object-contain" />
+					<img src={savedCustomIcon ? currentIconUrl : currentFaviconUrl} alt="" className="h-8 w-8 shrink-0 rounded-lg object-contain" />
 					<div className="min-w-0">
 						<div className="flex items-center gap-2">
 							<p className="text-sm font-medium text-fg">{t("branding.title")}</p>

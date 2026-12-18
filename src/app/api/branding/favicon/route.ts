@@ -4,11 +4,11 @@ import { getEnvAsync } from "@/lib/env";
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-async function getDefaultFavicon(env: AppEnv): Promise<Response> {
+async function getDefaultFavicon(env: AppEnv, noStore = false): Promise<Response> {
 	const asset = await env.ASSETS.fetch("https://lbkmail.local/icon-96.png");
 	const headers = new Headers(asset.headers);
 	if (asset.ok) {
-		headers.set("Cache-Control", "public, max-age=3600");
+		headers.set("Cache-Control", noStore ? "no-store" : "public, max-age=3600");
 		headers.set("Vary", "Host");
 	}
 	return new Response(asset.body, {
@@ -20,8 +20,8 @@ async function getDefaultFavicon(env: AppEnv): Promise<Response> {
 
 export async function GET(request?: Request) {
 	const env = await getEnvAsync();
+	const domainId = request ? new URL(request.url).searchParams.get("domainId")?.trim() || null : null;
 	try {
-		const domainId = request ? new URL(request.url).searchParams.get("domainId")?.trim() || null : null;
 		const host = request ? resolveRequestHost(request.headers) : null;
 		const faviconKey = await getBrandingFaviconKey(env, domainId ? { domainId } : { host });
 		if (faviconKey) {
@@ -30,7 +30,7 @@ export async function GET(request?: Request) {
 				return new Response(object.body, {
 					headers: {
 						"Content-Type": object.httpMetadata?.contentType ?? "image/x-icon",
-						"Cache-Control": "public, max-age=3600",
+						"Cache-Control": domainId ? "no-store" : "public, max-age=3600",
 						"Vary": "Host",
 						"X-Content-Type-Options": "nosniff",
 					},
@@ -40,5 +40,5 @@ export async function GET(request?: Request) {
 	} catch {
 		// Fall back to the packaged icon until the favicon migration is available.
 	}
-	return getDefaultFavicon(env);
+	return getDefaultFavicon(env, Boolean(domainId));
 }

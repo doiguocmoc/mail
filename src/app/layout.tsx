@@ -29,15 +29,20 @@ export const viewport: Viewport = {
 	viewportFit: "cover",
 };
 
+function buildFaviconHref(branding: { hasCustomIcon: boolean; hasCustomFavicon?: boolean; faviconVersion?: string | null }) {
+	if (!branding.hasCustomFavicon && !branding.hasCustomIcon) return "/icon-96.png";
+	return branding.faviconVersion ? `/api/branding/favicon?v=${encodeURIComponent(branding.faviconVersion)}` : "/api/branding/favicon";
+}
+
 export async function generateMetadata(): Promise<Metadata> {
-	const { appName } = await getHomeBranding();
+	const branding = await getHomeBranding();
 	return {
-		title: appName,
+		title: branding.appName,
 		description: "Self-hosted email on your own server",
-		icons: { icon: "/api/branding/favicon", apple: "/apple-touch-icon.png" },
+		icons: { icon: buildFaviconHref(branding), apple: "/apple-touch-icon.png" },
 		appleWebApp: {
 			capable: true,
-			title: appName,
+			title: branding.appName,
 			statusBarStyle: "default",
 		},
 		robots: {
@@ -66,7 +71,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
 			<head>
 				<script dangerouslySetInnerHTML={{ __html: sidebarBootstrapScript }} />
 				<script dangerouslySetInnerHTML={{ __html: themeBootstrapScript }} />
-				<link rel="icon" href="/api/branding/favicon"></link>
+				<link rel="icon" href={buildFaviconHref(branding)}></link>
 			</head>
 			<body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
 				<LanguageProvider initialLocale={locale} initialMessages={messages}><Providers initialBranding={branding}>{children}</Providers></LanguageProvider>

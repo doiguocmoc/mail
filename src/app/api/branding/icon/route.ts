@@ -4,12 +4,12 @@ import { getEnvAsync } from "@/lib/env";
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-async function getDefaultIcon(env: AppEnv): Promise<Response> {
+async function getDefaultIcon(env: AppEnv, noStore = false): Promise<Response> {
 	const asset = await env.ASSETS.fetch("https://lbkmail.local/icon-96.png");
 	const headers = new Headers(asset.headers);
 	// The asset binding defaults to revalidation; this endpoint uses a versioned URL on changes.
 	if (asset.ok) {
-		headers.set("Cache-Control", "public, max-age=3600");
+		headers.set("Cache-Control", noStore ? "no-store" : "public, max-age=3600");
 		headers.set("Vary", "Host");
 	}
 	return new Response(asset.body, {
@@ -21,8 +21,8 @@ async function getDefaultIcon(env: AppEnv): Promise<Response> {
 
 export async function GET(request?: Request) {
 	const env = await getEnvAsync();
+	const domainId = request ? new URL(request.url).searchParams.get("domainId")?.trim() || null : null;
 	try {
-		const domainId = request ? new URL(request.url).searchParams.get("domainId")?.trim() || null : null;
 		const host = request ? resolveRequestHost(request.headers) : null;
 		const iconKey = await getBrandingIconKey(env, domainId ? { domainId } : { host });
 		if (iconKey) {
@@ -31,8 +31,8 @@ export async function GET(request?: Request) {
 				return new Response(object.body, {
 					headers: {
 						"Content-Type": object.httpMetadata?.contentType ?? "image/png",
-						// Changing the icon bumps the `v` query in this tab; other tabs pick it up within the hour.
-						"Cache-Control": "public, max-age=3600",
+						// Domain-scoped admin previews use no-store; public host-based URLs cache for 1 hour with ETag versioning.
+						"Cache-Control": domainId ? "no-store" : "public, max-age=3600",
 						"Vary": "Host",
 						"X-Content-Type-Options": "nosniff",
 					},
@@ -42,5 +42,5 @@ export async function GET(request?: Request) {
 	} catch {
 		// Use the packaged icon until the branding migration is available.
 	}
-	return getDefaultIcon(env);
+	return getDefaultIcon(env, Boolean(domainId));
 }

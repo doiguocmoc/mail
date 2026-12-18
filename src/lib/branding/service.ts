@@ -105,6 +105,16 @@ async function findDomainBranding(
 	return null;
 }
 
+async function getObjectVersion(env: AppEnv, key: string | null): Promise<string | null> {
+	if (!key) return null;
+	try {
+		const head = await env.BUCKET.head(key);
+		return head?.etag ?? null;
+	} catch {
+		return null;
+	}
+}
+
 export async function getBranding(
 	env: AppEnv,
 	options?: { host?: string | null; domainId?: string | null },
@@ -113,13 +123,20 @@ export async function getBranding(
 		const globalSettings = await getGlobalSettingsBranding(env);
 		const domain = await findDomainBranding(env, options);
 		const resolved = resolveBrandingForDomain(globalSettings, domain);
+		const iconVersion = await getObjectVersion(env, resolved.iconKey);
+		const faviconVersion =
+			resolved.faviconKey === resolved.iconKey
+				? iconVersion
+				: await getObjectVersion(env, resolved.faviconKey);
 		return {
 			appName: resolved.appName,
 			hasCustomIcon: resolved.hasCustomIcon,
 			hasCustomFavicon: resolved.hasCustomFavicon,
+			iconVersion,
+			faviconVersion,
 		};
 	} catch {
-		return { appName: DEFAULT_APP_NAME, hasCustomIcon: false, hasCustomFavicon: false };
+		return { appName: DEFAULT_APP_NAME, hasCustomIcon: false, hasCustomFavicon: false, iconVersion: null, faviconVersion: null };
 	}
 }
 

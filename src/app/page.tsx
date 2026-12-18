@@ -17,9 +17,12 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
   const branding = await getHomeBranding();
+  const faviconHref = branding.hasCustomFavicon || branding.hasCustomIcon
+    ? (branding.faviconVersion ? `/api/branding/favicon?v=${encodeURIComponent(branding.faviconVersion)}` : "/api/branding/favicon")
+    : "/icon-96.png";
   return {
     title: branding.appName,
-    icons: { icon: branding.hasCustomFavicon || branding.hasCustomIcon ? "/api/branding/favicon" : "/icon-96.png" },
+    icons: { icon: faviconHref },
   };
 }
 
@@ -56,7 +59,16 @@ export default async function HomePage() {
           className="flex items-center gap-3"
           aria-label={t("home.homeLabel", { app: branding.appName })}
         >
-          <img src={branding.hasCustomIcon ? "/api/branding/icon" : "/icon-96.png"} height={32} width={32} alt="" />
+          <img
+            src={
+              branding.hasCustomIcon
+                ? (branding.iconVersion ? `/api/branding/icon?v=${encodeURIComponent(branding.iconVersion)}` : "/api/branding/icon")
+                : "/icon-96.png"
+            }
+            height={32}
+            width={32}
+            alt=""
+          />
           <span className="hidden text-base font-semibold tracking-tight sm:inline">
             {branding.appName}
           </span>

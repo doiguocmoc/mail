@@ -2,6 +2,8 @@ export type Branding = {
 	appName: string;
 	hasCustomIcon: boolean;
 	hasCustomFavicon?: boolean;
+	iconVersion?: string | null;
+	faviconVersion?: string | null;
 };
 
 export type DomainBrandingSummary = {
