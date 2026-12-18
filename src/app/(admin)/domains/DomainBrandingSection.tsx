@@ -6,7 +6,6 @@ import { useBranding } from "@/components/branding-provider";
 import { useLanguage } from "@/components/language-provider";
 import { Badge, Button, Input, Label } from "@/design-system";
 import { authFetch } from "@/lib/auth/client";
-import { webmailHostname as resolveWebmailHost } from "@/lib/domains/public-hosts";
 
 const BRANDING_ICON_ACCEPT = "image/png,image/jpeg,image/webp,image/gif";
 const BRANDING_FAVICON_ACCEPT =
@@ -67,7 +66,9 @@ export default function DomainBrandingSection({
 		if (faviconPreviewRef.current) URL.revokeObjectURL(faviconPreviewRef.current);
 	}, []);
 
-	const webmailHost = resolveWebmailHost(hostname, webmailHostname);
+	const webmailHost =
+		webmailHostname?.trim().toLowerCase().replace(/\.$/, "") ||
+		`mail.${hostname.trim().toLowerCase().replace(/\.$/, "")}`;
 	const isCustomized = Boolean(savedAppName.trim() || savedCustomIcon || savedCustomFavicon);
 
 	const currentIconUrl =
