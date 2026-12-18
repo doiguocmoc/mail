@@ -52,15 +52,26 @@ export function resolveBrandingForDomain(
 	globalSettings: { appName?: string | null; iconKey?: string | null } | null,
 	domain: { brandAppName?: string | null; brandIconKey?: string | null; brandFaviconKey?: string | null } | null,
 ): { appName: string; iconKey: string | null; hasCustomIcon: boolean; faviconKey: string | null; hasCustomFavicon: boolean } {
-	const appName = domain?.brandAppName?.trim() || globalSettings?.appName?.trim() || DEFAULT_APP_NAME;
-	const iconKey = domain?.brandIconKey || globalSettings?.iconKey || null;
-	const faviconKey = domain?.brandFaviconKey || domain?.brandIconKey || globalSettings?.iconKey || null;
+	if (domain) {
+		const appName = domain.brandAppName?.trim() || DEFAULT_APP_NAME;
+		const iconKey = domain.brandIconKey || null;
+		const faviconKey = domain.brandFaviconKey || domain.brandIconKey || null;
+		return {
+			appName,
+			iconKey,
+			hasCustomIcon: Boolean(iconKey),
+			faviconKey,
+			hasCustomFavicon: Boolean(faviconKey),
+		};
+	}
+	const appName = globalSettings?.appName?.trim() || DEFAULT_APP_NAME;
+	const iconKey = globalSettings?.iconKey || null;
 	return {
 		appName,
 		iconKey,
 		hasCustomIcon: Boolean(iconKey),
-		faviconKey,
-		hasCustomFavicon: Boolean(faviconKey),
+		faviconKey: iconKey,
+		hasCustomFavicon: Boolean(iconKey),
 	};
 }
 
@@ -146,7 +157,7 @@ export async function getBrandingIconKey(
 ): Promise<string | null> {
 	try {
 		const domain = await findDomainBranding(env, options);
-		if (domain?.brandIconKey) return domain.brandIconKey;
+		if (domain) return domain.brandIconKey ?? null;
 	} catch {
 		// Fall through to global settings.
 	}
@@ -160,8 +171,7 @@ export async function getBrandingFaviconKey(
 ): Promise<string | null> {
 	try {
 		const domain = await findDomainBranding(env, options);
-		if (domain?.brandFaviconKey) return domain.brandFaviconKey;
-		if (domain?.brandIconKey) return domain.brandIconKey;
+		if (domain) return domain.brandFaviconKey ?? domain.brandIconKey ?? null;
 	} catch {
 		// Fall through to global settings.
 	}

@@ -163,7 +163,7 @@ export default function DomainBrandingSection({
 							</Badge>
 						</div>
 						<p className="mt-0.5 truncate text-xs text-fg-muted">
-							{savedAppName.trim() || t("branding.domainAppNamePlaceholder", { defaultName: branding.appName })}
+							{savedAppName.trim() || t("branding.domainAppNamePlaceholder", { defaultName: "LBK Mail" })}
 						</p>
 					</div>
 				</div>
@@ -198,7 +198,7 @@ export default function DomainBrandingSection({
 							value={appName}
 							maxLength={60}
 							onChange={(event) => setAppName(event.target.value)}
-							placeholder={t("branding.domainAppNamePlaceholder", { defaultName: branding.appName })}
+							placeholder={t("branding.domainAppNamePlaceholder", { defaultName: "LBK Mail" })}
 							className="bg-surface"
 						/>
 					</div>

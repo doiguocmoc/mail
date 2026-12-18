@@ -88,15 +88,27 @@ test("resolveBrandingForDomain merges domain overrides with global defaults", ()
 		},
 	);
 
-	// Domain overrides only name, inherits global icon and favicon
+	// Domain with no overrides resets to built-in DEFAULT_APP_NAME and null icon/favicon (ignores legacy global icon)
+	assert.deepEqual(
+		resolveBrandingForDomain(global, { brandAppName: null, brandIconKey: null, brandFaviconKey: null }),
+		{
+			appName: DEFAULT_APP_NAME,
+			iconKey: null,
+			hasCustomIcon: false,
+			faviconKey: null,
+			hasCustomFavicon: false,
+		},
+	);
+
+	// Domain overrides only name, uses null icon and favicon
 	assert.deepEqual(
 		resolveBrandingForDomain(global, { brandAppName: "Alpha Mail", brandIconKey: null, brandFaviconKey: null }),
 		{
 			appName: "Alpha Mail",
-			iconKey: "branding/app-icon",
-			hasCustomIcon: true,
-			faviconKey: "branding/app-icon",
-			hasCustomFavicon: true,
+			iconKey: null,
+			hasCustomIcon: false,
+			faviconKey: null,
+			hasCustomFavicon: false,
 		},
 	);
 
@@ -104,7 +116,7 @@ test("resolveBrandingForDomain merges domain overrides with global defaults", ()
 	assert.deepEqual(
 		resolveBrandingForDomain(global, { brandAppName: null, brandIconKey: "branding/domains/d1/app-icon", brandFaviconKey: null }),
 		{
-			appName: "Global Mail",
+			appName: DEFAULT_APP_NAME,
 			iconKey: "branding/domains/d1/app-icon",
 			hasCustomIcon: true,
 			faviconKey: "branding/domains/d1/app-icon",
@@ -112,13 +124,13 @@ test("resolveBrandingForDomain merges domain overrides with global defaults", ()
 		},
 	);
 
-	// Domain overrides only favicon, app icon falls back to global
+	// Domain overrides only favicon, app icon stays null
 	assert.deepEqual(
 		resolveBrandingForDomain(global, { brandAppName: null, brandIconKey: null, brandFaviconKey: "branding/domains/d1/favicon" }),
 		{
-			appName: "Global Mail",
-			iconKey: "branding/app-icon",
-			hasCustomIcon: true,
+			appName: DEFAULT_APP_NAME,
+			iconKey: null,
+			hasCustomIcon: false,
 			faviconKey: "branding/domains/d1/favicon",
 			hasCustomFavicon: true,
 		},
