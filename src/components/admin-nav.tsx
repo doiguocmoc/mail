@@ -75,7 +75,7 @@ const sections: { id?: string; labelKey?: TranslationKey; links: AdminNavLink[] 
     id: "Product",
     labelKey: "admin.nav.product",
     links: [
-      { href: "/branding", labelKey: "admin.nav.branding", icon: Palette, permission: "primary" },
+      { href: "/branding", labelKey: "admin.nav.branding", icon: Palette, permission: "domains" },
     ],
   },
 ];

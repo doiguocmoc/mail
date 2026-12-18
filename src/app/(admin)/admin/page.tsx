@@ -42,7 +42,7 @@ const sections: AdminSection[] = [
 		titleKey: "admin.nav.branding",
 		descriptionKey: "admin.section.branding",
 		icon: Palette,
-		permission: "primary",
+		permission: "domains",
 	},
 	{
 		href: "/accounts",

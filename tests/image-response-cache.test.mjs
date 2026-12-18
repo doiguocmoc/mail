@@ -10,7 +10,16 @@ const directory = mkdtempSync(join(root, "node_modules", "image-response-test-")
 const mocks = {
 	"@/db": "export function getDb() { return globalThis.imageResponseTest.db; }",
 	"@/lib/env": "export async function getEnvAsync() { return globalThis.imageResponseTest.env; }",
-	"@/lib/branding/service": "export const APP_SETTINGS_ID = 'app';",
+	"@/lib/branding/service": `
+		export const APP_SETTINGS_ID = 'app';
+		export function resolveRequestHost(headers) {
+			return headers.get('x-forwarded-host') || headers.get('host') || null;
+		}
+		export async function getBrandingIconKey() {
+			const rows = await globalThis.imageResponseTest.db.select().from().where().limit(1);
+			return rows?.[0]?.iconKey ?? null;
+		}
+	`,
 };
 await build({
 	stdin: {
@@ -96,6 +105,7 @@ test("custom branding icon keeps its existing cache policy and content", async (
 	brandingState({ iconKey: "custom", object: { body: "custom-icon", httpMetadata: { contentType: "image/webp" } } });
 	const response = await getBrandingIcon(iconRequest());
 	assert.equal(response.headers.get("Cache-Control"), "public, max-age=3600");
+	assert.equal(response.headers.get("Vary"), "Host");
 	assert.equal(response.headers.get("Content-Type"), "image/webp");
 	assert.equal(await response.text(), "custom-icon");
 });

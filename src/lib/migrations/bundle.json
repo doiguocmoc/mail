@@ -1205,6 +1205,13 @@
         "ALTER TABLE app_settings ADD plan_max_bytes integer;",
         "ALTER TABLE users ADD storage_limit_bytes integer;"
       ]
+    },
+    {
+      "name": "0130_domain_branding.sql",
+      "statements": [
+        "ALTER TABLE domains ADD brand_app_name text;",
+        "ALTER TABLE domains ADD brand_icon_key text;"
+      ]
     }
   ]
 }

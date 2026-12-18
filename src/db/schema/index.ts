@@ -93,6 +93,10 @@ export const domains = sqliteTable(
 		webmailHostname: text("webmail_hostname"),
 		/** Whether the operator explicitly enabled/installed HTTPS for the domain's webmail link. */
 		webmailSslEnabled: bool("webmail_ssl_enabled").notNull().default(false),
+		/** Per-domain app name override (Admin -> Branding); null inherits app_settings.app_name. */
+		brandAppName: text("brand_app_name"),
+		/** Per-domain icon object key in BUCKET (Admin -> Branding); null inherits app_settings.icon_key. */
+		brandIconKey: text("brand_icon_key"),
 		storagePlan: text("storage_plan", { enum: ["standard", "pro", "max"] }).notNull().default("standard"),
 		hostname: text("hostname").notNull(),
 		zoneId: text("zone_id").notNull(),

@@ -775,6 +775,13 @@
       "statements": [
         "ALTER TABLE app_settings ADD COLUMN plan_standard_bytes bigint;\nALTER TABLE app_settings ADD COLUMN plan_pro_bytes bigint;\nALTER TABLE app_settings ADD COLUMN plan_max_bytes bigint;\nALTER TABLE users ADD COLUMN storage_limit_bytes bigint;"
       ]
+    },
+    {
+      "name": "0054_domain_branding.sql",
+      "statements": [
+        "ALTER TABLE domains ADD COLUMN brand_app_name text;",
+        "ALTER TABLE domains ADD COLUMN brand_icon_key text;"
+      ]
     }
   ]
 }
