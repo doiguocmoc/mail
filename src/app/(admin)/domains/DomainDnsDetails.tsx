@@ -11,6 +11,7 @@ import { SetupSnapshotContext } from "./setup-snapshot-context";
 import ReceivingSetupSection from "./ReceivingSetupSection";
 import SendingSetupSection from "./SendingSetupSection";
 import DomainWebmailLink from "./DomainWebmailLink";
+import DomainBrandingSection from "./DomainBrandingSection";
 import { PluginSlot } from "@/plugins/plugin-slot";
 import { defaultReceivingCopy } from "./platform-utils";
 import type { DnsAuthRecord, DomainDnsDetailsProps } from "./types";
@@ -107,6 +108,14 @@ export default function DomainDnsDetails({
 				hostname={domain.hostname}
 				webmailHostname={domain.webmailHostname}
 				webmailSslEnabled={domain.webmailSslEnabled}
+			/>
+			<DomainBrandingSection
+				domainId={domain.id}
+				hostname={domain.hostname}
+				webmailHostname={domain.webmailHostname}
+				brandAppName={domain.brandAppName}
+				hasCustomIcon={Boolean(domain.brandIconKey)}
+				hasCustomFavicon={Boolean(domain.brandFaviconKey)}
 			/>
 			{(() => {
 				const currentPlan = normalizeStoragePlan(domain.storagePlan);

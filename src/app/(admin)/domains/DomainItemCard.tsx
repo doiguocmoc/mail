@@ -99,7 +99,11 @@ export default function DomainItemCard({
         <span className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-neutral-100 text-neutral-600">
           <Globe2 className="h-5 w-5" />
           <img
-            src={`https://${item.hostname}/favicon.ico`}
+            src={
+              item.brandFaviconKey || item.brandIconKey
+                ? `/api/branding/favicon?domainId=${encodeURIComponent(item.id)}`
+                : `https://${item.hostname}/favicon.ico`
+            }
             alt=""
             className="absolute inset-0 h-full w-full object-contain p-1"
             onError={(event) => event.currentTarget.remove()}

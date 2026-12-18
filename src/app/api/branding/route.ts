@@ -12,7 +12,7 @@ import {
 import { domainVisibleToActor, listDomainsForActor } from "@/lib/domains/access";
 import { webmailHostname } from "@/lib/domains/public-hosts";
 import { getEnv } from "@/lib/env";
-import { BRANDING_ICON_TYPES, isBrandingIcon, MAX_BRANDING_ICON_SIZE } from "./utils";
+import { BRANDING_ICON_TYPES, isBrandingIcon, isValidFaviconFile, MAX_BRANDING_ICON_SIZE } from "./utils";
 
 export async function GET(request: Request) {
 	const env = getEnv();
@@ -39,8 +39,10 @@ export async function GET(request: Request) {
 				webmailHostname: webmailHostname(domain.hostname, domain.webmailHostname),
 				brandAppName: domain.brandAppName ?? null,
 				hasCustomIcon: Boolean(domain.brandIconKey),
+				hasCustomFavicon: Boolean(domain.brandFaviconKey),
 				effectiveAppName: effective.appName,
 				effectiveHasCustomIcon: effective.hasCustomIcon,
+				effectiveHasCustomFavicon: effective.hasCustomFavicon,
 			};
 		});
 
@@ -50,6 +52,7 @@ export async function GET(request: Request) {
 				defaultBranding: {
 					appName: defaultResolved.appName,
 					hasCustomIcon: defaultResolved.hasCustomIcon,
+					hasCustomFavicon: defaultResolved.hasCustomFavicon,
 				},
 				domains,
 			},
@@ -77,7 +80,9 @@ export async function PUT(request: Request) {
 	const domainId = String(form.get("domainId") ?? "").trim() || null;
 	const appName = String(form.get("appName") ?? "").trim();
 	const resetIcon = form.get("resetIcon") === "true" || form.get("resetIcon") === "1";
+	const resetFavicon = form.get("resetFavicon") === "true" || form.get("resetFavicon") === "1";
 	const iconValue = form.get("icon");
+	const faviconValue = form.get("favicon");
 
 	if (!domainId) {
 		try {
@@ -109,11 +114,19 @@ export async function PUT(request: Request) {
 		return NextResponse.json({ error: "Icon must be 2 MB or smaller" }, { status: 413 });
 	}
 
+	const favicon = isBrandingIcon(faviconValue) && faviconValue.size > 0 ? faviconValue : null;
+	if (favicon && !isValidFaviconFile(favicon)) {
+		return NextResponse.json({ error: "Use an ICO, PNG, SVG, WebP, JPEG, or GIF favicon" }, { status: 400 });
+	}
+	if (favicon && favicon.size > MAX_BRANDING_ICON_SIZE) {
+		return NextResponse.json({ error: "Favicon must be 2 MB or smaller" }, { status: 413 });
+	}
+
 	try {
 		if (!domainId) {
 			return NextResponse.json(await updateBranding(env, { appName, icon }));
 		}
-		return NextResponse.json(await updateDomainBranding(env, domainId, { appName, icon, resetIcon }));
+		return NextResponse.json(await updateDomainBranding(env, domainId, { appName, icon, resetIcon, favicon, resetFavicon }));
 	} catch (error) {
 		const message = error instanceof Error ? error.message : "Unable to update branding";
 		return NextResponse.json({ error: message }, { status: 500 });

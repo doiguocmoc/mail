@@ -1212,6 +1212,12 @@
         "ALTER TABLE domains ADD brand_app_name text;",
         "ALTER TABLE domains ADD brand_icon_key text;"
       ]
+    },
+    {
+      "name": "0131_domain_favicon.sql",
+      "statements": [
+        "ALTER TABLE domains ADD brand_favicon_key text;"
+      ]
     }
   ]
 }

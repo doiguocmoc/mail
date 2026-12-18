@@ -737,6 +737,12 @@
         "ALTER TABLE domains ADD COLUMN brand_app_name varchar(120);",
         "ALTER TABLE domains ADD COLUMN brand_icon_key varchar(255);"
       ]
+    },
+    {
+      "name": "0055_domain_favicon.sql",
+      "statements": [
+        "ALTER TABLE domains ADD COLUMN brand_favicon_key varchar(255);"
+      ]
     }
   ]
 }

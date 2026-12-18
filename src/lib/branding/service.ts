@@ -12,6 +12,10 @@ export function domainBrandingIconKey(domainId: string): string {
 	return `branding/domains/${domainId}/app-icon`;
 }
 
+export function domainBrandingFaviconKey(domainId: string): string {
+	return `branding/domains/${domainId}/favicon`;
+}
+
 export function resolveRequestHost(headers: Pick<Headers, "get">): string | null {
 	const raw = headers.get("x-forwarded-host")?.split(",")[0] ?? headers.get("host") ?? "";
 	const normalized = normalizePublicHostname(raw);
@@ -46,14 +50,17 @@ export function matchDomainByHost<T extends { hostname: string; webmailHostname?
 
 export function resolveBrandingForDomain(
 	globalSettings: { appName?: string | null; iconKey?: string | null } | null,
-	domain: { brandAppName?: string | null; brandIconKey?: string | null } | null,
-): { appName: string; iconKey: string | null; hasCustomIcon: boolean } {
+	domain: { brandAppName?: string | null; brandIconKey?: string | null; brandFaviconKey?: string | null } | null,
+): { appName: string; iconKey: string | null; hasCustomIcon: boolean; faviconKey: string | null; hasCustomFavicon: boolean } {
 	const appName = domain?.brandAppName?.trim() || globalSettings?.appName?.trim() || DEFAULT_APP_NAME;
 	const iconKey = domain?.brandIconKey || globalSettings?.iconKey || null;
+	const faviconKey = domain?.brandFaviconKey || domain?.brandIconKey || globalSettings?.iconKey || null;
 	return {
 		appName,
 		iconKey,
 		hasCustomIcon: Boolean(iconKey),
+		faviconKey,
+		hasCustomFavicon: Boolean(faviconKey),
 	};
 }
 
@@ -69,11 +76,15 @@ export async function getGlobalSettingsBranding(env: AppEnv): Promise<{ appName:
 async function findDomainBranding(
 	env: AppEnv,
 	options?: { host?: string | null; domainId?: string | null },
-): Promise<{ brandAppName: string | null; brandIconKey: string | null } | null> {
+): Promise<{ brandAppName: string | null; brandIconKey: string | null; brandFaviconKey: string | null } | null> {
 	const db = getDb(env);
 	if (options?.domainId) {
 		const [row] = await db
-			.select({ brandAppName: domains.brandAppName, brandIconKey: domains.brandIconKey })
+			.select({
+				brandAppName: domains.brandAppName,
+				brandIconKey: domains.brandIconKey,
+				brandFaviconKey: domains.brandFaviconKey,
+			})
 			.from(domains)
 			.where(eq(domains.id, options.domainId))
 			.limit(1);
@@ -86,6 +97,7 @@ async function findDomainBranding(
 				webmailHostname: domains.webmailHostname,
 				brandAppName: domains.brandAppName,
 				brandIconKey: domains.brandIconKey,
+				brandFaviconKey: domains.brandFaviconKey,
 			})
 			.from(domains);
 		return matchDomainByHost(rows, options.host);
@@ -104,9 +116,10 @@ export async function getBranding(
 		return {
 			appName: resolved.appName,
 			hasCustomIcon: resolved.hasCustomIcon,
+			hasCustomFavicon: resolved.hasCustomFavicon,
 		};
 	} catch {
-		return { appName: DEFAULT_APP_NAME, hasCustomIcon: false };
+		return { appName: DEFAULT_APP_NAME, hasCustomIcon: false, hasCustomFavicon: false };
 	}
 }
 
@@ -116,6 +129,21 @@ export async function getBrandingIconKey(
 ): Promise<string | null> {
 	try {
 		const domain = await findDomainBranding(env, options);
+		if (domain?.brandIconKey) return domain.brandIconKey;
+	} catch {
+		// Fall through to global settings.
+	}
+	const globalSettings = await getGlobalSettingsBranding(env);
+	return globalSettings?.iconKey ?? null;
+}
+
+export async function getBrandingFaviconKey(
+	env: AppEnv,
+	options?: { host?: string | null; domainId?: string | null },
+): Promise<string | null> {
+	try {
+		const domain = await findDomainBranding(env, options);
+		if (domain?.brandFaviconKey) return domain.brandFaviconKey;
 		if (domain?.brandIconKey) return domain.brandIconKey;
 	} catch {
 		// Fall through to global settings.
@@ -154,10 +182,17 @@ export async function updateBranding(
 	return getBranding(env);
 }
 
+function resolveFaviconContentType(file: File): string {
+	const type = file.type.trim().toLowerCase();
+	if (type && type !== "application/octet-stream") return type;
+	if (file.name.trim().toLowerCase().endsWith(".ico")) return "image/x-icon";
+	return "image/png";
+}
+
 export async function updateDomainBranding(
 	env: AppEnv,
 	domainId: string,
-	input: { appName?: string | null; icon?: File | null; resetIcon?: boolean },
+	input: { appName?: string | null; icon?: File | null; resetIcon?: boolean; favicon?: File | null; resetFavicon?: boolean },
 ): Promise<Branding> {
 	let brandIconKey: string | null | undefined;
 	if (input.icon) {
@@ -174,12 +209,28 @@ export async function updateDomainBranding(
 		}
 	}
 
+	let brandFaviconKey: string | null | undefined;
+	if (input.favicon) {
+		brandFaviconKey = domainBrandingFaviconKey(domainId);
+		await env.BUCKET.put(brandFaviconKey, await input.favicon.arrayBuffer(), {
+			httpMetadata: { contentType: resolveFaviconContentType(input.favicon) },
+		});
+	} else if (input.resetFavicon) {
+		brandFaviconKey = null;
+		try {
+			await env.BUCKET.delete(domainBrandingFaviconKey(domainId));
+		} catch {
+			// Ignore missing object when resetting favicon.
+		}
+	}
+
 	const brandAppName = input.appName?.trim() || null;
 	await getDb(env)
 		.update(domains)
 		.set({
 			brandAppName,
 			...(brandIconKey !== undefined ? { brandIconKey } : {}),
+			...(brandFaviconKey !== undefined ? { brandFaviconKey } : {}),
 		})
 		.where(eq(domains.id, domainId));
 

@@ -32,6 +32,9 @@ export type Domain = {
 	webmailHostname?: string | null;
 	/** Whether HTTPS/SSL has been explicitly installed for the domain's webmail link. */
 	webmailSslEnabled?: boolean;
+	brandAppName?: string | null;
+	brandIconKey?: string | null;
+	brandFaviconKey?: string | null;
 	storagePlan?: StoragePlan;
 	/** Set while the domain waits to be removed. */
 	pendingDeletion?: import("@/lib/domains/deletion-types").PendingDomainDeletion | null;

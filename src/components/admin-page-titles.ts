@@ -18,6 +18,5 @@ export const adminPageTitles: Record<string, TranslationKey> = {
 	"/accounts": "admin.nav.accounts",
 	"/activity": "admin.nav.activity",
 	"/backups": "admin.nav.backups",
-	"/branding": "admin.nav.branding",
 	"/ai-usage": "admin.page.aiUsage",
 };

@@ -97,6 +97,8 @@ export const domains = sqliteTable(
 		brandAppName: text("brand_app_name"),
 		/** Per-domain icon object key in BUCKET (Admin -> Branding); null inherits app_settings.icon_key. */
 		brandIconKey: text("brand_icon_key"),
+		/** Per-domain favicon object key in BUCKET (Admin -> Domains); null falls back to brand_icon_key/app_settings.icon_key. */
+		brandFaviconKey: text("brand_favicon_key"),
 		storagePlan: text("storage_plan", { enum: ["standard", "pro", "max"] }).notNull().default("standard"),
 		hostname: text("hostname").notNull(),
 		zoneId: text("zone_id").notNull(),

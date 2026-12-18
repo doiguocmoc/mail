@@ -72,22 +72,56 @@ test("matchDomainByHost prefers custom webmailHostname, then mail.<domain>, then
 test("resolveBrandingForDomain merges domain overrides with global defaults", () => {
 	const global = { appName: "Global Mail", iconKey: "branding/app-icon" };
 
-	// Domain overrides both name and icon
+	// Domain overrides name, icon, and favicon separately
 	assert.deepEqual(
-		resolveBrandingForDomain(global, { brandAppName: "Alpha Mail", brandIconKey: "branding/domains/d1/app-icon" }),
-		{ appName: "Alpha Mail", iconKey: "branding/domains/d1/app-icon", hasCustomIcon: true },
+		resolveBrandingForDomain(global, {
+			brandAppName: "Alpha Mail",
+			brandIconKey: "branding/domains/d1/app-icon",
+			brandFaviconKey: "branding/domains/d1/favicon",
+		}),
+		{
+			appName: "Alpha Mail",
+			iconKey: "branding/domains/d1/app-icon",
+			hasCustomIcon: true,
+			faviconKey: "branding/domains/d1/favicon",
+			hasCustomFavicon: true,
+		},
 	);
 
-	// Domain overrides only name, inherits global icon
+	// Domain overrides only name, inherits global icon and favicon
 	assert.deepEqual(
-		resolveBrandingForDomain(global, { brandAppName: "Alpha Mail", brandIconKey: null }),
-		{ appName: "Alpha Mail", iconKey: "branding/app-icon", hasCustomIcon: true },
+		resolveBrandingForDomain(global, { brandAppName: "Alpha Mail", brandIconKey: null, brandFaviconKey: null }),
+		{
+			appName: "Alpha Mail",
+			iconKey: "branding/app-icon",
+			hasCustomIcon: true,
+			faviconKey: "branding/app-icon",
+			hasCustomFavicon: true,
+		},
 	);
 
-	// Domain overrides only icon, inherits global name
+	// Domain overrides only icon, favicon falls back to domain icon
 	assert.deepEqual(
-		resolveBrandingForDomain(global, { brandAppName: null, brandIconKey: "branding/domains/d1/app-icon" }),
-		{ appName: "Global Mail", iconKey: "branding/domains/d1/app-icon", hasCustomIcon: true },
+		resolveBrandingForDomain(global, { brandAppName: null, brandIconKey: "branding/domains/d1/app-icon", brandFaviconKey: null }),
+		{
+			appName: "Global Mail",
+			iconKey: "branding/domains/d1/app-icon",
+			hasCustomIcon: true,
+			faviconKey: "branding/domains/d1/app-icon",
+			hasCustomFavicon: true,
+		},
+	);
+
+	// Domain overrides only favicon, app icon falls back to global
+	assert.deepEqual(
+		resolveBrandingForDomain(global, { brandAppName: null, brandIconKey: null, brandFaviconKey: "branding/domains/d1/favicon" }),
+		{
+			appName: "Global Mail",
+			iconKey: "branding/app-icon",
+			hasCustomIcon: true,
+			faviconKey: "branding/domains/d1/favicon",
+			hasCustomFavicon: true,
+		},
 	);
 
 	// No domain match falls back to global, or DEFAULT_APP_NAME when global is empty
@@ -95,10 +129,14 @@ test("resolveBrandingForDomain merges domain overrides with global defaults", ()
 		appName: "Global Mail",
 		iconKey: "branding/app-icon",
 		hasCustomIcon: true,
+		faviconKey: "branding/app-icon",
+		hasCustomFavicon: true,
 	});
 	assert.deepEqual(resolveBrandingForDomain(null, null), {
 		appName: DEFAULT_APP_NAME,
 		iconKey: null,
 		hasCustomIcon: false,
+		faviconKey: null,
+		hasCustomFavicon: false,
 	});
 });

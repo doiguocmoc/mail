@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Bot, Globe2, KeyRound, Mail, Palette, Users } from "@/components/icons";
+import { Bot, Globe2, KeyRound, Mail, Users } from "@/components/icons";
 import { useLanguage } from "@/components/language-provider";
 import type { TranslationKey } from "@/lib/i18n/types";
 import { AdminUpdateCard } from "@/components/admin-update-card";
@@ -35,13 +35,6 @@ const sections: AdminSection[] = [
 		titleKey: "admin.nav.domains",
 		descriptionKey: "admin.section.domains",
 		icon: Globe2,
-		permission: "domains",
-	},
-	{
-		href: "/branding",
-		titleKey: "admin.nav.branding",
-		descriptionKey: "admin.section.branding",
-		icon: Palette,
 		permission: "domains",
 	},
 	{

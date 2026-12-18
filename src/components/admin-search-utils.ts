@@ -5,7 +5,7 @@ import type { TranslationKey } from "@/lib/i18n/types";
 const pageKeyPrefixes: Record<string, string[]> = {
 	"/admin": ["admin.title"],
 	"/mailboxes": ["mailboxes.", "mailbox."],
-	"/domains": ["domains.", "aws.", "resend.", "ses."],
+	"/domains": ["domains.", "branding.", "aws.", "resend.", "ses."],
 	"/deliverability": ["deliverability.", "dmarc.", "mtasts.", "tls."],
 	"/routing": ["routingAdmin."],
 	"/webhooks": ["webhooks."],
@@ -16,7 +16,6 @@ const pageKeyPrefixes: Record<string, string[]> = {
 	"/accounts": ["accounts."],
 	"/activity": ["activity."],
 	"/backups": ["backups."],
-	"/branding": ["branding."],
 };
 
 const allKeys = Object.keys(en) as TranslationKey[];

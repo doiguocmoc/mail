@@ -12,10 +12,15 @@ export function BrandingProvider({ children, initialBranding }: { children: Reac
 	const [iconVersion, setIconVersion] = useState(0);
 
 	function applyBranding(nextBranding: Branding) {
+		const nextVersion = Date.now();
 		setBranding(nextBranding);
-		setIconVersion(Date.now());
+		setIconVersion(nextVersion);
 		if (document.title === "LBK Mail" || document.title === branding.appName) {
 			document.title = nextBranding.appName;
+		}
+		const faviconLink = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
+		if (faviconLink) {
+			faviconLink.href = `/api/branding/favicon?v=${nextVersion}`;
 		}
 	}
 
