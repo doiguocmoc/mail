@@ -743,6 +743,15 @@
       "statements": [
         "ALTER TABLE domains ADD COLUMN brand_favicon_key varchar(255);"
       ]
+    },
+    {
+      "name": "0056_backup_google_drives.sql",
+      "statements": [
+        "ALTER TABLE `backup_settings` ADD COLUMN `max_backups` bigint;",
+        "ALTER TABLE `backup_settings` ADD COLUMN `google_client_id` longtext;",
+        "ALTER TABLE `backup_settings` ADD COLUMN `google_client_secret` longtext;",
+        "CREATE TABLE `backup_drive_targets` (\r\n\t`id` varchar(191) NOT NULL,\r\n\t`name` longtext NOT NULL,\r\n\t`auth_type` varchar(64) NOT NULL DEFAULT 'oauth',\r\n\t`account_email` longtext,\r\n\t`folder_id` longtext NOT NULL DEFAULT ('root'),\r\n\t`subfolder` longtext,\r\n\t`credentials` longtext NOT NULL,\r\n\t`enabled` boolean NOT NULL DEFAULT true,\r\n\t`last_status` varchar(64),\r\n\t`last_error` longtext,\r\n\t`last_synced_at` bigint,\r\n\t`created_at` bigint NOT NULL,\r\n\t`updated_at` bigint NOT NULL,\r\n\tCONSTRAINT `backup_drive_targets_id` PRIMARY KEY(`id`)\r\n);"
+      ]
     }
   ]
 }

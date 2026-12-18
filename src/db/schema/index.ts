@@ -1771,7 +1771,37 @@ export const backupSettings = sqliteTable("backup_settings", {
 	scheduleValue: integer("schedule_value"),
 	retentionEnabled: bool("retention_enabled").notNull().default(false),
 	retentionDays: integer("retention_days").notNull().default(30),
+	/** Maximum number of backups kept locally and on each Google Drive; null means unlimited. */
+	maxBackups: integer("max_backups"),
+	/** Google OAuth client used by the "Connect Google Drive" flow. */
+	googleClientId: text("google_client_id"),
+	/** Sealed Google OAuth client secret; never returned by the API. */
+	googleClientSecret: text("google_client_secret"),
 	excludedTableGroups: text("excluded_table_groups").notNull().default("[]"),
+	updatedAt: timestamp("updated_at")
+		.notNull()
+		.$defaultFn(() => new Date()),
+});
+
+export const backupDriveTargets = sqliteTable("backup_drive_targets", {
+	id: text("id").primaryKey(),
+	name: text("name").notNull(),
+	authType: text("auth_type", { enum: ["service_account", "oauth"] }).notNull().default("oauth"),
+	/** Google account email (derived from the service account key or returned by Drive after OAuth). */
+	accountEmail: text("account_email"),
+	/** Drive folder id, or "root" for the authenticated account's root folder. */
+	folderId: text("folder_id").notNull().default("root"),
+	/** Optional subfolder under folderId where backup files are stored (created on first upload). */
+	subfolder: text("subfolder"),
+	/** Encrypted JSON credentials (OAuth client/refresh token). */
+	credentials: text("credentials").notNull(),
+	enabled: bool("enabled").notNull().default(true),
+	lastStatus: text("last_status", { enum: ["ok", "error"] }),
+	lastError: text("last_error"),
+	lastSyncedAt: timestamp("last_synced_at"),
+	createdAt: timestamp("created_at")
+		.notNull()
+		.$defaultFn(() => new Date()),
 	updatedAt: timestamp("updated_at")
 		.notNull()
 		.$defaultFn(() => new Date()),
@@ -2150,6 +2180,7 @@ export const schema = {
 	driveShares,
 	auditLogs,
 	backupSettings,
+	backupDriveTargets,
 	backupRestoreState,
 	backups,
 	appSettings,

@@ -66,6 +66,9 @@ const matchesPattern = (name: string, pattern: string) => name.startsWith(patter
  */
 export const INTERNAL_TABLES = [
 	"d1_migrations",
+	// OAuth connections for backup uploads: credentials belong to one installation and must not be restored
+	// from a backup onto another one. The admin reconnects each Google Drive after a restore.
+	"backup_drive_targets",
 	// An active restore or recovery belongs only to the database being restored.
 	"backup_restore_state",
 	// The ledger of plugin migrations, rebuilt by the migration runner like the ledgers above.

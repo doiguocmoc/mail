@@ -11,6 +11,13 @@ import { authorizeBackupAdmin } from "./admin";
 import { parseBackupSettingsInput } from "./utils";
 import { hasValidSessionMutationOrigin } from "@/lib/auth/origin";
 
+function publicSettings(settings: Awaited<ReturnType<typeof getBackupSettings>>) {
+	if (!settings) return settings;
+	const { googleClientSecret: _secret, ...rest } = settings;
+	void _secret;
+	return rest;
+}
+
 export async function GET(request: Request) {
 	const auth = await authorizeBackupAdmin(request);
 	if (auth.error) return auth.error;
@@ -21,7 +28,7 @@ export async function GET(request: Request) {
 			listBackups(env),
 		]);
 		return NextResponse.json({
-			settings,
+			settings: publicSettings(settings),
 			backups: backupList,
 			configuration: getBackupConfigurationStatus(env),
 		});

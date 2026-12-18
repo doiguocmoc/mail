@@ -18,6 +18,12 @@ export function parseBackupSettingsInput(value: unknown): BackupSettingsInput | 
 	const retentionDays = Number(input.retentionDays);
 	if (!Number.isInteger(retentionDays) || retentionDays < 1 || retentionDays > 3650) return null;
 
+	let maxBackups: number | null = null;
+	if (input.maxBackups !== undefined && input.maxBackups !== null && input.maxBackups !== "") {
+		maxBackups = Number(input.maxBackups);
+		if (!Number.isInteger(maxBackups) || maxBackups < 1 || maxBackups > 3650) return null;
+	}
+
 	let scheduleValue: number | null = null;
 	if (input.scheduleType === "weekly") {
 		scheduleValue = Number(input.scheduleValue);
@@ -34,6 +40,7 @@ export function parseBackupSettingsInput(value: unknown): BackupSettingsInput | 
 		scheduleValue,
 		retentionEnabled: input.retentionEnabled,
 		retentionDays,
+		maxBackups,
 		excludedTableGroups,
 	};
 }

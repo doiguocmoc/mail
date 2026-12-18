@@ -1,10 +1,11 @@
 import { and, desc, eq, gte, inArray, lt } from "drizzle-orm";
 import { getDb } from "@/db";
-import { backups, backupSettings } from "@/db/schema";
+import { backupDriveTargets, backups, backupSettings } from "@/db/schema";
 import { newId } from "@/lib/ids";
 import type { BackupScheduleType, BackupTableGroupId } from "./types";
 import { BACKUP_SETTINGS_ID, getUtcDayBounds, isBackupDue } from "./utils";
 import { parseExcludedBackupTableGroups } from "./table-groups";
+import { openGoogleText, sealGoogleText } from "./google-drive";
 
 export async function getBackupSettings(env: AppEnv) {
 	const db = getDb(env);
@@ -13,7 +14,13 @@ export async function getBackupSettings(env: AppEnv) {
 		.from(backupSettings)
 		.where(eq(backupSettings.id, BACKUP_SETTINGS_ID))
 		.limit(1);
-	return settings ? { ...settings, excludedTableGroups: parseExcludedBackupTableGroups(settings.excludedTableGroups) } : undefined;
+	if (!settings) return undefined;
+	return {
+		...settings,
+		excludedTableGroups: parseExcludedBackupTableGroups(settings.excludedTableGroups),
+		googleClientId: settings.googleClientId ?? null,
+		googleClientSecret: settings.googleClientSecret ?? null,
+	};
 }
 
 /** A backup normally finishes in minutes; one still queued or running after this was killed with its Worker. */
@@ -79,6 +86,7 @@ export async function updateBackupSettings(
 		scheduleValue: number | null;
 		retentionEnabled: boolean;
 		retentionDays: number;
+		maxBackups: number | null;
 		excludedTableGroups: BackupTableGroupId[];
 	},
 ) {
@@ -87,6 +95,37 @@ export async function updateBackupSettings(
 		.update(backupSettings)
 		.set({ ...settings, excludedTableGroups: JSON.stringify(excludedTableGroups), updatedAt: new Date() })
 		.where(eq(backupSettings.id, BACKUP_SETTINGS_ID));
+	if (settings.maxBackups !== null) {
+		await pruneLocalBackupsToLimit(env, settings.maxBackups);
+	}
+}
+
+/** Saves the Google OAuth client used by the Backup settings "Connect Google Drive" flow. */
+export async function updateBackupGoogleClient(
+	env: AppEnv,
+	input: { clientId: string | null; clientSecret: string | null },
+): Promise<void> {
+	const sealedSecret = input.clientSecret ? await sealGoogleText(env, input.clientSecret, "backup-google-client") : null;
+	await getDb(env)
+		.update(backupSettings)
+		.set({
+			googleClientId: input.clientId || null,
+			googleClientSecret: sealedSecret,
+			updatedAt: new Date(),
+		})
+		.where(eq(backupSettings.id, BACKUP_SETTINGS_ID));
+}
+
+/** Returns the Google OAuth client, decrypting its secret; null when not configured. */
+export async function getBackupGoogleClient(
+	env: AppEnv,
+): Promise<{ clientId: string; clientSecret: string; hasClientSecret: boolean; redirectUri: string } | null> {
+	const settings = await getBackupSettings(env);
+	const clientId = settings?.googleClientId?.trim() || "";
+	const storedSecret = settings?.googleClientSecret?.trim() || "";
+	if (!clientId || !storedSecret) return null;
+	const clientSecret = await openGoogleText(env, storedSecret, "backup-google-client");
+	return { clientId, clientSecret, hasClientSecret: true, redirectUri: "" };
 }
 
 export async function deleteBackup(env: AppEnv, id: string): Promise<boolean> {
@@ -101,3 +140,23 @@ export async function deleteBackup(env: AppEnv, id: string): Promise<boolean> {
 	await db.delete(backups).where(eq(backups.id, id));
 	return true;
 }
+
+/** Deletes the oldest completed/failed local backup rows beyond `maxBackups`. */
+export async function pruneLocalBackupsToLimit(env: AppEnv, maxBackups: number): Promise<number> {
+	if (!Number.isInteger(maxBackups) || maxBackups < 1) return 0;
+	const db = getDb(env);
+	const finished = await db
+		.select()
+		.from(backups)
+		.where(inArray(backups.status, ["completed", "failed"]))
+		.orderBy(desc(backups.createdAt));
+	const excess = finished.slice(maxBackups);
+	for (const backup of excess) {
+		if (backup.r2Key) await env.BUCKET.delete(backup.r2Key);
+		await db.delete(backups).where(eq(backups.id, backup.id));
+	}
+	return excess.length;
+}
+
+// Re-export so callers that only import service can enumerate Drive targets.
+export { backupDriveTargets };

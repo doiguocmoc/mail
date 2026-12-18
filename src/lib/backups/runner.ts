@@ -2,7 +2,13 @@ import { and, eq, inArray, lt } from "drizzle-orm";
 import { getDb } from "@/db";
 import { backups } from "@/db/schema";
 import { writeDatabaseBackup } from "./export";
-import { createScheduledBackupIfDue, failStuckBackups, getBackupSettings } from "./service";
+import { pruneAllDriveTargets, uploadBackupToDriveTargets } from "./drive-targets";
+import {
+	createScheduledBackupIfDue,
+	failStuckBackups,
+	getBackupSettings,
+	pruneLocalBackupsToLimit,
+} from "./service";
 import { BACKUP_PREFIX, createBackupFilename } from "./utils";
 
 export async function runDatabaseBackup(env: AppEnv, backupId: string): Promise<void> {
@@ -29,6 +35,19 @@ export async function runDatabaseBackup(env: AppEnv, backupId: string): Promise<
 				error: null,
 			})
 			.where(eq(backups.id, backupId));
+
+		// Push a copy to every enabled Google Drive; failures are recorded per Drive and never fail the local backup.
+		await uploadBackupToDriveTargets(env, {
+			backupId,
+			filename,
+			maxBackups: settings?.maxBackups ?? null,
+			loadBytes: async () => {
+				const object = await env.BUCKET.get(r2Key);
+				if (!object) throw new Error("The backup file could not be read for Google Drive upload");
+				return new Uint8Array(await object.arrayBuffer());
+			},
+		});
+
 		await deleteExpiredBackups(env);
 	} catch (error) {
 		const message = error instanceof Error ? error.message : "Backup failed";
@@ -48,26 +67,32 @@ export async function runScheduledDatabaseBackup(env: AppEnv, now: Date): Promis
 		return;
 	}
 	await deleteExpiredBackups(env);
+	await pruneAllDriveTargets(env, (await getBackupSettings(env))?.maxBackups ?? null);
 }
 
 export async function deleteExpiredBackups(env: AppEnv): Promise<number> {
 	const settings = await getBackupSettings(env);
-	if (!settings?.retentionEnabled) return 0;
-
-	const cutoff = new Date(Date.now() - settings.retentionDays * 86_400_000);
-	const db = getDb(env);
-	const expired = await db
-		.select()
-		.from(backups)
-		.where(
-			and(
-				lt(backups.createdAt, cutoff),
-				inArray(backups.status, ["completed", "failed"]),
-			),
-		);
-	for (const backup of expired) {
-		if (backup.r2Key) await env.BUCKET.delete(backup.r2Key);
-		await db.delete(backups).where(eq(backups.id, backup.id));
+	let removed = 0;
+	if (settings?.retentionEnabled) {
+		const cutoff = new Date(Date.now() - settings.retentionDays * 86_400_000);
+		const db = getDb(env);
+		const expired = await db
+			.select()
+			.from(backups)
+			.where(
+				and(
+					lt(backups.createdAt, cutoff),
+					inArray(backups.status, ["completed", "failed"]),
+				),
+			);
+		for (const backup of expired) {
+			if (backup.r2Key) await env.BUCKET.delete(backup.r2Key);
+			await db.delete(backups).where(eq(backups.id, backup.id));
+		}
+		removed += expired.length;
 	}
-	return expired.length;
+	if (settings?.maxBackups !== null && settings?.maxBackups !== undefined) {
+		removed += await pruneLocalBackupsToLimit(env, settings.maxBackups);
+	}
+	return removed;
 }

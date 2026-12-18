@@ -788,6 +788,15 @@
       "statements": [
         "ALTER TABLE domains ADD COLUMN brand_favicon_key text;"
       ]
+    },
+    {
+      "name": "0056_backup_google_drives.sql",
+      "statements": [
+        "ALTER TABLE \"backup_settings\" ADD COLUMN \"max_backups\" bigint;",
+        "ALTER TABLE \"backup_settings\" ADD COLUMN \"google_client_id\" text;",
+        "ALTER TABLE \"backup_settings\" ADD COLUMN \"google_client_secret\" text;",
+        "CREATE TABLE \"backup_drive_targets\" (\r\n\t\"id\" text PRIMARY KEY NOT NULL,\r\n\t\"name\" text NOT NULL,\r\n\t\"auth_type\" text DEFAULT 'oauth' NOT NULL,\r\n\t\"account_email\" text,\r\n\t\"folder_id\" text DEFAULT 'root' NOT NULL,\r\n\t\"subfolder\" text,\r\n\t\"credentials\" text NOT NULL,\r\n\t\"enabled\" boolean DEFAULT true NOT NULL,\r\n\t\"last_status\" text,\r\n\t\"last_error\" text,\r\n\t\"last_synced_at\" bigint,\r\n\t\"created_at\" bigint NOT NULL,\r\n\t\"updated_at\" bigint NOT NULL\r\n);"
+      ]
     }
   ]
 }

@@ -1,6 +1,6 @@
 import { authFetch } from "@/lib/auth/client";
 import { formatUserDate } from "@/lib/time/utils";
-import type { BackupItem, BackupsResponse, BackupSettings } from "./types";
+import type { BackupDriveTarget, BackupItem, BackupGoogleOAuth, BackupsResponse, BackupSettings } from "./types";
 import { prepareUpload } from "@/lib/uploads/client";
 import type { RestorePreview } from "@/lib/backups/preview";
 
@@ -41,6 +41,53 @@ export async function removeBackup(id: string): Promise<void> {
 	const response = await authFetch(`/api/backups/${id}`, { method: "DELETE" });
 	const data = (await response.json()) as { error?: string };
 	if (!response.ok) throw new Error(data.error ?? "Failed to delete backup");
+}
+
+export async function saveGoogleClient(input: { clientId: string; clientSecret: string }): Promise<BackupGoogleOAuth> {
+	const response = await authFetch("/api/backups/drive/oauth/config", {
+		method: "PUT",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify(input),
+	});
+	const data = (await response.json()) as BackupGoogleOAuth & { error?: string };
+	if (!response.ok) throw new Error(data.error ?? "Failed to save Google OAuth settings");
+	return data;
+}
+
+export function googleDriveConnectUrl(input: { name?: string; folder?: string; subfolder?: string }): string {
+	const params = new URLSearchParams();
+	if (input.name?.trim()) params.set("name", input.name.trim());
+	if (input.folder?.trim()) params.set("folder", input.folder.trim());
+	if (input.subfolder?.trim()) params.set("subfolder", input.subfolder.trim());
+	const query = params.toString();
+	return `/api/backups/drive/oauth/start${query ? `?${query}` : ""}`;
+}
+
+export async function updateDriveTarget(
+	id: string,
+	patch: { name?: string; folderId?: string; subfolder?: string | null; enabled?: boolean },
+): Promise<BackupDriveTarget> {
+	const response = await authFetch(`/api/backups/drive/targets/${encodeURIComponent(id)}`, {
+		method: "PATCH",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify(patch),
+	});
+	const data = (await response.json()) as { target?: BackupDriveTarget; error?: string };
+	if (!response.ok || !data.target) throw new Error(data.error ?? "Failed to update Google Drive");
+	return data.target;
+}
+
+export async function deleteDriveTarget(id: string): Promise<void> {
+	const response = await authFetch(`/api/backups/drive/targets/${encodeURIComponent(id)}`, { method: "DELETE" });
+	const data = (await response.json()) as { error?: string };
+	if (!response.ok) throw new Error(data.error ?? "Failed to remove Google Drive");
+}
+
+export async function testDriveTarget(id: string): Promise<{ target: BackupDriveTarget; folderName: string | null }> {
+	const response = await authFetch(`/api/backups/drive/targets/${encodeURIComponent(id)}/test`, { method: "POST" });
+	const data = (await response.json()) as { target?: BackupDriveTarget; folderName?: string | null; error?: string };
+	if (!response.ok || !data.target) throw new Error(data.error ?? "Google Drive connection failed");
+	return { target: data.target, folderName: data.folderName ?? null };
 }
 
 export async function previewRestore(file: File): Promise<RestorePreview> {

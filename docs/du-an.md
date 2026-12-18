@@ -172,6 +172,7 @@ bundle:
 | `0125_domain_admin.sql` | `0049_domain_admin.sql` | `0049_domain_admin.sql` | Thêm `domains.admin_user_id` (admin theo domain) |
 | `0126_webmail_hostname.sql` | `0050_webmail_hostname.sql` | `0050_webmail_hostname.sql` | Thêm `domains.webmail_hostname` (host webmail tuỳ chỉnh) |
 | `0127_drop_license_settings.sql` | `0051_drop_license_settings.sql` | `0051_drop_license_settings.sql` | Xoá bảng `license_settings` (bỏ giấy phép) |
+| `0132_backup_google_drives.sql` | `0056_backup_google_drives.sql` | `0056_backup_google_drives.sql` | Thêm `backup_settings.max_backups`, `google_client_id`, `google_client_secret` và bảng `backup_drive_targets` (sao lưu nhiều Google Drive) |
 
 ## 6. Trạng thái triển khai và việc còn lại
 

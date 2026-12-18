@@ -15,9 +15,22 @@ A backup holds database records. Mail files and attachments stay in [file storag
 1. Under **Settings**, turn on **Automatic backup**.
 2. Choose daily, weekly or monthly (days 1–28). It runs at 02:00 UTC.
 3. Optional: delete old backups after a number of days.
-4. Select **Save settings**.
+4. Optional: set **Maximum backups to keep** to keep only the newest N backups on the server and on each Google Drive. Leave it empty for unlimited.
+5. Select **Save settings**.
 
 Keep all table groups selected. **Only a backup with every group can be restored.**
+
+## Google Drive backups
+
+Every backup can be copied to one or more Google Drives:
+
+1. In **Admin → Backups → Google Drive backups**, create a Google OAuth 2.0 Client ID (Web application) in Google Cloud Console, enable the Google Drive API, and copy the shown **Authorized redirect URI** into the client.
+2. Paste the **Client ID** and **Client Secret**, then select **Save OAuth app**.
+3. Fill in an optional connection name, a Drive folder link or ID (empty means the account's My Drive) and a subfolder name, then select **Connect Google Drive** and approve access.
+4. Repeat to connect more Google Drives. Each connected Drive receives a copy of every new backup.
+5. Use **Test** to check a connection, **Pause** to stop uploading to it, or the trash button to remove it without deleting the files already in Drive.
+
+When **Maximum backups to keep** is set, the oldest LBK Mail backup files beyond the limit are deleted in each Drive folder. Set `LBKMAIL_ENCRYPTION_KEY` (16+ characters) on the server to encrypt the saved Google credentials; without it they are stored unencrypted.
 
 ## Restore
 

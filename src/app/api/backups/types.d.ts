@@ -6,5 +6,6 @@ export type BackupSettingsInput = {
 	scheduleValue: number | null;
 	retentionEnabled: boolean;
 	retentionDays: number;
+	maxBackups: number | null;
 	excludedTableGroups: BackupTableGroupId[];
 };

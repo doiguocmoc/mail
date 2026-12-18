@@ -10,6 +10,7 @@ export type BackupSettings = {
 	scheduleValue: number | null;
 	retentionEnabled: boolean;
 	retentionDays: number;
+	maxBackups: number | null;
 	excludedTableGroups: BackupTableGroupId[];
 	updatedAt: string;
 };
@@ -26,9 +27,32 @@ export type BackupItem = {
 	completedAt: string | null;
 };
 
+export type BackupDriveTarget = {
+	id: string;
+	name: string;
+	accountEmail: string | null;
+	folderId: string;
+	subfolder: string | null;
+	enabled: boolean;
+	lastStatus: "ok" | "error" | null;
+	lastError: string | null;
+	lastSyncedAt: string | null;
+	createdAt: string;
+	updatedAt: string;
+};
+
+export type BackupGoogleOAuth = {
+	clientId: string;
+	hasClientSecret: boolean;
+	redirectUri: string;
+	encryptionAvailable: boolean;
+};
+
 export type BackupsResponse = {
-	settings: BackupSettings;
+	settings: BackupSettings | null;
 	backups: BackupItem[];
+	driveTargets: BackupDriveTarget[];
+	googleOAuth: BackupGoogleOAuth;
 	configuration: {
 		configured: boolean;
 		missing: string[];
