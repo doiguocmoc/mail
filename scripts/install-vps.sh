@@ -1,8 +1,12 @@
 #!/bin/bash
 # One-command automated installer for LBK Mail on Ubuntu / Debian VPS.
 # Usage:
-#   curl -fsSL https://raw.githubusercontent.com/doiguocmoc/mail/main/scripts/install-vps.sh | sudo bash -s -- example.com
-#   sudo bash scripts/install-vps.sh example.com [mail.example.com]
+#   Fresh install:
+#     curl -fsSL https://raw.githubusercontent.com/doiguocmoc/mail/main/scripts/install-vps.sh | sudo bash -s -- your-domain.com
+#     sudo bash scripts/install-vps.sh your-domain.com [mail.your-domain.com]
+#   Update existing install (domain can be omitted):
+#     curl -fsSL https://raw.githubusercontent.com/doiguocmoc/mail/main/scripts/install-vps.sh | sudo bash
+#     curl -fsSL https://raw.githubusercontent.com/doiguocmoc/mail/main/scripts/update-vps.sh | sudo bash
 #
 # Optional env vars:
 #   INSTALL_DIR=/opt/lbkmail
@@ -18,34 +22,57 @@ log()  { printf '\n\033[1;34m[LBK Mail]\033[0m %s\n' "$*"; }
 warn() { printf '\033[1;33m[WARN]\033[0m %s\n' "$*" >&2; }
 err()  { printf '\033[1;31m[ERROR]\033[0m %s\n' "$*" >&2; exit 1; }
 
+trim() {
+  local s="$1"
+  s="${s#"${s%%[![:space:]]*}"}"
+  s="${s%"${s##*[![:space:]]}"}"
+  printf '%s' "$s"
+}
+
+normalize_host() {
+  local h
+  h="$(trim "$1")"
+  h="$(printf '%s' "$h" | tr '[:upper:]' '[:lower:]')"
+  h="${h#http://}"
+  h="${h#https://}"
+  h="${h%%/*}"
+  h="${h%%:*}"
+  h="${h%.}"
+  printf '%s' "$h"
+}
+
+is_placeholder_domain() {
+  local d="${1%.}"
+  d="$(printf '%s' "$d" | tr '[:upper:]' '[:lower:]')"
+  case "$d" in
+    example.com|*.example.com|\
+    example.org|*.example.org|\
+    example.net|*.example.net|\
+    yourdomain.com|*.yourdomain.com)
+      return 0
+      ;;
+    *)
+      return 1
+      ;;
+  esac
+}
+
+is_valid_hostname() {
+  printf '%s' "$1" | grep -Eq '^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$'
+}
+
+install_cli() {
+  local dir="$1"
+  if [ -f "$dir/scripts/lbkmail" ]; then
+    mkdir -p /etc/lbkmail
+    printf '%s\n' "$dir" > /etc/lbkmail/install-dir
+    chmod 644 /etc/lbkmail/install-dir
+    install -m 755 "$dir/scripts/lbkmail" /usr/local/bin/lbkmail
+  fi
+}
+
 if [ "${EUID:-$(id -u)}" -ne 0 ]; then
   err "Vui lòng chạy script với quyền root (sudo)."
-fi
-
-DOMAIN="${1:-${DOMAIN:-}}"
-if [ -z "$DOMAIN" ] && [ -r /dev/tty ]; then
-  printf 'Nhập tên miền chính (ví dụ example.com): ' > /dev/tty
-  IFS= read -r DOMAIN < /dev/tty || true
-fi
-DOMAIN="${DOMAIN#http://}"
-DOMAIN="${DOMAIN#https://}"
-DOMAIN="${DOMAIN%%/*}"
-DOMAIN="${DOMAIN%.}"
-DOMAIN="$(printf '%s' "$DOMAIN" | tr '[:upper:]' '[:lower:]')"
-
-if [ -z "$DOMAIN" ]; then
-  err "Thiếu tên miền. Cách dùng: sudo bash install-vps.sh example.com [mail.example.com]"
-fi
-
-if ! printf '%s' "$DOMAIN" | grep -Eq '^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$'; then
-  err "Tên miền không hợp lệ: $DOMAIN"
-fi
-
-MAIL_HOSTNAME="${2:-${MAIL_HOSTNAME:-mail.$DOMAIN}}"
-MAIL_HOSTNAME="${MAIL_HOSTNAME%.}"
-MAIL_HOSTNAME="$(printf '%s' "$MAIL_HOSTNAME" | tr '[:upper:]' '[:lower:]')"
-if ! printf '%s' "$MAIL_HOSTNAME" | grep -Eq '^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$'; then
-  err "MAIL_HOSTNAME không hợp lệ: $MAIL_HOSTNAME"
 fi
 
 REPO_URL="${REPO_URL:-https://github.com/doiguocmoc/mail.git}"
@@ -66,6 +93,102 @@ if [ -z "${INSTALL_DIR:-}" ]; then
   else
     INSTALL_DIR="/opt/lbkmail"
   fi
+fi
+
+# Detect existing installation
+ENV_FILE="$INSTALL_DIR/.env.docker"
+IS_INSTALLED=0
+EXISTING_MAIL_HOSTNAME=""
+EXISTING_APP_URL=""
+if [ -f "$INSTALL_DIR/docker-compose.yml" ] && [ -f "$ENV_FILE" ]; then
+  EXISTING_MAIL_HOSTNAME="$(sed -n 's/^MAIL_HOSTNAME=//p' "$ENV_FILE" | head -1 | tr -d '\r\n"'\''')"
+  EXISTING_MAIL_HOSTNAME="$(normalize_host "$EXISTING_MAIL_HOSTNAME")"
+  EXISTING_APP_URL="$(sed -n 's/^APP_URL=//p' "$ENV_FILE" | head -1 | tr -d '\r\n"'\''')"
+  if [ -n "$EXISTING_MAIL_HOSTNAME" ] && is_valid_hostname "$EXISTING_MAIL_HOSTNAME" && ! is_placeholder_domain "$EXISTING_MAIL_HOSTNAME"; then
+    IS_INSTALLED=1
+  elif [ -n "$EXISTING_APP_URL" ]; then
+    APP_HOST="$(normalize_host "$EXISTING_APP_URL")"
+    if [ -n "$APP_HOST" ] && ! printf '%s' "$APP_HOST" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$' && is_valid_hostname "$APP_HOST" && ! is_placeholder_domain "$APP_HOST"; then
+      EXISTING_MAIL_HOSTNAME="$APP_HOST"
+      IS_INSTALLED=1
+    fi
+  fi
+fi
+
+RAW_DOMAIN="$(trim "${1:-${DOMAIN:-}}")"
+RAW_MAIL_HOSTNAME="$(trim "${2:-${MAIL_HOSTNAME:-}}")"
+
+# If already installed and no domain argument is provided, switch to safe update mode
+if [ "$IS_INSTALLED" -eq 1 ] && [ -z "$RAW_DOMAIN" ] && [ -z "$RAW_MAIL_HOSTNAME" ]; then
+  log "Phát hiện LBK Mail đã cài đặt tại $INSTALL_DIR (mail host: $EXISTING_MAIL_HOSTNAME)."
+  log "Bỏ qua tham số tên miền và chuyển sang chế độ cập nhật..."
+
+  if ! command -v docker >/dev/null 2>&1 || ! docker compose version >/dev/null 2>&1; then
+    err "Không tìm thấy Docker hoặc Docker Compose plugin. Vui lòng kiểm tra môi trường VPS."
+  fi
+
+  if [ -d "$INSTALL_DIR/.git" ]; then
+    log "Đang kéo mã nguồn mới nhất tại $INSTALL_DIR..."
+    git -C "$INSTALL_DIR" pull --ff-only || err "Không thể git pull tự động trong $INSTALL_DIR. Vui lòng kiểm tra bằng: git -C $INSTALL_DIR status"
+  else
+    warn "$INSTALL_DIR không phải git repo, bỏ qua bước git pull."
+  fi
+
+  install_cli "$INSTALL_DIR"
+
+  mkdir -p /var/lib/mailflare-postfix
+  chown 1000:1000 /var/lib/mailflare-postfix
+  chmod 775 /var/lib/mailflare-postfix
+
+  log "Build và khởi động lại container LBK Mail..."
+  cd "$INSTALL_DIR"
+  docker compose up -d --build
+
+  cat <<EOF
+
+====================================================================
+  LBK Mail đã cập nhật xong!
+====================================================================
+  Thư mục cài đặt  : ${INSTALL_DIR}
+  Mail hostname    : ${EXISTING_MAIL_HOSTNAME}
+  Địa chỉ web      : ${EXISTING_APP_URL:-https://${EXISTING_MAIL_HOSTNAME}}
+
+  Lưu ý: Chế độ cập nhật giữ nguyên .env.docker, Caddy, OpenDKIM và Postfix hiện tại.
+  Lần sau bạn chỉ cần chạy:
+    sudo lbkmail update
+====================================================================
+EOF
+  exit 0
+fi
+
+DOMAIN="$RAW_DOMAIN"
+if [ -z "$DOMAIN" ] && { : < /dev/tty; } 2>/dev/null; then
+  printf 'Nhập tên miền chính (ví dụ: your-domain.com): ' > /dev/tty 2>/dev/null || true
+  IFS= read -r DOMAIN < /dev/tty 2>/dev/null || true
+fi
+DOMAIN="$(normalize_host "$DOMAIN")"
+
+if [ -z "$DOMAIN" ]; then
+  err "Thiếu tên miền. Vì VPS chưa cài đặt LBK Mail, bạn bắt buộc phải truyền tên miền thật (không dùng example.com).
+  Ví dụ: curl -fsSL https://raw.githubusercontent.com/doiguocmoc/mail/main/scripts/install-vps.sh | sudo bash -s -- your-domain.com"
+fi
+
+if is_placeholder_domain "$DOMAIN"; then
+  err "Không được dùng tên miền mẫu \"$DOMAIN\". Vui lòng thay bằng tên miền thật của bạn.
+  Ví dụ: curl -fsSL https://raw.githubusercontent.com/doiguocmoc/mail/main/scripts/install-vps.sh | sudo bash -s -- your-domain.com"
+fi
+
+if ! is_valid_hostname "$DOMAIN"; then
+  err "Tên miền không hợp lệ: $DOMAIN"
+fi
+
+MAIL_HOSTNAME="${RAW_MAIL_HOSTNAME:-mail.$DOMAIN}"
+MAIL_HOSTNAME="$(normalize_host "$MAIL_HOSTNAME")"
+if is_placeholder_domain "$MAIL_HOSTNAME"; then
+  err "Không được dùng MAIL_HOSTNAME mẫu \"$MAIL_HOSTNAME\". Vui lòng truyền hostname thật của bạn."
+fi
+if ! is_valid_hostname "$MAIL_HOSTNAME"; then
+  err "MAIL_HOSTNAME không hợp lệ: $MAIL_HOSTNAME"
 fi
 
 log "Cài đặt LBK Mail cho domain: $DOMAIN (mail host: $MAIL_HOSTNAME)"
@@ -303,6 +426,9 @@ log "Kết nối OpenDKIM milter vào Postfix..."
 postconf -e "smtpd_milters = inet:127.0.0.1:8891" "non_smtpd_milters = inet:127.0.0.1:8891" "milter_default_action = accept"
 systemctl restart opendkim postfix
 
+# 10b. Install `lbkmail` CLI helper
+install_cli "$INSTALL_DIR"
+
 # 11. Summary & DNS checklist
 cat <<EOF
 
@@ -314,6 +440,7 @@ cat <<EOF
   IP công khai VPS         : ${PUBLIC_IP:-<vps-ip>}
   Mail hostname            : ${MAIL_HOSTNAME}
   Thư mục cài đặt          : ${INSTALL_DIR}
+  Lệnh cập nhật về sau     : sudo lbkmail update
 
   Cấu hình các bản ghi DNS sau tại nhà cung cấp tên miền:
   ------------------------------------------------------------------

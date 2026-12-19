@@ -75,16 +75,38 @@ Container ◀──(/data/postfix-bridge)──▶ /var/lib/mailflare-postfix �
 ## Cài đặt nhanh tự động trên VPS (1 lệnh)
 
 Yêu cầu VPS **Ubuntu 22.04 / 24.04** hoặc **Debian 12** mới, có IPv4 tĩnh và quyền `root` / `sudo`.
-Thay `example.com` bằng tên miền chính của bạn:
+Thay `your-domain.com` bằng tên miền thật của bạn (**bắt buộc** khi cài mới, script sẽ từ chối `example.com`):
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/doiguocmoc/mail/main/scripts/install-vps.sh | sudo bash -s -- example.com
+curl -fsSL https://raw.githubusercontent.com/doiguocmoc/mail/main/scripts/install-vps.sh | sudo bash -s -- your-domain.com
 ```
 
 Hoặc nếu đã clone repo về máy:
 
 ```bash
-sudo bash scripts/install-vps.sh example.com
+sudo bash scripts/install-vps.sh your-domain.com
+```
+
+### Cập nhật VPS đã cài đặt
+
+Sau khi cài đặt (hoặc sau 1 lần cập nhật), bạn chỉ cần chạy lệnh CLI đã cài sẵn:
+
+```bash
+sudo lbkmail update
+```
+
+Ngoài ra `lbkmail` còn hỗ trợ `lbkmail status`, `lbkmail logs`, `lbkmail restart`.
+
+Nếu VPS cài từ bản cũ chưa có lệnh `lbkmail`, chạy 1 trong 2 lệnh sau để cập nhật và tự cài luôn `lbkmail`:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/doiguocmoc/mail/main/scripts/update-vps.sh | sudo bash
+```
+
+Hoặc chạy lại lệnh cài đặt mà **không cần truyền tên miền** (script tự nhận diện bản cài cũ, giữ nguyên `.env.docker`, Caddy, OpenDKIM, Postfix và chỉ cập nhật code + rebuild container):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/doiguocmoc/mail/main/scripts/install-vps.sh | sudo bash
 ```
 
 Script [`scripts/install-vps.sh`](scripts/install-vps.sh) sẽ tự động thực hiện toàn bộ:
