@@ -121,11 +121,26 @@ export default function PostfixSyncCard({ domains }: { domains: Domain[] }) {
   }
 
   const st = data.status;
+  const isDefaultProviderPtr = (host: string) => {
+    const normalized = host.trim().toLowerCase().replace(/\.+$/, "");
+    return (
+      normalized === "static.vnpt.vn" ||
+      [
+        ".vultrusercontent.com",
+        ".linodeusercontent.com",
+        ".googleusercontent.com",
+        ".compute.amazonaws.com",
+        ".clients.your-server.de",
+        ".contaboserver.net",
+        ".static.vnpt.vn",
+      ].some((suffix) => normalized.endsWith(suffix))
+    );
+  };
   const suggestions = Array.from(
     new Set(
       domains
         .map((d) => `mail.${d.hostname}`)
-        .concat(st?.ptr && st.ptr !== "static.vnpt.vn" ? [st.ptr] : []),
+        .concat(st?.ptr && !isDefaultProviderPtr(st.ptr) ? [st.ptr] : []),
     ),
   );
 

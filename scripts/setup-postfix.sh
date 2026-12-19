@@ -17,7 +17,10 @@ if [ -n "$PUBLIC_IP" ] && command -v dig >/dev/null 2>&1; then
   PTR_HOST=$(dig +short -x "$PUBLIC_IP" 2>/dev/null | sed 's/\.$//' | head -1)
 fi
 
-MAIL_HOST="${1:-${MAIL_HOSTNAME:-${PTR_HOST:-mail.local.test}}}"
+EXPLICIT_MAIL_HOST="${1:-${MAIL_HOSTNAME:-}}"
+EXPLICIT_MAIL_HOST="${EXPLICIT_MAIL_HOST%.}"
+EXPLICIT_MAIL_HOST="$(printf '%s' "$EXPLICIT_MAIL_HOST" | tr '[:upper:]' '[:lower:]')"
+MAIL_HOST="${EXPLICIT_MAIL_HOST:-${PTR_HOST:-mail.local.test}}"
 MAIL_HOST="${MAIL_HOST%.}"
 [ -z "$MAIL_HOST" ] && MAIL_HOST="mail.local.test"
 
@@ -99,6 +102,22 @@ BRIDGE_DIR="/var/lib/mailflare-postfix"
 mkdir -p "$BRIDGE_DIR"
 chown 1000:1000 "$BRIDGE_DIR"
 chmod 775 "$BRIDGE_DIR"
+
+# If an explicit mail hostname was provided, persist custom mode in desired.json
+# so mailflare-postfix-sync does not overwrite it with a default VPS PTR record.
+if [ -n "$EXPLICIT_MAIL_HOST" ] && [ "$EXPLICIT_MAIL_HOST" != "mail.local.test" ] && \
+  printf '%s' "$EXPLICIT_MAIL_HOST" | grep -Eq '^[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(\.[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+$'; then
+  cat <<EOF > "$BRIDGE_DIR/.desired.json.tmp"
+{
+  "mode": "custom",
+  "mailHostname": "$EXPLICIT_MAIL_HOST",
+  "requestedAt": "$(date -u +"%Y-%m-%dT%H:%M:%SZ")"
+}
+EOF
+  chmod 644 "$BRIDGE_DIR/.desired.json.tmp"
+  chown 1000:1000 "$BRIDGE_DIR/.desired.json.tmp"
+  mv -f "$BRIDGE_DIR/.desired.json.tmp" "$BRIDGE_DIR/desired.json"
+fi
 
 cat <<'SYNC_EOF' > /usr/local/bin/mailflare-postfix-sync
 #!/bin/bash

@@ -36,6 +36,20 @@ export type PostfixBridgeSnapshot = {
 
 const FQDN_RE = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/;
 const IGNORED_HOSTNAMES = new Set(["mail.local.test", "static.vnpt.vn", "localhost", "localhost.localdomain"]);
+const IGNORED_HOSTNAME_SUFFIXES = [
+	".vultrusercontent.com",
+	".linodeusercontent.com",
+	".googleusercontent.com",
+	".compute.amazonaws.com",
+	".clients.your-server.de",
+	".contaboserver.net",
+	".static.vnpt.vn",
+];
+
+export function isIgnoredMailHostname(value: string): boolean {
+	const normalized = normalizeMailHostname(value);
+	return IGNORED_HOSTNAMES.has(normalized) || IGNORED_HOSTNAME_SUFFIXES.some((suffix) => normalized.endsWith(suffix));
+}
 
 export function getPostfixBridgeDir(): string {
 	return process.env.POSTFIX_BRIDGE_DIR?.trim() || path.join(process.env.DATA_DIR?.trim() || "/data", "postfix-bridge");
@@ -81,7 +95,7 @@ export function getStoredMailHostname(): string | null {
 	const status = readJsonFile<PostfixBridgeStatus>(path.join(dir, "status.json"));
 	if (status?.myhostname && isValidMailHostname(status.myhostname)) {
 		const normalized = normalizeMailHostname(status.myhostname);
-		if (!IGNORED_HOSTNAMES.has(normalized)) return normalized;
+		if (!isIgnoredMailHostname(normalized)) return normalized;
 	}
 	return null;
 }
