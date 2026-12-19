@@ -58,6 +58,11 @@ test("parseBackupSettingsInput accepts maxBackups null or 1..3650 and rejects in
 	assert.equal(lib.parseBackupSettingsInput({ ...base, maxBackups: -1 }), null);
 	assert.equal(lib.parseBackupSettingsInput({ ...base, maxBackups: 1.5 }), null);
 	assert.equal(lib.parseBackupSettingsInput({ ...base, maxBackups: 3651 }), null);
+	assert.equal(lib.parseBackupSettingsInput(base).storageTarget, "vps");
+	assert.equal(lib.parseBackupSettingsInput({ ...base, storageTarget: "vps" }).storageTarget, "vps");
+	assert.equal(lib.parseBackupSettingsInput({ ...base, storageTarget: "google_drive" }).storageTarget, "google_drive");
+	assert.equal(lib.parseBackupSettingsInput({ ...base, storageTarget: "both" }), null);
+	assert.equal(lib.parseBackupSettingsInput({ ...base, storageTarget: "s3" }), null);
 });
 
 test("Google credentials are sealed with LBKMAIL_ENCRYPTION_KEY and round-trip", async () => {
@@ -314,3 +319,125 @@ test("Drive targets CRUD keeps credentials out of the public list and enforces u
 
 // Keep readFileSync referenced for parity with other test files if unused.
 void readFileSync;
+
+test("runDatabaseBackup stores only on VPS when storageTarget is vps", async (t) => {
+	const { env, sqlite } = await newDatabase(t);
+	env.BUCKET = memoryBucket();
+	env.LBKMAIL_ENCRYPTION_KEY = ENV_KEY;
+	const creds = { clientId: "cid", clientSecret: "sec", refreshToken: "rt", accessToken: "at", accessTokenExpiresAt: Date.now() + 3600_000, email: "owner@example.test" };
+	await dbApp.createBackupDriveTarget(env, { name: "Drive VPS Test", accountEmail: creds.email, folderId: "root", subfolder: "LBK Mail Backups", credentials: creds });
+	await dbApp.updateBackupSettings(env, {
+		enabled: true,
+		scheduleType: "daily",
+		scheduleValue: null,
+		retentionEnabled: false,
+		retentionDays: 30,
+		maxBackups: null,
+		storageTarget: "vps",
+		excludedTableGroups: ["mail", "automation", "assistant", "drive"],
+	});
+	const originalFetch = globalThis.fetch;
+	let driveCalled = false;
+	try {
+		globalThis.fetch = async (input) => {
+			if (String(input).includes("googleapis.com")) driveCalled = true;
+			return Response.json({});
+		};
+		const backupId = await dbApp.createBackupRecord(env, "manual");
+		await dbApp.runDatabaseBackup(env, backupId);
+		const row = sqlite.prepare("SELECT status, r2_key FROM backups WHERE id = ?").get(backupId);
+		assert.equal(row.status, "completed");
+		assert.ok(row.r2_key);
+		assert.equal(driveCalled, false);
+		assert.equal(env.BUCKET.objects.size, 1);
+	} finally {
+		globalThis.fetch = originalFetch;
+	}
+});
+
+test("runDatabaseBackup stores only on Google Drive and removes the VPS copy when storageTarget is google_drive", async (t) => {
+	const { env, sqlite } = await newDatabase(t);
+	env.BUCKET = memoryBucket();
+	env.LBKMAIL_ENCRYPTION_KEY = ENV_KEY;
+	await dbApp.updateBackupSettings(env, {
+		enabled: true,
+		scheduleType: "daily",
+		scheduleValue: null,
+		retentionEnabled: false,
+		retentionDays: 30,
+		maxBackups: 3,
+		storageTarget: "google_drive",
+		excludedTableGroups: ["mail", "automation", "assistant", "drive"],
+	});
+	// Without an enabled Drive target, backup fails cleanly and leaves no file on VPS.
+	const failedId = await dbApp.createBackupRecord(env, "manual");
+	await assert.rejects(dbApp.runDatabaseBackup(env, failedId), /No Google Drive connection is enabled/);
+	assert.equal(sqlite.prepare("SELECT status FROM backups WHERE id = ?").get(failedId).status, "failed");
+	assert.equal(env.BUCKET.objects.size, 0);
+
+	// With an enabled Drive target, backup uploads to Drive and removes the temporary VPS object.
+	const creds = { clientId: "cid", clientSecret: "sec", refreshToken: "rt", accessToken: "at", accessTokenExpiresAt: Date.now() + 3600_000, email: "owner@example.test" };
+	await dbApp.createBackupDriveTarget(env, { name: "Drive Only Test", accountEmail: creds.email, folderId: "root", subfolder: "LBK Mail Backups", credentials: creds });
+	const originalFetch = globalThis.fetch;
+	let uploaded = false;
+	try {
+		globalThis.fetch = async (input, init = {}) => {
+			const url = String(input);
+			if (url.includes("/upload/drive/v3/files") && init.method === "POST") {
+				uploaded = true;
+				return Response.json({ id: "uploaded-only-1", name: "lbkmail-test.json" });
+			}
+			if (url.includes("/drive/v3/files?")) {
+				const decoded = decodeURIComponent(url.replace(/\+/g, " "));
+				if (decoded.includes("mimeType = 'application/vnd.google-apps.folder'")) return Response.json({ files: [{ id: "subfolder-1", name: "LBK Mail Backups" }] });
+				return Response.json({ files: [] });
+			}
+			return Response.json({});
+		};
+		const backupId = await dbApp.createBackupRecord(env, "manual");
+		await dbApp.runDatabaseBackup(env, backupId);
+		const row = sqlite.prepare("SELECT status, r2_key, error FROM backups WHERE id = ?").get(backupId);
+		assert.equal(row.status, "completed");
+		assert.equal(row.r2_key, null);
+		assert.equal(row.error, null);
+		assert.equal(uploaded, true);
+		assert.equal(env.BUCKET.objects.size, 0);
+	} finally {
+		globalThis.fetch = originalFetch;
+	}
+
+	// If all Drive uploads fail, mark backup failed and clean up the temporary VPS copy.
+	try {
+		globalThis.fetch = async () => new Response("drive down", { status: 500 });
+		const failUploadId = await dbApp.createBackupRecord(env, "manual");
+		await assert.rejects(dbApp.runDatabaseBackup(env, failUploadId), /Drive Only Test/);
+		const row = sqlite.prepare("SELECT status, r2_key FROM backups WHERE id = ?").get(failUploadId);
+		assert.equal(row.status, "failed");
+		assert.equal(row.r2_key, null);
+		assert.equal(env.BUCKET.objects.size, 0);
+	} finally {
+		globalThis.fetch = originalFetch;
+	}
+});
+
+test("updateBackupSettings does not prune local backups when storageTarget is google_drive", async (t) => {
+	const { env, sqlite } = await newDatabase(t);
+	env.BUCKET = memoryBucket();
+	env.LBKMAIL_ENCRYPTION_KEY = ENV_KEY;
+	for (let i = 1; i <= 3; i += 1) {
+		sqlite.prepare("INSERT INTO backups (id, status, trigger, r2_key, filename, created_at) VALUES (?, 'completed', 'manual', ?, ?, ?)").run(`l${i}`, `backups/database/l${i}/lbkmail-${i}.json`, `lbkmail-${i}.json`, i * 1000);
+		env.BUCKET.objects.set(`backups/database/l${i}/lbkmail-${i}.json`, { bytes: new Uint8Array([i]) });
+	}
+	await dbApp.updateBackupSettings(env, {
+		enabled: true,
+		scheduleType: "daily",
+		scheduleValue: null,
+		retentionEnabled: false,
+		retentionDays: 30,
+		maxBackups: 1,
+		storageTarget: "google_drive",
+		excludedTableGroups: [],
+	});
+	assert.equal((await dbApp.getBackupSettings(env)).storageTarget, "google_drive");
+	assert.equal(env.BUCKET.objects.size, 3);
+});

@@ -67,7 +67,11 @@ export async function PUT(request: Request) {
 	try {
 		const previous = await getBackupSettings(auth.env);
 		await updateBackupSettings(auth.env, input);
-		if (input.maxBackups !== null && input.maxBackups !== (previous?.maxBackups ?? null)) {
+		if (
+			input.storageTarget === "google_drive" &&
+			input.maxBackups !== null &&
+			input.maxBackups !== (previous?.maxBackups ?? null)
+		) {
 			await pruneAllDriveTargets(auth.env, input.maxBackups);
 		}
 		return NextResponse.json({ ok: true });

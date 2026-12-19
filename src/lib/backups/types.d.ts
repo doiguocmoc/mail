@@ -1,4 +1,5 @@
 export type BackupScheduleType = "daily" | "weekly" | "monthly";
+export type BackupStorageTarget = "vps" | "google_drive";
 export type BackupTableGroupId = "accounts" | "mail" | "automation" | "assistant" | "drive" | "system";
 
 /** A table name. Which tables exist comes from the system list and each app's `lbkmail.tables` (`tables.ts`). */

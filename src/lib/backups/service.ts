@@ -2,7 +2,7 @@ import { and, desc, eq, gte, inArray, lt } from "drizzle-orm";
 import { getDb } from "@/db";
 import { backupDriveTargets, backups, backupSettings } from "@/db/schema";
 import { newId } from "@/lib/ids";
-import type { BackupScheduleType, BackupTableGroupId } from "./types";
+import type { BackupScheduleType, BackupStorageTarget, BackupTableGroupId } from "./types";
 import { BACKUP_SETTINGS_ID, getUtcDayBounds, isBackupDue } from "./utils";
 import { parseExcludedBackupTableGroups } from "./table-groups";
 import { openGoogleText, sealGoogleText } from "./google-drive";
@@ -17,6 +17,7 @@ export async function getBackupSettings(env: AppEnv) {
 	if (!settings) return undefined;
 	return {
 		...settings,
+		storageTarget: (settings.storageTarget === "google_drive" ? "google_drive" : "vps") as BackupStorageTarget,
 		excludedTableGroups: parseExcludedBackupTableGroups(settings.excludedTableGroups),
 		googleClientId: settings.googleClientId ?? null,
 		googleClientSecret: settings.googleClientSecret ?? null,
@@ -87,15 +88,23 @@ export async function updateBackupSettings(
 		retentionEnabled: boolean;
 		retentionDays: number;
 		maxBackups: number | null;
+		storageTarget?: BackupStorageTarget;
 		excludedTableGroups: BackupTableGroupId[];
 	},
 ) {
-	const { excludedTableGroups, ...settings } = input;
+	const { excludedTableGroups, storageTarget, ...settings } = input;
+	const existing = storageTarget === undefined ? await getBackupSettings(env) : undefined;
+	const nextStorageTarget: BackupStorageTarget = storageTarget ?? existing?.storageTarget ?? "vps";
 	await getDb(env)
 		.update(backupSettings)
-		.set({ ...settings, excludedTableGroups: JSON.stringify(excludedTableGroups), updatedAt: new Date() })
+		.set({
+			...settings,
+			storageTarget: nextStorageTarget,
+			excludedTableGroups: JSON.stringify(excludedTableGroups),
+			updatedAt: new Date(),
+		})
 		.where(eq(backupSettings.id, BACKUP_SETTINGS_ID));
-	if (settings.maxBackups !== null) {
+	if (nextStorageTarget === "vps" && settings.maxBackups !== null) {
 		await pruneLocalBackupsToLimit(env, settings.maxBackups);
 	}
 }
@@ -122,6 +131,7 @@ export async function updateBackupGoogleClient(
 			retentionEnabled: false,
 			retentionDays: 30,
 			maxBackups: null,
+			storageTarget: "vps",
 			googleClientId: input.clientId || null,
 			googleClientSecret: sealedSecret,
 			excludedTableGroups: "[]",

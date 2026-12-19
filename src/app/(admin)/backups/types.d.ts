@@ -1,4 +1,4 @@
-import type { BackupTableGroupId } from "@/lib/backups/types";
+import type { BackupStorageTarget, BackupTableGroupId } from "@/lib/backups/types";
 
 export type BackupScheduleType = "daily" | "weekly" | "monthly";
 export type BackupStatus = "queued" | "running" | "completed" | "failed";
@@ -11,6 +11,7 @@ export type BackupSettings = {
 	retentionEnabled: boolean;
 	retentionDays: number;
 	maxBackups: number | null;
+	storageTarget: BackupStorageTarget;
 	excludedTableGroups: BackupTableGroupId[];
 	updatedAt: string;
 };
@@ -19,6 +20,7 @@ export type BackupItem = {
 	id: string;
 	status: BackupStatus;
 	trigger: "manual" | "scheduled";
+	r2Key: string | null;
 	filename: string | null;
 	size: number | null;
 	error: string | null;

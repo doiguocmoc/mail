@@ -1773,6 +1773,10 @@ export const backupSettings = sqliteTable("backup_settings", {
 	retentionDays: integer("retention_days").notNull().default(30),
 	/** Maximum number of backups kept locally and on each Google Drive; null means unlimited. */
 	maxBackups: integer("max_backups"),
+	/** Where new backups are stored: either local VPS storage or Google Drive (mutually exclusive). */
+	storageTarget: text("storage_target", { enum: ["vps", "google_drive"] })
+		.notNull()
+		.default("vps"),
 	/** Google OAuth client used by the "Connect Google Drive" flow. */
 	googleClientId: text("google_client_id"),
 	/** Sealed Google OAuth client secret; never returned by the API. */

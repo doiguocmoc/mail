@@ -2,7 +2,7 @@ import { and, eq, inArray, lt } from "drizzle-orm";
 import { getDb } from "@/db";
 import { backups } from "@/db/schema";
 import { writeDatabaseBackup } from "./export";
-import { uploadBackupToDriveTargets } from "./drive-targets";
+import { countEnabledBackupDriveTargets, uploadBackupToDriveTargets } from "./drive-targets";
 import {
 	createScheduledBackupIfDue,
 	failStuckBackups,
@@ -20,33 +20,61 @@ export async function runDatabaseBackup(env: AppEnv, backupId: string): Promise<
 			.where(eq(backups.id, backupId));
 
 		const settings = await getBackupSettings(env);
+		const storageTarget = settings?.storageTarget ?? "vps";
 		const filename = createBackupFilename(new Date());
 		const r2Key = `${BACKUP_PREFIX}/${backupId}/${filename}`;
-		const size = await writeDatabaseBackup(env.DB, env.BUCKET, r2Key, settings?.excludedTableGroups ?? [], { customMetadata: { backupId } });
 
-		await db
-			.update(backups)
-			.set({
-				status: "completed",
-				filename,
-				r2Key,
-				size,
-				completedAt: new Date(),
-				error: null,
-			})
-			.where(eq(backups.id, backupId));
+		if (storageTarget === "google_drive") {
+			const enabledCount = await countEnabledBackupDriveTargets(env);
+			if (enabledCount === 0) {
+				throw new Error("No Google Drive connection is enabled. Connect and enable a Google Drive before running a backup.");
+			}
 
-		// Push a copy to every enabled Google Drive; failures are recorded per Drive and never fail the local backup.
-		await uploadBackupToDriveTargets(env, {
-			backupId,
-			filename,
-			maxBackups: settings?.maxBackups ?? null,
-			loadBytes: async () => {
-				const object = await env.BUCKET.get(r2Key);
-				if (!object) throw new Error("The backup file could not be read for Google Drive upload");
-				return new Uint8Array(await object.arrayBuffer());
-			},
-		});
+			const size = await writeDatabaseBackup(env.DB, env.BUCKET, r2Key, settings?.excludedTableGroups ?? [], { customMetadata: { backupId } });
+			try {
+				const uploadResult = await uploadBackupToDriveTargets(env, {
+					backupId,
+					filename,
+					maxBackups: settings?.maxBackups ?? null,
+					loadBytes: async () => {
+						const object = await env.BUCKET.get(r2Key);
+						if (!object) throw new Error("The backup file could not be read for Google Drive upload");
+						return new Uint8Array(await object.arrayBuffer());
+					},
+				});
+				if (uploadResult.succeeded === 0) {
+					throw new Error(uploadResult.errors[0] || "Google Drive upload failed");
+				}
+			} finally {
+				await env.BUCKET.delete(r2Key).catch(() => undefined);
+			}
+
+			await db
+				.update(backups)
+				.set({
+					status: "completed",
+					filename,
+					r2Key: null,
+					size,
+					completedAt: new Date(),
+					error: null,
+				})
+				.where(eq(backups.id, backupId));
+		} else {
+			const size = await writeDatabaseBackup(env.DB, env.BUCKET, r2Key, settings?.excludedTableGroups ?? [], { customMetadata: { backupId } });
+
+			await db
+				.update(backups)
+				.set({
+					status: "completed",
+					filename,
+					r2Key,
+					size,
+					completedAt: new Date(),
+					error: null,
+				})
+				.where(eq(backups.id, backupId));
+		}
 
 		await deleteExpiredBackups(env);
 	} catch (error) {
@@ -71,6 +99,7 @@ export async function runScheduledDatabaseBackup(env: AppEnv, now: Date): Promis
 
 export async function deleteExpiredBackups(env: AppEnv): Promise<number> {
 	const settings = await getBackupSettings(env);
+	const storageTarget = settings?.storageTarget ?? "vps";
 	let removed = 0;
 	if (settings?.retentionEnabled) {
 		const cutoff = new Date(Date.now() - settings.retentionDays * 86_400_000);
@@ -90,7 +119,7 @@ export async function deleteExpiredBackups(env: AppEnv): Promise<number> {
 		}
 		removed += expired.length;
 	}
-	if (settings?.maxBackups !== null && settings?.maxBackups !== undefined) {
+	if (storageTarget === "vps" && settings?.maxBackups !== null && settings?.maxBackups !== undefined) {
 		removed += await pruneLocalBackupsToLimit(env, settings.maxBackups);
 	}
 	return removed;

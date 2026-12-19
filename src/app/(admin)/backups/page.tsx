@@ -5,12 +5,14 @@ import { RestoreDialog } from "@/components/backups/restore-dialog";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
 	AlertTriangle,
+	Cloud,
 	DatabaseBackup,
 	Download,
 	MoreVertical,
 	Play,
 	RefreshCw,
 	Save,
+	Server,
 	Settings,
 	Trash2,
 	Upload,
@@ -26,7 +28,7 @@ import {
 	CardTitle,
 } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/design-system";
+import { Alert, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Radio } from "@/design-system";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
@@ -141,7 +143,10 @@ export default function BackupsPage() {
 	const backupConfigured = configuration?.configured === true;
 
 	const driveTargets = backups.data?.driveTargets ?? [];
+	const enabledDriveCount = driveTargets.filter((target) => target.enabled).length;
 	const googleOAuth = backups.data?.googleOAuth;
+	const storageTarget = settings?.storageTarget ?? "vps";
+	const driveTargetMissing = storageTarget === "google_drive" && enabledDriveCount === 0;
 
 	return (
 		<div className="space-y-6">
@@ -166,7 +171,7 @@ export default function BackupsPage() {
 							if (file) setRestoreFile(file);
 						}}
 					/>
-					<Button onClick={() => runBackup.mutate()} disabled={runBackup.isPending || !backupConfigured}>
+					<Button onClick={() => runBackup.mutate()} disabled={runBackup.isPending || !backupConfigured || driveTargetMissing}>
 						<Play size={18} />
 						{runBackup.isPending ? t("backups.starting") : t("backups.backUp")}
 					</Button>
@@ -274,6 +279,85 @@ export default function BackupsPage() {
 						</div>
 					</CardContent>
 				</Card>
+			)}
+
+			{settings && (
+				<Card className="rounded-3xl border-0 bg-surface p-6">
+					<CardHeader className="py-0">
+						<CardTitle>{t("backups.storage.title")}</CardTitle>
+						<CardDescription>{t("backups.storage.description")}</CardDescription>
+					</CardHeader>
+					<CardContent className="space-y-4 pt-5">
+						<div role="radiogroup" aria-label={t("backups.storage.title")} className="grid gap-3 md:grid-cols-2">
+							<label
+								className={`flex cursor-pointer items-start gap-3 rounded-2xl border p-4 transition-colors has-focus-visible:ring-2 has-focus-visible:ring-focus has-focus-visible:ring-offset-2 ${
+									storageTarget === "vps"
+										? "border-accent bg-accent-tint"
+										: "border-line bg-surface hover:bg-surface-subtle"
+								} ${autoSaveSettings.isPending ? "cursor-not-allowed opacity-60" : ""}`}
+							>
+								<Radio
+									name="backup-storage-target"
+									value="vps"
+									checked={storageTarget === "vps"}
+									disabled={autoSaveSettings.isPending}
+									onChange={() => {
+										if (storageTarget !== "vps") autoSaveSettings.mutate({ ...settings, storageTarget: "vps" });
+									}}
+									className="mt-1"
+								/>
+								<div className="min-w-0 flex-1">
+									<div className="flex items-center gap-2">
+										<Server className="h-4 w-4 shrink-0 text-fg-muted" />
+										<span className="text-sm font-medium text-fg">{t("backups.storage.vpsTitle")}</span>
+									</div>
+									<p className="mt-1 text-xs text-fg-muted">{t("backups.storage.vpsDescription")}</p>
+								</div>
+							</label>
+							<label
+								className={`flex cursor-pointer items-start gap-3 rounded-2xl border p-4 transition-colors has-focus-visible:ring-2 has-focus-visible:ring-focus has-focus-visible:ring-offset-2 ${
+									storageTarget === "google_drive"
+										? "border-accent bg-accent-tint"
+										: "border-line bg-surface hover:bg-surface-subtle"
+								} ${autoSaveSettings.isPending ? "cursor-not-allowed opacity-60" : ""}`}
+							>
+								<Radio
+									name="backup-storage-target"
+									value="google_drive"
+									checked={storageTarget === "google_drive"}
+									disabled={autoSaveSettings.isPending}
+									onChange={() => {
+										if (storageTarget !== "google_drive") autoSaveSettings.mutate({ ...settings, storageTarget: "google_drive" });
+									}}
+									className="mt-1"
+								/>
+								<div className="min-w-0 flex-1">
+									<div className="flex items-center gap-2">
+										<Cloud className="h-4 w-4 shrink-0 text-fg-muted" />
+										<span className="text-sm font-medium text-fg">{t("backups.storage.driveTitle")}</span>
+									</div>
+									<p className="mt-1 text-xs text-fg-muted">{t("backups.storage.driveDescription")}</p>
+								</div>
+							</label>
+						</div>
+						{driveTargetMissing && (
+							<Alert tone="warning" role="alert">
+								{t("backups.storage.driveMissingWarning")}
+							</Alert>
+						)}
+						{storageTarget === "vps" && driveTargets.length > 0 && (
+							<p className="text-xs text-fg-muted">{t("backups.storage.drivePausedNote")}</p>
+						)}
+					</CardContent>
+				</Card>
+			)}
+
+			{storageTarget === "google_drive" && (
+				<GoogleDriveBackupsSection
+					driveTargets={driveTargets}
+					googleOAuth={googleOAuth}
+					onChanged={async () => { await queryClient.invalidateQueries({ queryKey: ["backups"] }); }}
+				/>
 			)}
 
 			<Card className="rounded-3xl border-0 bg-white p-6">
@@ -463,12 +547,6 @@ export default function BackupsPage() {
 				</CardContent>
 			</Card>
 
-			<GoogleDriveBackupsSection
-				driveTargets={driveTargets}
-				googleOAuth={googleOAuth}
-				onChanged={async () => { await queryClient.invalidateQueries({ queryKey: ["backups"] }); }}
-			/>
-
 			<section className="overflow-hidden rounded-3xl bg-white">
 				<div className="flex items-center gap-3 border-b border-neutral-100 px-4 py-4">
 					<DatabaseBackup className="h-5 w-5 text-neutral-500" />
@@ -491,9 +569,16 @@ export default function BackupsPage() {
 						className="grid grid-cols-[1fr_110px_110px_170px_120px] items-center gap-4 border-b border-neutral-100 px-4 py-3 last:border-b-0"
 					>
 						<div className="min-w-0">
-							<p className="truncate text-sm font-medium text-neutral-900">
-								{backup.filename ?? backup.id}
-							</p>
+							<div className="flex items-center gap-2">
+								<p className="truncate text-sm font-medium text-neutral-900">
+									{backup.filename ?? backup.id}
+								</p>
+								{backup.status === "completed" && (
+									<Badge variant="outline" className="shrink-0">
+										{backup.r2Key ? t("backups.storage.badgeVps") : t("backups.storage.badgeDrive")}
+									</Badge>
+								)}
+							</div>
 							<p className="truncate text-xs text-neutral-500">
 								{backup.trigger === "manual" ? t("backups.manual") : t("backups.scheduled")}
 								{backup.error ? `: ${backup.error}` : ""}
@@ -512,8 +597,8 @@ export default function BackupsPage() {
 							<Button
 								size="sm"
 								variant="ghost"
-								title={t("backups.download")}
-								disabled={backup.status !== "completed" || download.isPending}
+								title={backup.status === "completed" && !backup.r2Key ? t("backups.storage.downloadVpsOnly") : t("backups.download")}
+								disabled={backup.status !== "completed" || !backup.r2Key || download.isPending}
 								onClick={() => download.mutate(backup)}
 							>
 								<Download className="h-4 w-4" />

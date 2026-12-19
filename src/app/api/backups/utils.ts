@@ -2,6 +2,7 @@ import type { BackupSettingsInput } from "./types";
 import { BACKUP_TABLE_GROUPS } from "@/lib/backups/table-groups";
 
 const SCHEDULE_TYPES = new Set(["daily", "weekly", "monthly"]);
+const STORAGE_TARGETS = new Set(["vps", "google_drive"]);
 
 export function parseBackupSettingsInput(value: unknown): BackupSettingsInput | null {
 	if (!value || typeof value !== "object") return null;
@@ -9,6 +10,8 @@ export function parseBackupSettingsInput(value: unknown): BackupSettingsInput | 
 	if (typeof input.enabled !== "boolean") return null;
 	if (typeof input.scheduleType !== "string" || !SCHEDULE_TYPES.has(input.scheduleType)) return null;
 	if (typeof input.retentionEnabled !== "boolean") return null;
+	if (input.storageTarget !== undefined && (typeof input.storageTarget !== "string" || !STORAGE_TARGETS.has(input.storageTarget))) return null;
+	const storageTarget = (input.storageTarget ?? "vps") as BackupSettingsInput["storageTarget"];
 	if (!Array.isArray(input.excludedTableGroups)) return null;
 	const groupIds = new Set<string>(BACKUP_TABLE_GROUPS.map((group) => group.id));
 	if (!input.excludedTableGroups.every((id) => typeof id === "string" && groupIds.has(id))) return null;
@@ -41,6 +44,7 @@ export function parseBackupSettingsInput(value: unknown): BackupSettingsInput | 
 		retentionEnabled: input.retentionEnabled,
 		retentionDays,
 		maxBackups,
+		storageTarget,
 		excludedTableGroups,
 	};
 }

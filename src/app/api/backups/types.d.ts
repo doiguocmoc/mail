@@ -1,4 +1,4 @@
-import type { BackupScheduleType, BackupTableGroupId } from "@/lib/backups/types";
+import type { BackupScheduleType, BackupStorageTarget, BackupTableGroupId } from "@/lib/backups/types";
 
 export type BackupSettingsInput = {
 	enabled: boolean;
@@ -7,5 +7,6 @@ export type BackupSettingsInput = {
 	retentionEnabled: boolean;
 	retentionDays: number;
 	maxBackups: number | null;
+	storageTarget: BackupStorageTarget;
 	excludedTableGroups: BackupTableGroupId[];
 };

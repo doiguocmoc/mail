@@ -230,6 +230,21 @@ export async function pruneDriveBackups(token: string, folderId: string, maxBack
 	return deleted;
 }
 
+export type DriveUploadSummary = {
+	attempted: number;
+	succeeded: number;
+	failed: number;
+	errors: string[];
+};
+
+export async function countEnabledBackupDriveTargets(env: AppEnv): Promise<number> {
+	const rows = await getDb(env)
+		.select({ id: backupDriveTargets.id })
+		.from(backupDriveTargets)
+		.where(eq(backupDriveTargets.enabled, true));
+	return rows.length;
+}
+
 /** Uploads one finished backup to every enabled Google Drive and applies the per-Drive backup limit. */
 export async function uploadBackupToDriveTargets(
 	env: AppEnv,
@@ -239,9 +254,10 @@ export async function uploadBackupToDriveTargets(
 		maxBackups: number | null;
 		loadBytes: () => Promise<Uint8Array>;
 	},
-): Promise<void> {
+): Promise<DriveUploadSummary> {
 	const rows = await getDb(env).select().from(backupDriveTargets).where(eq(backupDriveTargets.enabled, true));
-	if (!rows.length) return;
+	const summary: DriveUploadSummary = { attempted: rows.length, succeeded: 0, failed: 0, errors: [] };
+	if (!rows.length) return summary;
 	let bytes: Uint8Array | null = null;
 	for (const row of rows) {
 		try {
@@ -254,11 +270,15 @@ export async function uploadBackupToDriveTargets(
 			});
 			if (input.maxBackups !== null) await pruneDriveBackups(token, folderId, input.maxBackups);
 			await markTargetStatus(env, row.id, "ok", null, { syncedAt: new Date() });
+			summary.succeeded += 1;
 		} catch (error) {
 			const message = error instanceof Error ? error.message : "Google Drive upload failed";
 			await markTargetStatus(env, row.id, "error", message).catch(() => undefined);
+			summary.failed += 1;
+			summary.errors.push(`${row.name}: ${message}`);
 		}
 	}
+	return summary;
 }
 
 /** Applies the max-backups limit to every enabled Drive without uploading (used when no new backup was made). */
