@@ -23,9 +23,9 @@ export function GoogleDriveBackupsSection({ driveTargets, googleOAuth, onChanged
 	const [oauthSaved, setOauthSaved] = useState(false);
 	const [copied, setCopied] = useState(false);
 	const [newName, setNewName] = useState("");
-	const [newFolder, setNewFolder] = useState("");
 	const [newSubfolder, setNewSubfolder] = useState("LBK Mail Backups");
 	const [actionError, setActionError] = useState<string | null>(null);
+	const [oauthEditable, setOauthEditable] = useState(false);
 
 	// The query loads after first render; sync Client ID whenever the saved value changes.
 	useEffect(() => {
@@ -65,7 +65,7 @@ export function GoogleDriveBackupsSection({ driveTargets, googleOAuth, onChanged
 	const hasSavedOAuth = Boolean(googleOAuth?.clientId || googleOAuth?.hasClientSecret);
 	const configured = Boolean(googleOAuth?.clientId && googleOAuth?.hasClientSecret && !googleOAuth?.decryptError);
 	const canSaveOAuth = Boolean(clientId.trim() || clientSecret.trim() || hasSavedOAuth);
-	const connectUrl = googleDriveConnectUrl({ name: newName, folder: newFolder, subfolder: newSubfolder });
+	const connectUrl = googleDriveConnectUrl({ name: newName, subfolder: newSubfolder });
 
 	async function copyRedirectUri() {
 		try {
@@ -99,7 +99,7 @@ export function GoogleDriveBackupsSection({ driveTargets, googleOAuth, onChanged
 							<p className="text-sm font-medium text-neutral-900">{t("backups.googleDrive.oauthTitle")}</p>
 							<p className="mt-1 text-xs text-neutral-500">{t("backups.googleDrive.oauthHint")}</p>
 						</div>
-						<Badge variant={configured ? "success" : "warning"}>
+						<Badge variant={configured ? "success" : "warning"} className="shrink-0 whitespace-nowrap">
 							{configured ? t("backups.googleDrive.oauthConfigured") : t("backups.googleDrive.oauthNotConfigured")}
 						</Badge>
 					</div>
@@ -108,27 +108,41 @@ export function GoogleDriveBackupsSection({ driveTargets, googleOAuth, onChanged
 							<Label htmlFor="google-client-id">{t("backups.googleDrive.clientId")}</Label>
 							<Input
 								id="google-client-id"
+								name="google-oauth-client-id"
 								value={clientId}
+								readOnly={!oauthEditable}
+								onFocus={() => setOauthEditable(true)}
+								onPointerDown={() => setOauthEditable(true)}
 								onChange={(event) => {
 									setClientId(event.target.value);
 									setOauthSaved(false);
 								}}
 								placeholder="xxxxxxxx.apps.googleusercontent.com"
 								autoComplete="off"
+								data-lpignore="true"
+								data-1p-ignore="true"
+								data-form-type="other"
 							/>
 						</div>
 						<div className="grid gap-1.5">
 							<Label htmlFor="google-client-secret">{t("backups.googleDrive.clientSecret")}</Label>
 							<Input
 								id="google-client-secret"
+								name="google-oauth-client-secret"
 								type="password"
 								value={clientSecret}
+								readOnly={!oauthEditable}
+								onFocus={() => setOauthEditable(true)}
+								onPointerDown={() => setOauthEditable(true)}
 								onChange={(event) => {
 									setClientSecret(event.target.value);
 									setOauthSaved(false);
 								}}
 								placeholder={googleOAuth?.hasClientSecret ? t("backups.googleDrive.clientSecretSaved") : "GOCSPX-..."}
-								autoComplete="off"
+								autoComplete="new-password"
+								data-lpignore="true"
+								data-1p-ignore="true"
+								data-form-type="other"
 							/>
 						</div>
 						<div className="grid gap-1.5">
@@ -170,14 +184,10 @@ export function GoogleDriveBackupsSection({ driveTargets, googleOAuth, onChanged
 				<div className="rounded-2xl border border-neutral-200 p-4">
 					<p className="text-sm font-medium text-neutral-900">{t("backups.googleDrive.addTitle")}</p>
 					<p className="mt-1 text-xs text-neutral-500">{t("backups.googleDrive.addHint")}</p>
-					<div className="mt-3 grid gap-3 md:grid-cols-3">
+					<div className="mt-3 grid gap-3 md:grid-cols-2">
 						<div className="grid gap-1.5">
 							<Label htmlFor="drive-name">{t("backups.googleDrive.nameLabel")}</Label>
 							<Input id="drive-name" value={newName} onChange={(event) => setNewName(event.target.value)} placeholder={t("backups.googleDrive.namePlaceholder")} maxLength={120} />
-						</div>
-						<div className="grid gap-1.5">
-							<Label htmlFor="drive-folder">{t("backups.googleDrive.folderLabel")}</Label>
-							<Input id="drive-folder" value={newFolder} onChange={(event) => setNewFolder(event.target.value)} placeholder={t("backups.googleDrive.folderPlaceholder")} />
 						</div>
 						<div className="grid gap-1.5">
 							<Label htmlFor="drive-subfolder">{t("backups.googleDrive.subfolderLabel")}</Label>

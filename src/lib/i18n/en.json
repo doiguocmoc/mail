@@ -3359,7 +3359,7 @@
 	"backups.googleDrive.saveOAuth": "Save OAuth app",
 	"backups.googleDrive.oauthSaved": "Saved",
 	"backups.googleDrive.addTitle": "Connect a Google Drive",
-	"backups.googleDrive.addHint": "Connect as many Google accounts or Drive folders as you want. Each one gets a copy of every backup.",
+	"backups.googleDrive.addHint": "Connect as many Google Drive accounts as you want. Each one creates its own subfolder in My Drive and gets a copy of every backup.",
 	"backups.googleDrive.nameLabel": "Connection name",
 	"backups.googleDrive.namePlaceholder": "Google Drive – Team",
 	"backups.googleDrive.folderLabel": "Drive folder link or ID",
