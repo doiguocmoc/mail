@@ -27,9 +27,9 @@ export function GoogleDriveBackupsSection({ driveTargets, googleOAuth, onChanged
 	const [newSubfolder, setNewSubfolder] = useState("LBK Mail Backups");
 	const [actionError, setActionError] = useState<string | null>(null);
 
-	// The query loads after first render; fill the fields once the saved OAuth client arrives.
+	// The query loads after first render; sync Client ID whenever the saved value changes.
 	useEffect(() => {
-		if (googleOAuth?.clientId) setClientId(googleOAuth.clientId);
+		setClientId(googleOAuth?.clientId ?? "");
 	}, [googleOAuth?.clientId]);
 
 	const saveClient = useMutation({
@@ -62,7 +62,9 @@ export function GoogleDriveBackupsSection({ driveTargets, googleOAuth, onChanged
 	});
 
 	const redirectUri = googleOAuth?.redirectUri ?? "";
-	const configured = Boolean(googleOAuth?.clientId && googleOAuth?.hasClientSecret);
+	const hasSavedOAuth = Boolean(googleOAuth?.clientId || googleOAuth?.hasClientSecret);
+	const configured = Boolean(googleOAuth?.clientId && googleOAuth?.hasClientSecret && !googleOAuth?.decryptError);
+	const canSaveOAuth = Boolean(clientId.trim() || clientSecret.trim() || hasSavedOAuth);
 	const connectUrl = googleDriveConnectUrl({ name: newName, folder: newFolder, subfolder: newSubfolder });
 
 	async function copyRedirectUri() {
@@ -141,7 +143,7 @@ export function GoogleDriveBackupsSection({ driveTargets, googleOAuth, onChanged
 							<p className="text-xs text-neutral-500">{t("backups.googleDrive.redirectUriHint")}</p>
 						</div>
 						<div className="flex flex-wrap items-center gap-2">
-							<Button type="button" size="sm" onClick={() => saveClient.mutate()} disabled={saveClient.isPending || (!clientId.trim() && !clientSecret.trim())}>
+							<Button type="button" size="sm" onClick={() => saveClient.mutate()} disabled={saveClient.isPending || !canSaveOAuth}>
 								<Save className="h-4 w-4" />
 								{saveClient.isPending ? t("common.saving") : t("backups.googleDrive.saveOAuth")}
 							</Button>
@@ -156,6 +158,11 @@ export function GoogleDriveBackupsSection({ driveTargets, googleOAuth, onChanged
 								{t("backups.googleDrive.openConsole")}
 							</a>
 						</div>
+						{googleOAuth?.decryptError && (
+							<p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+								{googleOAuth.decryptError}
+							</p>
+						)}
 					</div>
 				</div>
 

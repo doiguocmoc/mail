@@ -96,7 +96,7 @@ test("buildGoogleAuthorizeUrl requests offline Drive access with state", () => {
 	assert.equal(url.searchParams.get("scope"), lib.GOOGLE_DRIVE_SCOPE);
 });
 
-test("uploadDriveFile sends multipart for small files and resumable for large ones", async () => {
+	test("uploadDriveFile sends multipart for small files and resumable multi-chunk (HTTP 308) for large ones", async () => {
 	const originalFetch = globalThis.fetch;
 	try {
 		const requests = [];
@@ -107,7 +107,13 @@ test("uploadDriveFile sends multipart for small files and resumable for large on
 				return new Response(null, { status: 200, headers: { location: "https://upload.session/xyz" } });
 			}
 			if (url === "https://upload.session/xyz") {
-				return Response.json({ id: "file-large", name: "big.json" });
+				const range = init.headers?.["Content-Range"] ?? "";
+				if (!range.endsWith(`/${9 * 1024 * 1024}`)) {
+					return Response.json({ id: "file-large", name: "big.json" });
+				}
+				return range.startsWith("bytes 0-")
+					? new Response(null, { status: 308 })
+					: Response.json({ id: "file-large", name: "big.json" });
 			}
 			return Response.json({ id: "file-small", name: "small.json" });
 		};
@@ -116,15 +122,57 @@ test("uploadDriveFile sends multipart for small files and resumable for large on
 		assert.equal(uploadedSmall.id, "file-small");
 		assert.match(requests[0].headers["Content-Type"], /^multipart\/related; boundary=/);
 		assert.match(requests[0].url, /uploadType=multipart/);
+		assert.match(requests[0].url, /supportsAllDrives=true/);
 
-		const large = new Uint8Array(4 * 1024 * 1024 + 1);
+		// 9 MB spans 2 resumable chunks (8 MB -> 308, 1 MB -> 200).
+		const large = new Uint8Array(9 * 1024 * 1024);
 		const uploadedLarge = await lib.uploadDriveFile("tok", "folder1", "big.json", large);
 		assert.equal(uploadedLarge.id, "file-large");
 		const session = requests.find((item) => item.url.includes("uploadType=resumable"));
 		assert.ok(session);
 		assert.equal(session.headers["X-Upload-Content-Length"], String(large.byteLength));
-		const put = requests.find((item) => item.url === "https://upload.session/xyz");
-		assert.equal(put.method, "PUT");
+		const puts = requests.filter((item) => item.url === "https://upload.session/xyz");
+		assert.equal(puts.length, 2);
+		assert.equal(puts[0].method, "PUT");
+		assert.equal(puts[1].headers["Content-Range"], `bytes ${8 * 1024 * 1024}-${9 * 1024 * 1024 - 1}/${9 * 1024 * 1024}`);
+	} finally {
+		globalThis.fetch = originalFetch;
+	}
+});
+
+test("testDriveFolderAccess rejects non-folder IDs and supportsAllDrives is sent", async () => {
+	const originalFetch = globalThis.fetch;
+	try {
+		let seenUrl = "";
+		globalThis.fetch = async (input) => {
+			seenUrl = String(input);
+			return Response.json({ id: "file1", name: "report.pdf", mimeType: "application/pdf", trashed: false });
+		};
+		await assert.rejects(lib.testDriveFolderAccess("tok", "file1"), /not a folder/);
+		assert.match(seenUrl, /supportsAllDrives=true/);
+
+		globalThis.fetch = async () => Response.json({ id: "dir1", name: "Backups", mimeType: "application/vnd.google-apps.folder", trashed: false });
+		const folder = await lib.testDriveFolderAccess("tok", "dir1");
+		assert.deepEqual(folder, { id: "dir1", name: "Backups" });
+	} finally {
+		globalThis.fetch = originalFetch;
+	}
+});
+
+test("ensureDriveSubfolder escapes backslashes and quotes and enables Shared Drives", async () => {
+	const originalFetch = globalThis.fetch;
+	try {
+		let seenUrl = "";
+		globalThis.fetch = async (input) => {
+			seenUrl = String(input);
+			return Response.json({ files: [{ id: "sub1", name: "a\\b'c" }] });
+		};
+		const id = await lib.ensureDriveSubfolder("tok", "parent1", "a\\b'c");
+		assert.equal(id, "sub1");
+		const parsed = new URL(seenUrl);
+		assert.equal(parsed.searchParams.get("supportsAllDrives"), "true");
+		assert.equal(parsed.searchParams.get("includeItemsFromAllDrives"), "true");
+		assert.match(parsed.searchParams.get("q") ?? "", /name = 'a\\\\b\\'c'/);
 	} finally {
 		globalThis.fetch = originalFetch;
 	}
@@ -144,7 +192,9 @@ test("pruneDriveBackups keeps the newest N LBK Mail backups and deletes older on
 		globalThis.fetch = async (input, init = {}) => {
 			const url = String(input);
 			if (init.method === "DELETE") {
-				deleted.push(url.split("/").pop());
+				const parsed = new URL(url);
+				assert.equal(parsed.searchParams.get("supportsAllDrives"), "true");
+				deleted.push(parsed.pathname.split("/").pop());
 				return new Response(null, { status: 204 });
 			}
 			return Response.json({ files });
@@ -157,7 +207,7 @@ test("pruneDriveBackups keeps the newest N LBK Mail backups and deletes older on
 	}
 });
 
-test("saving maxBackups trims local backups beyond the limit", async (t) => {
+test("saving maxBackups trims only completed local backups beyond the limit", async (t) => {
 	const { env, sqlite } = await newDatabase(t);
 	env.BUCKET = memoryBucket();
 	env.LBKMAIL_ENCRYPTION_KEY = ENV_KEY;
@@ -165,6 +215,9 @@ test("saving maxBackups trims local backups beyond the limit", async (t) => {
 		sqlite.prepare("INSERT INTO backups (id, status, trigger, r2_key, filename, created_at) VALUES (?, 'completed', 'manual', ?, ?, ?)").run(`b${i}`, `backups/database/b${i}/lbkmail-${i}.json`, `lbkmail-${i}.json`, i * 1000);
 		env.BUCKET.objects.set(`backups/database/b${i}/lbkmail-${i}.json`, { bytes: new Uint8Array([i]) });
 	}
+	// Newer failed rows must not displace valid completed backups.
+	sqlite.prepare("INSERT INTO backups (id, status, trigger, r2_key, filename, created_at) VALUES ('f1', 'failed', 'manual', NULL, NULL, 9000)").run();
+	sqlite.prepare("INSERT INTO backups (id, status, trigger, r2_key, filename, created_at) VALUES ('f2', 'failed', 'manual', NULL, NULL, 10000)").run();
 	await dbApp.updateBackupSettings(env, {
 		enabled: true,
 		scheduleType: "daily",
@@ -174,10 +227,28 @@ test("saving maxBackups trims local backups beyond the limit", async (t) => {
 		maxBackups: 2,
 		excludedTableGroups: [],
 	});
-	const remaining = sqlite.prepare("SELECT id FROM backups ORDER BY created_at DESC").all().map((row) => row.id);
-	assert.deepEqual(remaining, ["b5", "b4"]);
+	const remainingCompleted = sqlite.prepare("SELECT id FROM backups WHERE status = 'completed' ORDER BY created_at DESC").all().map((row) => row.id);
+	assert.deepEqual(remainingCompleted, ["b5", "b4"]);
 	assert.equal(env.BUCKET.objects.size, 2);
 	assert.equal((await dbApp.getBackupSettings(env)).maxBackups, 2);
+});
+
+test("pruneAllDriveTargets preserves previous upload error status", async (t) => {
+	const { env, sqlite } = await newDatabase(t);
+	env.LBKMAIL_ENCRYPTION_KEY = ENV_KEY;
+	const creds = { clientId: "cid", clientSecret: "sec", refreshToken: "rt", accessToken: "at", accessTokenExpiresAt: Date.now() + 3600_000, email: "owner@example.test" };
+	const target = await dbApp.createBackupDriveTarget(env, { name: "Drive Err", accountEmail: creds.email, folderId: "root", subfolder: null, credentials: creds });
+	sqlite.prepare("UPDATE backup_drive_targets SET last_status = 'error', last_error = 'upload failed earlier' WHERE id = ?").run(target.id);
+	const originalFetch = globalThis.fetch;
+	try {
+		globalThis.fetch = async () => Response.json({ files: [] });
+		await dbApp.pruneAllDriveTargets(env, 2);
+		const [after] = await dbApp.listBackupDriveTargets(env);
+		assert.equal(after.lastStatus, "error");
+		assert.equal(after.lastError, "upload failed earlier");
+	} finally {
+		globalThis.fetch = originalFetch;
+	}
 });
 
 test("Google OAuth client secret is sealed in storage and returned decrypted for the server", async (t) => {

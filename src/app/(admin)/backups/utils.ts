@@ -49,8 +49,8 @@ export async function saveGoogleClient(input: { clientId: string; clientSecret: 
 		headers: { "Content-Type": "application/json" },
 		body: JSON.stringify(input),
 	});
-	const data = (await response.json()) as BackupGoogleOAuth & { error?: string };
-	if (!response.ok) throw new Error(data.error ?? "Failed to save Google OAuth settings");
+	const data = (await response.json().catch(() => ({}))) as BackupGoogleOAuth & { error?: string };
+	if (!response.ok) throw new Error(data.error ?? `Failed to save Google OAuth settings (${response.status})`);
 	return data;
 }
 

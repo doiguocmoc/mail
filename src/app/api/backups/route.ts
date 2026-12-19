@@ -1,8 +1,11 @@
 import { NextResponse } from "next/server";
+import { listBackupDriveTargets, pruneAllDriveTargets } from "@/lib/backups/drive-targets";
 import { getBackupConfigurationStatus } from "@/lib/backups/export";
+import { buildGoogleRedirectUri, isBackupDriveEncryptionAvailable } from "@/lib/backups/google-drive";
 import { runDatabaseBackup } from "@/lib/backups/runner";
 import {
 	createBackupRecord,
+	getBackupGoogleClient,
 	getBackupSettings,
 	listBackups,
 	updateBackupSettings,
@@ -23,13 +26,30 @@ export async function GET(request: Request) {
 	if (auth.error) return auth.error;
 	const { env } = auth;
 	try {
-		const [settings, backupList] = await Promise.all([
+		const [settings, backupList, driveTargets] = await Promise.all([
 			getBackupSettings(env),
 			listBackups(env),
+			listBackupDriveTargets(env),
 		]);
+		let decryptError: string | null = null;
+		if (settings?.googleClientId && settings?.googleClientSecret) {
+			try {
+				await getBackupGoogleClient(env);
+			} catch (error) {
+				decryptError = error instanceof Error ? error.message : "The saved Google secret cannot be decrypted.";
+			}
+		}
 		return NextResponse.json({
 			settings: publicSettings(settings),
 			backups: backupList,
+			driveTargets,
+			googleOAuth: {
+				clientId: settings?.googleClientId ?? "",
+				hasClientSecret: Boolean(settings?.googleClientSecret),
+				redirectUri: buildGoogleRedirectUri(env, request),
+				encryptionAvailable: isBackupDriveEncryptionAvailable(env),
+				decryptError,
+			},
 			configuration: getBackupConfigurationStatus(env),
 		});
 	} catch {
@@ -45,7 +65,11 @@ export async function PUT(request: Request) {
 	const input = parseBackupSettingsInput(body);
 	if (!input) return NextResponse.json({ error: "Invalid backup settings" }, { status: 400 });
 	try {
+		const previous = await getBackupSettings(auth.env);
 		await updateBackupSettings(auth.env, input);
+		if (input.maxBackups !== null && input.maxBackups !== (previous?.maxBackups ?? null)) {
+			await pruneAllDriveTargets(auth.env, input.maxBackups);
+		}
 		return NextResponse.json({ ok: true });
 	} catch {
 		return NextResponse.json({ error: "Could not save backup settings" }, { status: 500 });

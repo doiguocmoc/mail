@@ -2,7 +2,7 @@ import { and, eq, inArray, lt } from "drizzle-orm";
 import { getDb } from "@/db";
 import { backups } from "@/db/schema";
 import { writeDatabaseBackup } from "./export";
-import { pruneAllDriveTargets, uploadBackupToDriveTargets } from "./drive-targets";
+import { uploadBackupToDriveTargets } from "./drive-targets";
 import {
 	createScheduledBackupIfDue,
 	failStuckBackups,
@@ -67,7 +67,6 @@ export async function runScheduledDatabaseBackup(env: AppEnv, now: Date): Promis
 		return;
 	}
 	await deleteExpiredBackups(env);
-	await pruneAllDriveTargets(env, (await getBackupSettings(env))?.maxBackups ?? null);
 }
 
 export async function deleteExpiredBackups(env: AppEnv): Promise<number> {

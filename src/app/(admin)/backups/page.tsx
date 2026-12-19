@@ -82,7 +82,7 @@ export default function BackupsPage() {
 		const connected = params.get("drive");
 		const driveError = params.get("driveError");
 		if (!connected && !driveError) return;
-		if (driveError) setDriveBanner({ kind: "error", text: dcodeErrorText(driveError, t) });
+		if (driveError) setDriveBanner({ kind: "error", text: decodeErrorText(driveError, t) });
 		else if (connected === "connected") setDriveBanner({ kind: "ok", text: t("backups.googleDrive.connectedBanner") });
 		params.delete("drive");
 		params.delete("driveError");
@@ -110,7 +110,11 @@ export default function BackupsPage() {
 	const autoSaveSettings = useMutation({
 		mutationFn: saveBackupSettings,
 		onMutate: (nextSettings) => setSettings(nextSettings),
-		onSuccess: (_data, nextSettings) => { savedSettings.current = nextSettings; },
+		onSuccess: (_data, nextSettings) => {
+			const maxChanged = nextSettings.maxBackups !== (savedSettings.current?.maxBackups ?? backups.data?.settings?.maxBackups ?? null);
+			savedSettings.current = nextSettings;
+			if (maxChanged) return queryClient.invalidateQueries({ queryKey: ["backups"] });
+		},
 		onError: () => { const saved = lastSavedSettings(); if (saved) setSettings(saved); },
 	});
 
@@ -436,6 +440,12 @@ export default function BackupsPage() {
 										value={maxBackupsText}
 										disabled={autoSaveSettings.isPending}
 										onChange={(event) => setMaxBackupsText(event.target.value)}
+										onKeyDown={(event) => {
+											if (event.key === "Enter") {
+												event.preventDefault();
+												event.currentTarget.blur();
+											}
+										}}
 										onBlur={() => {
 											const raw = maxBackupsText.trim();
 											const nextMax = raw === "" ? null : Number(raw);
@@ -529,10 +539,17 @@ export default function BackupsPage() {
 	);
 }
 
-function dcodeErrorText(raw: string, t: (key: TranslationKey) => string): string {
-	// Map the OAuth handshake's fixed English reasons to the translated messages; anything else is shown as returned.
+function decodeErrorText(raw: string, t: (key: TranslationKey) => string): string {
+	// Map only the OAuth handshake's fixed English reasons to translated messages; pass Google errors through verbatim.
 	if (raw.includes("Save the Google OAuth Client ID")) return t("backups.googleDrive.needOAuth");
-	if (raw.includes("expired") || raw.includes("invalid") || raw.includes("verified") || raw.includes("another account")) return t("backups.googleDrive.oauthFailed");
-	if (raw.includes("invalid_grant")) return t("backups.googleDrive.reconnect");
+	if (
+		raw.includes("sign-in expired") ||
+		raw.includes("sign-in state was invalid") ||
+		raw.includes("sign-in could not be verified") ||
+		raw.includes("sign-in belongs to another account")
+	) {
+		return t("backups.googleDrive.oauthFailed");
+	}
+	if (raw.includes("invalid_grant") || raw.includes("authorization expired or was revoked")) return t("backups.googleDrive.reconnect");
 	return raw;
 }

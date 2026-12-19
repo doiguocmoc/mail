@@ -179,6 +179,7 @@ async function markTargetStatus(
 export async function testBackupDriveTarget(
 	env: AppEnv,
 	id: string,
+	options: { persist?: boolean } = {},
 ): Promise<{ target: PublicBackupDriveTarget; folderName: string | null }> {
 	const db = getDb(env);
 	const [row] = await db.select().from(backupDriveTargets).where(eq(backupDriveTargets.id, id)).limit(1);
@@ -186,14 +187,23 @@ export async function testBackupDriveTarget(
 	try {
 		const token = await tokenForTarget(env, row);
 		const folder = await testDriveFolderAccess(token, row.folderId);
-		await markTargetStatus(env, id, "ok", null);
+		if (options.persist !== false) await markTargetStatus(env, id, "ok", null);
 		const [updated] = await db.select().from(backupDriveTargets).where(eq(backupDriveTargets.id, id)).limit(1);
 		return { target: toPublic(updated ?? row), folderName: folder.name };
 	} catch (error) {
 		const message = error instanceof Error ? error.message : "Google Drive connection failed";
-		await markTargetStatus(env, id, "error", message).catch(() => undefined);
+		if (options.persist !== false) await markTargetStatus(env, id, "error", message).catch(() => undefined);
 		throw error;
 	}
+}
+
+/** Verifies that an existing target can access a candidate Drive folder without mutating its status. */
+export async function verifyDriveTargetFolder(env: AppEnv, id: string, folderId: string): Promise<{ id: string; name: string | null }> {
+	const db = getDb(env);
+	const [row] = await db.select().from(backupDriveTargets).where(eq(backupDriveTargets.id, id)).limit(1);
+	if (!row) throw new GoogleDriveError("Google Drive connection not found", 404);
+	const token = await tokenForTarget(env, row);
+	return testDriveFolderAccess(token, folderId);
 }
 
 /** Deletes the oldest LBK Mail backup files in a folder beyond `maxBackups`. Returns how many were deleted. */
@@ -260,10 +270,9 @@ export async function pruneAllDriveTargets(env: AppEnv, maxBackups: number | nul
 			const token = await tokenForTarget(env, row);
 			const folderId = await resolveDriveBackupFolder(token, row.folderId, row.subfolder);
 			await pruneDriveBackups(token, folderId, maxBackups);
-			if (row.lastStatus === "error") await markTargetStatus(env, row.id, "ok", null);
 		} catch (error) {
 			const message = error instanceof Error ? error.message : "Google Drive cleanup failed";
-			await markTargetStatus(env, row.id, "error", message).catch(() => undefined);
+			console.warn("Google Drive cleanup failed for target", row.id, message);
 		}
 	}
 }

@@ -246,16 +246,22 @@ async function driveFetch<T>(token: string, url: string, init: RequestInit = {})
 
 export type DriveFile = { id: string; name?: string; mimeType?: string; size?: string; createdTime?: string; modifiedTime?: string; parents?: string[]; appProperties?: Record<string, string> };
 
+function escapeDriveQueryValue(value: string): string {
+	return value.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+}
+
 export async function listDriveFiles(token: string, folderId: string): Promise<DriveFile[]> {
 	const parent = folderId?.trim() || "root";
 	const files: DriveFile[] = [];
 	let pageToken: string | undefined;
 	do {
 		const params = new URLSearchParams({
-			q: `'${parent.replace(/'/g, "\\'")}' in parents and trashed = false`,
+			q: `'${escapeDriveQueryValue(parent)}' in parents and trashed = false`,
 			fields: "nextPageToken,files(id,name,mimeType,size,createdTime,modifiedTime,parents,appProperties)",
 			orderBy: "createdTime desc",
 			pageSize: "100",
+			supportsAllDrives: "true",
+			includeItemsFromAllDrives: "true",
 		});
 		if (pageToken) params.set("pageToken", pageToken);
 		const data = await driveFetch<{ files?: DriveFile[]; nextPageToken?: string }>(token, `${GOOGLE_DRIVE_API}/files?${params.toString()}`);
@@ -275,14 +281,13 @@ export function isLbkmailBackupFile(file: DriveFile): boolean {
 /** Ensures a subfolder exists directly under `parentId` and returns its id. */
 export async function ensureDriveSubfolder(token: string, parentId: string, name: string): Promise<string> {
 	const parent = parentId?.trim() || "root";
-	const escaped = name.replace(/'/g, "\\'");
-	const q = `'${parent.replace(/'/g, "\\'")}' in parents and name = '${escaped}' and mimeType = 'application/vnd.google-apps.folder' and trashed = false`;
+	const q = `'${escapeDriveQueryValue(parent)}' in parents and name = '${escapeDriveQueryValue(name)}' and mimeType = 'application/vnd.google-apps.folder' and trashed = false`;
 	const found = await driveFetch<{ files?: DriveFile[] }>(
 		token,
-		`${GOOGLE_DRIVE_API}/files?${new URLSearchParams({ q, fields: "files(id,name)", pageSize: "1" }).toString()}`,
+		`${GOOGLE_DRIVE_API}/files?${new URLSearchParams({ q, fields: "files(id,name)", pageSize: "1", supportsAllDrives: "true", includeItemsFromAllDrives: "true" }).toString()}`,
 	);
 	if (found.files?.[0]?.id) return found.files[0].id;
-	const created = await driveFetch<DriveFile>(token, `${GOOGLE_DRIVE_API}/files?fields=id`, {
+	const created = await driveFetch<DriveFile>(token, `${GOOGLE_DRIVE_API}/files?fields=id&supportsAllDrives=true`, {
 		method: "POST",
 		headers: { "Content-Type": "application/json" },
 		body: JSON.stringify({ name, mimeType: "application/vnd.google-apps.folder", parents: [parent] }),
@@ -326,14 +331,14 @@ export async function uploadDriveFile(
 		body.set(content, head.length);
 		body.set(tail, head.length + content.byteLength);
 		const response = await fetch(
-			`${GOOGLE_DRIVE_UPLOAD_API}/files?uploadType=multipart&fields=id,name,size,createdTime,modifiedTime,parents`,
+			`${GOOGLE_DRIVE_UPLOAD_API}/files?uploadType=multipart&supportsAllDrives=true&fields=id,name,size,createdTime,modifiedTime,parents`,
 			{
 				method: "POST",
 				headers: {
 					Authorization: `Bearer ${token}`,
 					"Content-Type": `multipart/related; boundary=${boundary}`,
 				},
-				body,
+				body: body.buffer.slice(body.byteOffset, body.byteOffset + body.byteLength) as ArrayBuffer,
 			},
 		);
 		if (!response.ok) {
@@ -345,7 +350,7 @@ export async function uploadDriveFile(
 
 	// Resumable upload: request a session URI then PUT the bytes in chunks.
 	const start = await fetch(
-		`${GOOGLE_DRIVE_UPLOAD_API}/files?uploadType=resumable&fields=id,name,size,createdTime,modifiedTime,parents`,
+		`${GOOGLE_DRIVE_UPLOAD_API}/files?uploadType=resumable&supportsAllDrives=true&fields=id,name,size,createdTime,modifiedTime,parents`,
 		{
 			method: "POST",
 			headers: {
@@ -367,6 +372,7 @@ export async function uploadDriveFile(
 	let response: Response | null = null;
 	for (let offset = 0; offset < content.byteLength; offset += chunkSize) {
 		const end = Math.min(offset + chunkSize, content.byteLength) - 1;
+		const isLastChunk = end + 1 >= content.byteLength;
 		const chunk = content.subarray(offset, end + 1);
 		const upload = await fetch(sessionUrl, {
 			method: "PUT",
@@ -376,18 +382,19 @@ export async function uploadDriveFile(
 			},
 			body: chunk.buffer.slice(chunk.byteOffset, chunk.byteOffset + chunk.byteLength) as ArrayBuffer,
 		});
-		if (!upload.ok) {
+		// Google Drive responds with HTTP 308 Resume Incomplete for intermediate chunks.
+		if (!upload.ok && !(upload.status === 308 && !isLastChunk)) {
 			const text = await upload.text().catch(() => "");
 			throw new GoogleDriveError(`Google Drive upload failed (${upload.status}): ${text || upload.statusText}`, 400);
 		}
-		response = upload;
+		if (isLastChunk) response = upload;
 	}
 	if (!response) throw new GoogleDriveError("Google Drive upload returned no response", 500);
 	return (await response.json()) as DriveFile;
 }
 
 export async function deleteDriveFile(token: string, fileId: string): Promise<void> {
-	const response = await fetch(`${GOOGLE_DRIVE_API}/files/${encodeURIComponent(fileId)}`, {
+	const response = await fetch(`${GOOGLE_DRIVE_API}/files/${encodeURIComponent(fileId)}?supportsAllDrives=true`, {
 		method: "DELETE",
 		headers: { Authorization: `Bearer ${token}` },
 	});
@@ -416,7 +423,10 @@ export async function testDriveFolderAccess(token: string, folderId: string): Pr
 		await driveFetch<{ files?: DriveFile[] }>(token, `${GOOGLE_DRIVE_API}/files?${new URLSearchParams({ q: "'root' in parents and trashed = false", fields: "files(id)", pageSize: "1" }).toString()}`);
 		return { id: "root", name: "My Drive" };
 	}
-	const file = await driveFetch<DriveFile & { trashed?: boolean }>(token, `${GOOGLE_DRIVE_API}/files/${encodeURIComponent(folderId)}?fields=id,name,mimeType,trashed`);
+	const file = await driveFetch<DriveFile & { trashed?: boolean }>(token, `${GOOGLE_DRIVE_API}/files/${encodeURIComponent(folderId)}?fields=id,name,mimeType,trashed&supportsAllDrives=true`);
 	if (file.trashed) throw new GoogleDriveError("That Google Drive folder is in the trash.", 400);
+	if (file.mimeType !== "application/vnd.google-apps.folder") {
+		throw new GoogleDriveError("That Google Drive ID is not a folder.", 400);
+	}
 	return { id: file.id, name: file.name ?? null };
 }

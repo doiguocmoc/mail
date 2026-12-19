@@ -40,7 +40,7 @@ export async function GET(request: Request) {
 	const response = NextResponse.redirect(authorizeUrl);
 	response.cookies.set(STATE_COOKIE, pending, {
 		httpOnly: true,
-		secure: process.env.NODE_ENV === "production",
+		secure: origin.startsWith("https://"),
 		sameSite: "lax",
 		path: "/",
 		maxAge: STATE_MAX_AGE,

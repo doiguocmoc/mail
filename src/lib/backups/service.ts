@@ -105,13 +105,36 @@ export async function updateBackupGoogleClient(
 	env: AppEnv,
 	input: { clientId: string | null; clientSecret: string | null },
 ): Promise<void> {
+	const db = getDb(env);
 	const sealedSecret = input.clientSecret ? await sealGoogleText(env, input.clientSecret, "backup-google-client") : null;
-	await getDb(env)
+	const now = new Date();
+	const [existing] = await db
+		.select({ id: backupSettings.id })
+		.from(backupSettings)
+		.where(eq(backupSettings.id, BACKUP_SETTINGS_ID))
+		.limit(1);
+	if (!existing) {
+		await db.insert(backupSettings).values({
+			id: BACKUP_SETTINGS_ID,
+			enabled: false,
+			scheduleType: "daily",
+			scheduleValue: null,
+			retentionEnabled: false,
+			retentionDays: 30,
+			maxBackups: null,
+			googleClientId: input.clientId || null,
+			googleClientSecret: sealedSecret,
+			excludedTableGroups: "[]",
+			updatedAt: now,
+		});
+		return;
+	}
+	await db
 		.update(backupSettings)
 		.set({
 			googleClientId: input.clientId || null,
 			googleClientSecret: sealedSecret,
-			updatedAt: new Date(),
+			updatedAt: now,
 		})
 		.where(eq(backupSettings.id, BACKUP_SETTINGS_ID));
 }
@@ -141,16 +164,16 @@ export async function deleteBackup(env: AppEnv, id: string): Promise<boolean> {
 	return true;
 }
 
-/** Deletes the oldest completed/failed local backup rows beyond `maxBackups`. */
+/** Deletes the oldest completed local backup rows beyond `maxBackups`. */
 export async function pruneLocalBackupsToLimit(env: AppEnv, maxBackups: number): Promise<number> {
 	if (!Number.isInteger(maxBackups) || maxBackups < 1) return 0;
 	const db = getDb(env);
-	const finished = await db
+	const completed = await db
 		.select()
 		.from(backups)
-		.where(inArray(backups.status, ["completed", "failed"]))
+		.where(eq(backups.status, "completed"))
 		.orderBy(desc(backups.createdAt));
-	const excess = finished.slice(maxBackups);
+	const excess = completed.slice(maxBackups);
 	for (const backup of excess) {
 		if (backup.r2Key) await env.BUCKET.delete(backup.r2Key);
 		await db.delete(backups).where(eq(backups.id, backup.id));

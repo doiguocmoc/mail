@@ -46,6 +46,7 @@ export type BackupGoogleOAuth = {
 	hasClientSecret: boolean;
 	redirectUri: string;
 	encryptionAvailable: boolean;
+	decryptError?: string | null;
 };
 
 export type BackupsResponse = {

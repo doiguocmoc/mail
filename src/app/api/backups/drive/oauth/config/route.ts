@@ -1,18 +1,27 @@
 import { NextResponse } from "next/server";
 import { authorizeBackupAdmin } from "../../../admin";
 import { hasValidSessionMutationOrigin } from "@/lib/auth/origin";
-import { getBackupGoogleClient, updateBackupGoogleClient } from "@/lib/backups/service";
+import { getBackupGoogleClient, getBackupSettings, updateBackupGoogleClient } from "@/lib/backups/service";
 import { buildGoogleRedirectUri, isBackupDriveEncryptionAvailable } from "@/lib/backups/google-drive";
 
 export async function GET(request: Request) {
 	const auth = await authorizeBackupAdmin(request);
 	if (auth.error) return auth.error;
-	const client = await getBackupGoogleClient(auth.env).catch(() => null);
+	const settings = await getBackupSettings(auth.env);
+	let decryptError: string | null = null;
+	if (settings?.googleClientId && settings?.googleClientSecret) {
+		try {
+			await getBackupGoogleClient(auth.env);
+		} catch (error) {
+			decryptError = error instanceof Error ? error.message : "The saved Google secret cannot be decrypted.";
+		}
+	}
 	return NextResponse.json({
-		clientId: client?.clientId ?? "",
-		hasClientSecret: client?.hasClientSecret ?? false,
+		clientId: settings?.googleClientId ?? "",
+		hasClientSecret: Boolean(settings?.googleClientSecret),
 		redirectUri: buildGoogleRedirectUri(auth.env, request),
 		encryptionAvailable: isBackupDriveEncryptionAvailable(auth.env),
+		decryptError,
 	});
 }
 
@@ -30,19 +39,25 @@ export async function PUT(request: Request) {
 	if (clientSecretInput && (clientSecretInput.length < 6 || clientSecretInput.length > 500)) {
 		return NextResponse.json({ error: "Enter a valid Google OAuth Client Secret" }, { status: 400 });
 	}
-	// An empty secret box keeps the saved secret while the client id stays; clearing the client id clears both.
+	// Keep the saved secret only when the Client ID is unchanged; changing Client ID requires its own secret.
 	let nextSecret: string | null = clientSecretInput || null;
 	if (!nextSecret && clientId) {
 		const existing = await getBackupGoogleClient(auth.env).catch(() => null);
-		if (existing) nextSecret = existing.clientSecret;
+		if (existing && existing.clientId === clientId) nextSecret = existing.clientSecret;
 	}
 	if (clientId && !nextSecret) return NextResponse.json({ error: "Enter the Google OAuth Client Secret" }, { status: 400 });
-	await updateBackupGoogleClient(auth.env, { clientId: clientId || null, clientSecret: nextSecret });
-	const saved = await getBackupGoogleClient(auth.env).catch(() => null);
-	return NextResponse.json({
-		clientId: saved?.clientId ?? "",
-		hasClientSecret: saved?.hasClientSecret ?? false,
-		redirectUri: buildGoogleRedirectUri(auth.env, request),
-		encryptionAvailable: isBackupDriveEncryptionAvailable(auth.env),
-	});
+	try {
+		await updateBackupGoogleClient(auth.env, { clientId: clientId || null, clientSecret: nextSecret });
+		const saved = await getBackupSettings(auth.env);
+		return NextResponse.json({
+			clientId: saved?.googleClientId ?? "",
+			hasClientSecret: Boolean(saved?.googleClientSecret),
+			redirectUri: buildGoogleRedirectUri(auth.env, request),
+			encryptionAvailable: isBackupDriveEncryptionAvailable(auth.env),
+			decryptError: null,
+		});
+	} catch (error) {
+		const message = error instanceof Error ? error.message : "Could not save Google OAuth settings";
+		return NextResponse.json({ error: message }, { status: 500 });
+	}
 }
