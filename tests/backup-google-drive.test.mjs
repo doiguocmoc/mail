@@ -93,6 +93,7 @@ test("buildGoogleAuthorizeUrl requests offline Drive access with state", () => {
 	assert.equal(url.searchParams.get("access_type"), "offline");
 	assert.equal(url.searchParams.get("prompt"), "consent");
 	assert.equal(url.searchParams.get("state"), "s1");
+	assert.equal(lib.GOOGLE_DRIVE_SCOPE, "https://www.googleapis.com/auth/drive.file");
 	assert.equal(url.searchParams.get("scope"), lib.GOOGLE_DRIVE_SCOPE);
 });
 

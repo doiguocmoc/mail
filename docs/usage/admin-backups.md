@@ -24,9 +24,9 @@ Keep all table groups selected. **Only a backup with every group can be restored
 
 Every backup can be copied to one or more Google Drives:
 
-1. In **Admin → Backups → Google Drive backups**, create a Google OAuth 2.0 Client ID (Web application) in Google Cloud Console, enable the Google Drive API, and copy the shown **Authorized redirect URI** into the client.
+1. In **Admin → Backups → Google Drive backups**, create a Google OAuth 2.0 Client ID (Web application) in Google Cloud Console, enable the Google Drive API, and copy the shown **Authorized redirect URI** into the client. The app requests the non-sensitive `https://www.googleapis.com/auth/drive.file` scope (no restricted-scope verification required).
 2. Paste the **Client ID** and **Client Secret**, then select **Save OAuth app**.
-3. Fill in an optional connection name, a Drive folder link or ID (empty means the account's My Drive) and a subfolder name, then select **Connect Google Drive** and approve access.
+3. Fill in an optional connection name and subfolder name, then select **Connect Google Drive** and approve access. Leave the Drive folder field empty so the app creates and manages its subfolder in My Drive (`drive.file` can only access files and folders created by the app).
 4. Repeat to connect more Google Drives. Each connected Drive receives a copy of every new backup.
 5. Use **Test** to check a connection, **Pause** to stop uploading to it, or the trash button to remove it without deleting the files already in Drive.
 

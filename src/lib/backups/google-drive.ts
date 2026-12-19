@@ -1,6 +1,6 @@
 /** Minimal Google OAuth + Google Drive REST client for backup uploads (Node runtime). */
 
-export const GOOGLE_DRIVE_SCOPE = "https://www.googleapis.com/auth/drive";
+export const GOOGLE_DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.file";
 export const GOOGLE_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth";
 export const GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token";
 export const GOOGLE_USERINFO_URL = "https://www.googleapis.com/oauth2/v3/userinfo";
@@ -423,7 +423,18 @@ export async function testDriveFolderAccess(token: string, folderId: string): Pr
 		await driveFetch<{ files?: DriveFile[] }>(token, `${GOOGLE_DRIVE_API}/files?${new URLSearchParams({ q: "'root' in parents and trashed = false", fields: "files(id)", pageSize: "1" }).toString()}`);
 		return { id: "root", name: "My Drive" };
 	}
-	const file = await driveFetch<DriveFile & { trashed?: boolean }>(token, `${GOOGLE_DRIVE_API}/files/${encodeURIComponent(folderId)}?fields=id,name,mimeType,trashed&supportsAllDrives=true`);
+	let file: DriveFile & { trashed?: boolean };
+	try {
+		file = await driveFetch<DriveFile & { trashed?: boolean }>(token, `${GOOGLE_DRIVE_API}/files/${encodeURIComponent(folderId)}?fields=id,name,mimeType,trashed&supportsAllDrives=true`);
+	} catch (error) {
+		if (error instanceof GoogleDriveError && /not found/i.test(error.message)) {
+			throw new GoogleDriveError(
+				"That Google Drive folder is not accessible to this app (drive.file scope only accesses folders created by LBK Mail). Leave the folder field empty to use My Drive with a subfolder.",
+				400,
+			);
+		}
+		throw error;
+	}
 	if (file.trashed) throw new GoogleDriveError("That Google Drive folder is in the trash.", 400);
 	if (file.mimeType !== "application/vnd.google-apps.folder") {
 		throw new GoogleDriveError("That Google Drive ID is not a folder.", 400);
