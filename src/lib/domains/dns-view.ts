@@ -3,6 +3,8 @@ import { auditDomainDns, resolveSenderAddresses, type DomainDnsAudit } from "@/l
 import { isInboundMxPublished } from "@/lib/domains/receiving-dns";
 import { getDomainDns, type DomainDnsView } from "@/lib/domains/service";
 import type { DomainRow } from "@/lib/domains/types";
+import { getStoredMailHostname } from "@/lib/postfix-bridge";
+import { isNodeRuntime } from "@/lib/runtime";
 
 export type DomainDnsViewWithAudit = DomainDnsView & { audit: DomainDnsAudit };
 
@@ -21,10 +23,11 @@ const settingsKey = (domain: DomainRow, env: AppEnv) => [
 	domain.receivingProvider,
 	domain.sendingProvider,
 	process.env.MAIL_HOSTNAME?.trim() ?? "",
+	isNodeRuntime(env) ? (getStoredMailHostname() ?? "") : "",
 	process.env.DKIM_SELECTOR?.trim() ?? "",
 	dkimKeyFingerprint(process.env.DKIM_PUBLIC_KEY ?? ""),
 	env.APP_URL?.trim() ?? "",
-	"audit4",
+	"audit5",
 ].join(":");
 const objectKey = (domain: DomainRow, name: "view" | "ready") => `dns-checks/${domain.id}/${name}.json`;
 

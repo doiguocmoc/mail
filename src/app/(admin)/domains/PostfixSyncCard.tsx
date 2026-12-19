@@ -284,22 +284,35 @@ export default function PostfixSyncCard({ domains }: { domains: Domain[] }) {
           <div>
             <div className="text-neutral-500">Spamhaus & Port 25</div>
             <div className="mt-1 flex flex-wrap items-center gap-1.5">
-              <Badge variant={st.spamhausListed ? "warning" : "success"}>
-                {st.spamhausListed ? "Dính Spamhaus" : "Spamhaus sạch"}
-              </Badge>
-              <Badge variant={st.outbound25Open ? "success" : "warning"}>
-                {st.outbound25Open ? "Port 25 mở" : "Port 25 chặn"}
-              </Badge>
-              {st.spamhausListed && (
-                <a
-                  href="https://check.spamhaus.org/"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="text-blue-600 underline hover:text-blue-700"
-                >
-                  Gỡ PBL
-                </a>
-              )}
+              {(() => {
+                const tokens = `${st.spamhausZen} ${st.spamhausPbl}`.split(/\s+/).filter(Boolean);
+                const isRealListing = tokens.some((code) => /^127\.0\.0\.(?:[2-9]|1[01])$/.test(code));
+                const isQueryError = !isRealListing && tokens.some((code) => code.startsWith("127.255.255."));
+                return (
+                  <>
+                    <Badge variant={isRealListing ? "warning" : isQueryError ? "secondary" : "success"}>
+                      {isRealListing
+                        ? "Dính Spamhaus"
+                        : isQueryError
+                          ? "Spamhaus chặn DNS công cộng"
+                          : "Spamhaus sạch"}
+                    </Badge>
+                    <Badge variant={st.outbound25Open ? "success" : "warning"}>
+                      {st.outbound25Open ? "Port 25 mở" : "Port 25 chặn"}
+                    </Badge>
+                    {(isRealListing || isQueryError) && (
+                      <a
+                        href="https://check.spamhaus.org/"
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-blue-600 underline hover:text-blue-700"
+                      >
+                        {isRealListing ? "Gỡ PBL" : "Kiểm tra thủ công"}
+                      </a>
+                    )}
+                  </>
+                );
+              })()}
             </div>
           </div>
         </div>

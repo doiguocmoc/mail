@@ -235,7 +235,8 @@ EOF
     REV_IP="$o4.$o3.$o2.$o1"
     ZEN_RES=$(dig +short A "$REV_IP.zen.spamhaus.org" 2>/dev/null | tr '\n' ' ' | sed 's/[[:space:]]*$//')
     PBL_RES=$(dig +short A "$REV_IP.pbl.spamhaus.org" 2>/dev/null | tr '\n' ' ' | sed 's/[[:space:]]*$//')
-    if [ -n "$ZEN_RES" ] || [ -n "$PBL_RES" ]; then
+    # Only 127.0.0.2-11 indicate an actual listing; 127.255.255.* are query/resolver errors.
+    if printf '%s %s\n' "$ZEN_RES" "$PBL_RES" | tr ' ' '\n' | grep -Eq '^127\.0\.0\.([2-9]|1[01])$'; then
       SPAMHAUS_LISTED="true"
     fi
   fi
