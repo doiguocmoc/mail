@@ -4,9 +4,9 @@ import {
   DatabaseBackup,
   Globe2,
   Activity,
+  Mail,
   Settings,
   Puzzle,
-  Users,
   Route,
   Webhook,
   KeyRound,
@@ -41,15 +41,13 @@ type AdminNavLink = {
 const sections: { id?: string; labelKey?: TranslationKey; links: AdminNavLink[] }[] = [
   {
     // label: "Overview",
-    links: [
-      { href: "/admin", labelKey: "admin.nav.overview", icon: Settings },
-      { href: "/accounts", labelKey: "admin.nav.accounts", icon: Users },
-    ],
+    links: [{ href: "/admin", labelKey: "admin.nav.overview", icon: Settings }],
   },
   {
     id: "Email",
     labelKey: "admin.nav.email",
     links: [
+      { href: "/accounts", labelKey: "admin.nav.mailboxes", icon: Mail },
       { href: "/domains", labelKey: "admin.nav.domains", icon: Globe2, permission: "domains" },
       { href: "/deliverability", labelKey: "admin.nav.deliverability", icon: ShieldAlert, permission: "domains" },
       { href: "/routing", labelKey: "admin.nav.routing", icon: Route, permission: "domains" },
