@@ -1217,6 +1217,7 @@
 	"accounts.colAccount": "Account",
 	"accounts.colStatus": "Status",
 	"accounts.colLastSignIn": "Last sign in",
+	"accounts.empty": "No accounts found",
 	"accounts.neverSignedIn": "Never",
 	"accounts.status.active": "Active",
 	"accounts.status.disabled": "Disabled",
@@ -3502,5 +3503,17 @@
 	"plans.customLimitHint": "Leave blank to use the plan limit ({gb} GB).",
 	"plans.customLimitDomainHint": "Leave blank to use the plan limit. Domain admins can set at most {gb} GB.",
 	"plans.customBadge": "Custom · {gb} GB",
-	"plans.sidebarUsage": "{used} / {total}"
+	"plans.sidebarUsage": "{used} / {total}",
+	"backupRecovery.title": "Recover a failed restore",
+	"backupRecovery.completed": "Recovery completed. Remove the recovery secret from your environment.",
+	"backupRecovery.returnToSignIn": "Return to sign in",
+	"backupRecovery.description": "Recover the safety copy made just before the failed restore.",
+	"backupRecovery.unavailable": "Recovery is unavailable or the secret is incorrect.",
+	"backupRecovery.failed": "Recovery failed. Check the server logs before trying again.",
+	"backupRecovery.secretLabel": "Recovery secret",
+	"backupRecovery.submit": "Restore safety copy",
+	"unifiedInbox.sections": "Unified sections",
+	"unifiedInbox.inboxes": "Inboxes",
+	"unifiedInbox.settingsLabel": "Unified inbox settings",
+	"unifiedInbox.saveFailed": "Could not save. Try again."
 }

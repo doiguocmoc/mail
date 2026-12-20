@@ -1,5 +1,4 @@
 "use client";
-import { AppSlot } from "@/plugins/app-pages";
 import { alertDialog, confirmDestructive } from "@/components/ui/confirm-dialog";
 
 import Link from "next/link";
@@ -253,7 +252,6 @@ export function MailboxSelector({ initialUser, hideApps }: MailboxSelectorProps 
 
 	return (
 		<div className="flex items-center gap-1">
-		<AppSlot app="email-client" name="inbox-sync" mailboxId={selectedMailbox?.id ?? null} />
 		{!hideApps && <AppsMenu user={user} />}
 		<div ref={ref} className="relative">
 			{hydrated ? (

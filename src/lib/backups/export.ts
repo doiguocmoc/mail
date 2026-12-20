@@ -18,7 +18,7 @@ const owned = appOwnedTables();
 const LATER_MIGRATION_TABLES: DatabaseBackupTable[] = BACKUP_TABLES.filter((table) => isLaterTable(table, owned));
 const REQUIRED_BACKUP_TABLES: DatabaseBackupTable[] = ["users", "domains", "mailboxes", "mailbox_access", "contacts", "folders", "mailbox_promotion_settings", "mailbox_sender_preferences", "api_keys", "messages", "message_attachments", "outbound_jobs", "routing_rules", "webhooks", "webhook_deliveries", "sessions", "audit_logs", "backup_settings", "backups", "app_settings"];
 /** Tables removed after the backup format shipped: older backups may still list them, and restore ignores them. */
-const LEGACY_BACKUP_TABLES: DatabaseBackupTable[] = ["license_settings"];
+const LEGACY_BACKUP_TABLES: DatabaseBackupTable[] = ["license_settings", "email_client_accounts", "email_client_folders", "email_client_messages"];
 /**
  * Insert batches: one `db.batch` is one D1 query and one transaction, so rows go in as large batches, bounded by
  * statements (D1 runs a batch well inside its 30 s cap at this size) and by the bytes of the values, so a mailbox of
@@ -82,6 +82,10 @@ export const INTERNAL_TABLES = [
 	// The license settings table was dropped in this fork. A database that has not applied the drop
 	// migration yet still holds it, and nothing reads it any more.
 	"license_settings",
+	// The email-client plugin tables were dropped in this fork; kept here so unmigrated databases still back up cleanly.
+	"email_client_accounts",
+	"email_client_folders",
+	"email_client_messages",
 	// JMAP state counters, also derived: the jmap_messages_* triggers on
 	// `messages` insert and bump a row per mailbox as messages are restored.
 	// Exporting it would make restore fail, since the triggers recreate these

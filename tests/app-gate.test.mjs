@@ -97,7 +97,7 @@ test("a menu entry without a translation key shows the plugin's own name", () =>
 test("the real catalog is valid", () => {
 	const real = JSON.parse(readFileSync(join(root, "src/plugins/catalog.json"), "utf8")).available;
 	assert.doesNotThrow(() => validateCatalog(real));
-	assert.deepEqual(real.filter((plugin) => plugin.kind === "app").map((plugin) => plugin.id).sort(), ["app-booking", "app-calendar", "app-contacts", "app-drive", "app-email", "email-client"]);
+	assert.deepEqual(real.filter((plugin) => plugin.kind === "app").map((plugin) => plugin.id).sort(), ["app-booking", "app-calendar", "app-contacts", "app-drive", "app-email"]);
 	const byId = new Map(real.map((plugin) => [plugin.id, plugin]));
 	assert.equal(byId.get("app-booking")?.defaultEnabled, false);
 	assert.equal(byId.get("app-drive")?.defaultEnabled, false);

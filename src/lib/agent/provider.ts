@@ -15,7 +15,7 @@ export function resolveAgentBaseUrl(preset: AgentProviderPreset, customUrl: stri
 
 export async function getAgentEnabled(env: AppEnv): Promise<boolean> {
 	const [saved] = await getDb(env).select({ enabled: appSettings.agentEnabled }).from(appSettings).where(eq(appSettings.id, AGENT_SETTINGS_ID)).limit(1);
-	return saved?.enabled ?? true;
+	return saved?.enabled ?? false;
 }
 
 export async function getAgentProviderConfig(env: AppEnv): Promise<AgentProviderConfig> {

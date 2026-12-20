@@ -573,6 +573,33 @@ const patches = [
 			},
 		],
 	},
+	{
+		file: "plugin-email-unified-inbox/src/components/unified-settings.tsx",
+		edits: [
+			{
+				from: `const PAGES = [
+\t{ id: "sections", title: "Unified sections" },
+\t{ id: "inboxes", title: "Inboxes" },
+] as const;`,
+				to: `const PAGES = [
+\t{ id: "sections", titleKey: "unifiedInbox.sections" },
+\t{ id: "inboxes", titleKey: "unifiedInbox.inboxes" },
+] as const;`,
+			},
+			{
+				from: `\t\t\t<nav aria-label="Unified inbox settings" className="flex gap-px md:sticky md:top-24 md:w-44 md:shrink-0 md:flex-col">`,
+				to: `\t\t\t<nav aria-label={t("unifiedInbox.settingsLabel")} className="flex gap-px md:sticky md:top-24 md:w-44 md:shrink-0 md:flex-col">`,
+			},
+			{
+				from: `\t\t\t\t\t\t{item.title}`,
+				to: `\t\t\t\t\t\t{t(item.titleKey)}`,
+			},
+			{
+				from: `\t\t\t{failed && <p role="alert" className="pt-4 text-sm text-danger">Could not save. Try again.</p>}`,
+				to: `\t\t\t{failed && <p role="alert" className="pt-4 text-sm text-danger">{t("unifiedInbox.saveFailed")}</p>}`,
+			},
+		],
+	},
 ];
 
 let changed = 0;

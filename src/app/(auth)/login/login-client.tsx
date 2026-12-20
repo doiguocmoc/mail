@@ -13,7 +13,6 @@ import {
 */
 import { /* KeyRound, */ Mail, ShieldCheck } from "@/components/icons";
 import { useLanguage } from "@/components/language-provider";
-import { AppSlot } from "@/plugins/app-pages";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -39,8 +38,6 @@ export function LoginClient({ adding = false }: { adding?: boolean }) {
   const [methods, setMethods] = useState<string[]>([]);
   const [code, setCode] = useState("");
   // const runningRef = useRef(false);
-  // Set while another kind of account is being added: its app shows its own sign-in instead of this form.
-  const [externalAccount, setExternalAccount] = useState(false);
 
   const finish = useCallback((redirect?: string) => {
     router.replace(redirect ?? "/");
@@ -275,8 +272,7 @@ export function LoginClient({ adding = false }: { adding?: boolean }) {
           : t("auth.signInDescription")
       }
     >
-      {adding && <AppSlot app="email-client" name="provider-picker" onExternal={setExternalAccount} />}
-      <form method="post" onSubmit={onSubmit} className="space-y-5" hidden={externalAccount}>
+      <form method="post" onSubmit={onSubmit} className="space-y-5">
         <div className="space-y-2">
           <Label htmlFor="email">{t("auth.email")}</Label>
           <Input

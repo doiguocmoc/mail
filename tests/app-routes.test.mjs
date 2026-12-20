@@ -86,7 +86,7 @@ test("the admin can turn an app off and on; only the last app and things others 
 	await assert.rejects(m.changePlugin(env, actor, "app-email", "disable"), /needs this plugin/);
 	await m.changePlugin(env, actor, "email-tracking", "disable");
 	// The other plugins that need Email go first.
-	for (const id of ["email-client", "email-unified-inbox"]) await m.changePlugin(env, actor, id, "disable");
+	await m.changePlugin(env, actor, "email-unified-inbox", "disable");
 	// Email is an app like the others: it can go while another app stays on, but never the last one.
 	for (const id of ["app-drive", "app-contacts", "app-calendar", "app-booking"]) await m.changePlugin(env, actor, id, "disable");
 	await assert.rejects(m.changePlugin(env, actor, "app-email", "disable"), /at least one app/i);

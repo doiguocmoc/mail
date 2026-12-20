@@ -120,8 +120,8 @@ test("a baseline is only recorded where the tables already exist", async () => {
 	const pending = await lib.getPendingPluginMigrations(db, "sqlite", opts());
 	assert.ok(pending.includes("plugin:app-calendar/0000_baseline"));
 	const applied = await lib.applyPluginMigrations(db, "sqlite", opts());
-	// Booking and outside email accounts create their own tables from a numbered file; every other app only records its baseline.
-	assert.deepEqual(applied.sort(), [...apps.map((app) => `plugin:${app.id}/0000_baseline`), "plugin:app-booking/0001_bookings", "plugin:email-client/0001_email_client"].sort());
+	// Booking creates its own tables from a numbered file; every other app only records its baseline.
+	assert.deepEqual(applied.sort(), [...apps.map((app) => `plugin:${app.id}/0000_baseline`), "plugin:app-booking/0001_bookings"].sort());
 	assert.deepEqual([...new Set(ledger(sqlite).map((row) => row.plugin_id))].sort(), apps.map((app) => app.id).sort());
 	assert.deepEqual(shape(sqlite, owned("app-calendar")), before);
 	assert.deepEqual(await lib.applyPluginMigrations(db, "sqlite", opts()), []);
@@ -139,7 +139,7 @@ test("an app that is switched off waits for its migrations", async () => {
 	sqlite.prepare("INSERT INTO plugin_states (plugin_id, enabled, updated_at) VALUES ('app-drive', 1, 1)").run();
 	assert.deepEqual(await lib.applyPluginMigrations(db, "sqlite", { bundle, only: "app-drive" }), ["plugin:app-drive/0000_baseline"]);
 	// Explicitly turning Calendar off skips it until includeDisabled: true is set.
-	for (const table of ["bookings", "email_client_messages", "email_client_folders", "email_client_accounts"]) sqlite.exec(`DROP TABLE IF EXISTS ${table}`);
+	for (const table of ["bookings"]) sqlite.exec(`DROP TABLE IF EXISTS ${table}`);
 	sqlite.prepare("DELETE FROM plugin_migrations").run();
 	sqlite.prepare("INSERT INTO plugin_states (plugin_id, enabled, updated_at) VALUES ('app-calendar', 0, 1)").run();
 	applied = await lib.applyPluginMigrations(db, "sqlite", { bundle });

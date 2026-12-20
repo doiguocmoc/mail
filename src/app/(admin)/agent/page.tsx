@@ -22,7 +22,7 @@ const initialForm: AgentAdminForm = { provider: "compatible", preset: "openai", 
 export default function AdminAgentPage() {
 	const { t } = useLanguage();
 	const [form, setForm] = useState<AgentAdminForm>(initialForm);
-	const [assistantEnabled, setAssistantEnabled] = useState(true);
+	const [assistantEnabled, setAssistantEnabled] = useState(false);
 	const [enabledSaving, setEnabledSaving] = useState(false);
 	const [enabledStatus, setEnabledStatus] = useState<string | null>(null);
 	const [loaded, setLoaded] = useState(false);

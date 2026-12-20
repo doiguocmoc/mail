@@ -1,27 +1,52 @@
 "use client";
 
 import Link from "next/link";
-import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
-import { MoreVertical, RotateCcw, Trash2 } from "@/components/icons";
+import { useRouter } from "next/navigation";
+import { ChevronRight, MoreVertical, RotateCcw, Trash2 } from "@/components/icons";
 import { useLanguage } from "@/components/language-provider";
 import { ProgressiveAvatarImage } from "@/components/progressive-avatar-image";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
+import {
+	Checkbox,
+	DropdownMenu,
+	DropdownMenuContent,
+	DropdownMenuItem,
+	DropdownMenuTrigger,
+	EmptyState,
+	IconButton,
+	Panel,
+	Skeleton,
+	Tooltip,
+} from "@/design-system";
 import { getAvatarColorStyle } from "@/lib/avatar-colors";
 import { getAccountPurgeDate, getAccountStatus } from "@/lib/accounts/deletion-utils";
 import { normalizeStoragePlan, STORAGE_PLAN_GB } from "@/lib/plans";
+import { cn } from "@/lib/utils";
 import { formatAccountDate, formatAccountDateTime } from "./utils";
 import type { AccountsTableProps } from "./accounts-table-types";
 
-const COLUMNS = "grid grid-cols-[auto_minmax(0,1fr)_1.75rem] items-center gap-x-4 md:grid-cols-[auto_minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_1.75rem]";
-const STATUS_STYLES = {
-	active: "bg-green-600/10 text-green-800",
-	disabled: "bg-neutral-100 text-neutral-600",
-	pendingDeletion: "bg-red-100 text-red-700",
-};
+const STATUS_BADGE_STYLES = {
+	active: "border-success-line bg-success-tint text-success",
+	disabled: "border-line-subtle bg-surface-muted text-fg-secondary",
+	pendingDeletion: "border-danger-line bg-danger-tint text-danger-strong",
+} as const;
+
+const STATUS_DOT_STYLES = {
+	active: "bg-success-accent",
+	disabled: "bg-fg-subtle",
+	pendingDeletion: "bg-danger",
+} as const;
+
+const PLAN_BADGE_STYLES = {
+	max: "border-accent-selected bg-accent-selected text-accent-strong",
+	pro: "border-accent-selected bg-accent-surface text-accent-strong",
+	standard: "border-line-subtle bg-surface-muted text-fg-secondary",
+} as const;
+
+const BADGE_BASE = "inline-flex shrink-0 items-center whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-medium leading-4";
 
 export function AccountsTable({ accounts, planLimitsGb, currentUserId, isPrimaryAdmin, loading, selected, onSelectedChange, onDeleteSelected, onRestore, restoringId }: AccountsTableProps) {
 	const { t } = useLanguage();
+	const router = useRouter();
 	const isSelectable = (account: AccountsTableProps["accounts"][number]) =>
 		!account.isPrimaryAdmin && account.id !== currentUserId && !account.deletedAt && (isPrimaryAdmin || account.role !== "admin");
 	const selectable = accounts.filter(isSelectable);
@@ -34,46 +59,227 @@ export function AccountsTable({ accounts, planLimitsGb, currentUserId, isPrimary
 		onSelectedChange(next);
 	}
 
-	return <div className="overflow-hidden rounded-3xl bg-white">
-		<div className={`${COLUMNS} border-b border-neutral-100 px-5 py-3 text-xs font-medium uppercase text-neutral-500`}>
-			<Checkbox aria-label={t("accounts.selectAll")} checked={allSelected} disabled={!selectable.length} onChange={(event) => onSelectedChange(event.target.checked ? new Set(selectable.map((account) => account.id)) : new Set())} />
-			<span>{selected.size ? t("common.selectedCount", { count: selected.size }) : t("accounts.colAccount")}</span>
-			<span className="hidden md:block">{t("accounts.colStatus")}</span>
-			<span className="hidden md:block">{t("accounts.colLastSignIn")}</span>
-			<span className="flex justify-end">
-				<DropdownMenu.Root>
-					<DropdownMenu.Trigger asChild><Button variant="ghost" size="sm" className="h-7 w-7 p-0" aria-label={t("accounts.moreActions")}><MoreVertical className="h-4 w-4" /></Button></DropdownMenu.Trigger>
-					<DropdownMenu.Portal><DropdownMenu.Content align="end" sideOffset={6} className="z-50 min-w-48 rounded-lg border border-neutral-200 bg-white p-1 text-sm normal-case shadow-lg">
-						<DropdownMenu.Item disabled={!selected.size} onSelect={onDeleteSelected} className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-red-600 outline-none hover:bg-red-50 focus:bg-red-50 data-[disabled]:pointer-events-none data-[disabled]:opacity-50"><Trash2 className="h-4 w-4" />{t("accounts.deleteSelected")}</DropdownMenu.Item>
-					</DropdownMenu.Content></DropdownMenu.Portal>
-				</DropdownMenu.Root>
-			</span>
-		</div>
-		{loading && <p className="px-5 py-4 text-sm text-neutral-500">{t("common.loading")}</p>}
-		{accounts.map((account) => {
-			const locked = !isPrimaryAdmin && account.role === "admin" && account.id !== currentUserId;
-			const status = getAccountStatus({ disabled: !!account.disabled, deletedAt: account.deletedAt });
-			const statusLabel = status === "pendingDeletion" && account.deletedAt
-				? t("accounts.status.pendingDeletion", { date: formatAccountDate(getAccountPurgeDate(new Date(account.deletedAt)).toISOString()) })
-				: t(`accounts.status.${status}`);
-			const identity = <>
-				<span className="min-w-0 flex items-center gap-4">
-					<span style={getAvatarColorStyle(account.email)} className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full font-semibold">{account.name.charAt(0).toUpperCase()}{account.hasAvatar && <ProgressiveAvatarImage src={`/api/accounts/${account.id}/avatar`} alt="" className="absolute inset-0 h-full w-full object-cover" />}</span>
-					<span className="min-w-0"><span className="flex items-center gap-2"><span className="truncate font-semibold text-neutral-900">{account.name}</span><span className={`rounded-full px-2 py-0.5 text-xs font-medium capitalize ${account.isPrimaryAdmin ? "bg-amber-100 text-amber-800" : "bg-neutral-100 text-neutral-600"}`}>{account.isPrimaryAdmin ? t("accounts.primaryAdmin") : t(account.role === "admin" ? "accounts.role.admin" : "accounts.role.user")}</span>{(() => { const plan = normalizeStoragePlan(account.storagePlan); const gb = account.storageLimitGb ?? (planLimitsGb ?? STORAGE_PLAN_GB)[plan]; return <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${plan === "max" ? "bg-blue-100 text-blue-800" : plan === "pro" ? "bg-indigo-100 text-indigo-800" : "bg-neutral-100 text-neutral-600"}`}>{account.storageLimitGb ? t("plans.customBadge", { gb }) : t("plans.badge", { name: t(`plans.${plan}`), gb })}</span>; })()}</span><span className="block truncate text-sm text-neutral-500">{account.email}</span></span>
-				</span>
-				<span className="hidden md:block"><span className={`rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_STYLES[status]}`}>{statusLabel}</span></span>
-				<span className="hidden text-sm text-neutral-500 md:block">{account.lastSignInAt ? formatAccountDateTime(account.lastSignInAt) : t("accounts.neverSignedIn")}</span>
-			</>;
-			const rowClass = `${COLUMNS} px-5 py-3 border-b border-neutral-100 last:border-b-0`;
-			const checkbox = <Checkbox aria-label={t("accounts.selectOne", { name: account.name })} checked={selected.has(account.id)} disabled={!isSelectable(account)} onChange={(event) => toggle(account.id, event.target.checked)} />;
-			const restoreButton = !account.deletedAt ? <span /> : <span className="flex justify-end"><Button variant="ghost" size="sm" className="h-7 w-7 p-0" title={t("accounts.restore")} aria-label={t("accounts.restoreAccount", { name: account.name })} disabled={locked || restoringId === account.id} onClick={() => onRestore(account)}><RotateCcw className="h-4 w-4" /></Button></span>;
-			if (account.deletedAt) {
-				return <div key={account.id} className={`${rowClass} opacity-80`}>{checkbox}<div className="contents">{identity}</div>{restoreButton}</div>;
-			}
-			if (locked) {
-				return <div key={account.id} aria-disabled="true" title={t("accounts.lockedAdmin")} className={`${rowClass} cursor-not-allowed opacity-50`}>{checkbox}<div className="contents">{identity}</div>{restoreButton}</div>;
-			}
-			return <div key={account.id} className={`${rowClass} hover:bg-neutral-50`}>{checkbox}<Link href={`/accounts/${account.id}`} className="contents">{identity}</Link>{restoreButton}</div>;
-		})}
-	</div>;
+	function handleRowClick(event: React.MouseEvent<HTMLTableRowElement>, href: string) {
+		const target = event.target as HTMLElement;
+		if (target.closest("a, button, input, label, [role='menuitem']")) return;
+		router.push(href);
+	}
+
+	return (
+		<Panel padding="none" className="overflow-hidden border border-line-subtle shadow-sm">
+			<div className="overflow-x-auto">
+				<table className="w-full border-collapse text-left">
+					<thead className="border-b border-line-subtle bg-surface-subtle text-xs font-medium uppercase tracking-wide text-fg-muted">
+						<tr>
+							<th scope="col" className="w-12 py-3 pl-5 pr-2 align-middle">
+								<div className="flex items-center justify-center">
+									<Checkbox
+										aria-label={t("accounts.selectAll")}
+										checked={allSelected}
+										disabled={!selectable.length}
+										onChange={(event) => onSelectedChange(event.target.checked ? new Set(selectable.map((account) => account.id)) : new Set())}
+									/>
+								</div>
+							</th>
+							<th scope="col" className="min-w-60 px-3 py-3 align-middle">
+								{selected.size ? t("common.selectedCount", { count: selected.size }) : t("accounts.colAccount")}
+							</th>
+							<th scope="col" className="hidden whitespace-nowrap px-4 py-3 align-middle md:table-cell">
+								{t("accounts.colStatus")}
+							</th>
+							<th scope="col" className="hidden whitespace-nowrap px-4 py-3 align-middle md:table-cell">
+								{t("accounts.colLastSignIn")}
+							</th>
+							<th scope="col" className="w-12 py-3 pl-2 pr-4 text-right align-middle">
+								<div className="flex justify-end">
+									<DropdownMenu>
+										<DropdownMenuTrigger asChild>
+											<IconButton className="h-7 w-7 text-fg-muted hover:text-fg" aria-label={t("accounts.moreActions")}>
+												<MoreVertical className="h-4 w-4" />
+											</IconButton>
+										</DropdownMenuTrigger>
+										<DropdownMenuContent align="end" sideOffset={6} className="min-w-48 normal-case tracking-normal">
+											<DropdownMenuItem
+												destructive
+												icon={<Trash2 className="h-4 w-4" />}
+												disabled={!selected.size}
+												onSelect={onDeleteSelected}
+											>
+												{t("accounts.deleteSelected")}
+											</DropdownMenuItem>
+										</DropdownMenuContent>
+									</DropdownMenu>
+								</div>
+							</th>
+						</tr>
+					</thead>
+					<tbody className="divide-y divide-line-subtle">
+						{loading &&
+							Array.from({ length: 3 }, (_, index) => (
+								<tr key={index}>
+									<td className="py-4 pl-5 pr-2 align-middle">
+										<Skeleton className="mx-auto h-4 w-4 rounded" />
+									</td>
+									<td className="px-3 py-4 align-middle">
+										<div className="flex items-center gap-3.5">
+											<Skeleton className="h-10 w-10 shrink-0 rounded-full" />
+											<div className="min-w-0 flex-1 space-y-2">
+												<Skeleton className="h-4 w-36" />
+												<Skeleton className="h-3.5 w-48" />
+											</div>
+										</div>
+									</td>
+									<td className="hidden px-4 py-4 align-middle md:table-cell">
+										<Skeleton className="h-5 w-28 rounded-full" />
+									</td>
+									<td className="hidden px-4 py-4 align-middle md:table-cell">
+										<Skeleton className="h-4 w-32" />
+									</td>
+									<td className="py-4 pl-2 pr-4 align-middle" />
+								</tr>
+							))}
+						{!loading && accounts.length === 0 && (
+							<tr>
+								<EmptyState asChild>
+									<td colSpan={5} className="px-5 py-8 text-center text-sm text-fg-muted">
+										{t("accounts.empty")}
+									</td>
+								</EmptyState>
+							</tr>
+						)}
+						{!loading &&
+							accounts.map((account) => {
+								const locked = !isPrimaryAdmin && account.role === "admin" && account.id !== currentUserId;
+								const isDeleted = !!account.deletedAt;
+								const isInteractive = !isDeleted && !locked;
+								const href = `/accounts/${account.id}`;
+								const status = getAccountStatus({ disabled: !!account.disabled, deletedAt: account.deletedAt });
+								const statusLabel = status === "pendingDeletion" && account.deletedAt
+									? t("accounts.status.pendingDeletion", { date: formatAccountDate(getAccountPurgeDate(new Date(account.deletedAt)).toISOString()) })
+									: t(`accounts.status.${status}`);
+								const plan = normalizeStoragePlan(account.storagePlan);
+								const gb = account.storageLimitGb ?? (planLimitsGb ?? STORAGE_PLAN_GB)[plan];
+								const roleLabel = account.isPrimaryAdmin
+									? t("accounts.primaryAdmin")
+									: t(account.role === "admin" ? "accounts.roleAdmin" : "accounts.roleUser");
+								const roleBadgeClass = account.isPrimaryAdmin
+									? "border-warning-line bg-warning-tint text-warning"
+									: account.role === "admin"
+										? "border-accent-selected bg-accent-tint text-accent-strong"
+										: "border-line-subtle bg-surface-muted text-fg-secondary";
+								const planLabel = account.storageLimitGb
+									? t("plans.customBadge", { gb })
+									: t("plans.badge", { name: t(`plans.${plan}`), gb });
+								const statusBadge = (
+									<span className={cn(BADGE_BASE, "gap-1.5 px-2.5", STATUS_BADGE_STYLES[status])}>
+										<span className={cn("h-1.5 w-1.5 shrink-0 rounded-full", STATUS_DOT_STYLES[status])} aria-hidden="true" />
+										{statusLabel}
+									</span>
+								);
+								const identity = (
+									<div className="flex min-w-0 items-center gap-3.5">
+										<span
+											style={getAvatarColorStyle(account.email)}
+											className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full text-sm font-semibold"
+										>
+											{account.name.charAt(0).toUpperCase()}
+											{account.hasAvatar && (
+												<ProgressiveAvatarImage
+													src={`/api/accounts/${account.id}/avatar`}
+													alt=""
+													className="absolute inset-0 h-full w-full object-cover"
+												/>
+											)}
+										</span>
+										<div className="min-w-0 flex-1">
+											<span className="block truncate text-sm font-semibold leading-5 text-fg">
+												{account.name}
+											</span>
+											<span className="block truncate text-sm leading-5 text-fg-muted">
+												{account.email}
+											</span>
+											<div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+												<span className={cn(BADGE_BASE, roleBadgeClass)}>{roleLabel}</span>
+												<span className={cn(BADGE_BASE, "tabular-nums", PLAN_BADGE_STYLES[plan])}>{planLabel}</span>
+												<span className="md:hidden">{statusBadge}</span>
+											</div>
+										</div>
+									</div>
+								);
+
+								return (
+									<tr
+										key={account.id}
+										aria-disabled={locked || undefined}
+										title={locked ? t("accounts.lockedAdmin") : undefined}
+										onClick={isInteractive ? (event) => handleRowClick(event, href) : undefined}
+										className={cn(
+											"group transition-colors",
+											isDeleted && "opacity-75",
+											locked && "cursor-not-allowed opacity-50",
+											isInteractive && "cursor-pointer hover:bg-surface-subtle",
+										)}
+									>
+										<td
+											className="py-3.5 pl-5 pr-2 align-middle"
+											onClick={(event) => event.stopPropagation()}
+										>
+											<div className="flex items-center justify-center">
+												<Checkbox
+													aria-label={t("accounts.selectOne", { name: account.name })}
+													checked={selected.has(account.id)}
+													disabled={!isSelectable(account)}
+													onChange={(event) => toggle(account.id, event.target.checked)}
+												/>
+											</div>
+										</td>
+										<td className="px-3 py-3.5 align-middle">
+											{isInteractive ? (
+												<Link
+													href={href}
+													className="block min-w-0 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+												>
+													{identity}
+												</Link>
+											) : (
+												identity
+											)}
+										</td>
+										<td className="hidden whitespace-nowrap px-4 py-3.5 align-middle md:table-cell">
+											{statusBadge}
+										</td>
+										<td className="hidden whitespace-nowrap px-4 py-3.5 align-middle text-sm tabular-nums text-fg-muted md:table-cell">
+											{account.lastSignInAt ? formatAccountDateTime(account.lastSignInAt) : t("accounts.neverSignedIn")}
+										</td>
+										<td
+											className="py-3.5 pl-2 pr-4 text-right align-middle"
+											onClick={isDeleted ? (event) => event.stopPropagation() : undefined}
+										>
+											{isDeleted ? (
+												<div className="flex justify-end">
+													<Tooltip label={t("accounts.restore")}>
+														<IconButton
+															className="h-7 w-7 text-fg-muted hover:text-fg"
+															aria-label={t("accounts.restoreAccount", { name: account.name })}
+															disabled={locked || restoringId === account.id}
+															onClick={() => onRestore(account)}
+														>
+															<RotateCcw className="h-4 w-4" />
+														</IconButton>
+													</Tooltip>
+												</div>
+											) : isInteractive ? (
+												<span className="inline-flex h-7 w-7 items-center justify-center text-fg-subtle transition-transform group-hover:translate-x-0.5 group-hover:text-fg-muted" aria-hidden="true">
+													<ChevronRight className="h-4 w-4" />
+												</span>
+											) : null}
+										</td>
+									</tr>
+								);
+							})}
+					</tbody>
+				</table>
+			</div>
+		</Panel>
+	);
 }

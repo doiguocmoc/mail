@@ -1233,6 +1233,21 @@
       "statements": [
         "ALTER TABLE backup_settings ADD COLUMN storage_target text DEFAULT 'vps' NOT NULL;"
       ]
+    },
+    {
+      "name": "0135_agent_disabled_default.sql",
+      "statements": [
+        "UPDATE `app_settings` SET `agent_enabled` = 0 WHERE `agent_provider` IS NULL AND `agent_api_key` IS NULL;"
+      ]
+    },
+    {
+      "name": "0135_drop_email_client.sql",
+      "statements": [
+        "DROP TABLE IF EXISTS email_client_messages;",
+        "DROP TABLE IF EXISTS email_client_folders;",
+        "DROP TABLE IF EXISTS email_client_accounts;",
+        "DELETE FROM plugin_states WHERE plugin_id = 'email-client';"
+      ]
     }
   ]
 }

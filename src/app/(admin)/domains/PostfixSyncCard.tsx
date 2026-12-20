@@ -46,7 +46,7 @@ async function fetchPostfixStatus(): Promise<PostfixBridgeSnapshot> {
   const res = await authFetch("/api/admin/postfix");
   if (!res.ok) {
     const body = (await res.json().catch(() => null)) as { error?: string } | null;
-    throw new Error(body?.error || "Failed to load Postfix status.");
+    throw new Error(body?.error || "Không thể tải trạng thái Postfix.");
   }
   return (await res.json()) as PostfixBridgeSnapshot;
 }
@@ -83,7 +83,7 @@ export default function PostfixSyncCard({ domains }: { domains: Domain[] }) {
       });
       const body = (await res.json().catch(() => null)) as (PostfixBridgeSnapshot & { error?: string }) | null;
       if (!res.ok) {
-        throw new Error(body?.error || "Failed to update Postfix configuration.");
+        throw new Error(body?.error || "Không thể cập nhật cấu hình Postfix.");
       }
       return body as PostfixBridgeSnapshot;
     },

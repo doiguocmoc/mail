@@ -4,6 +4,7 @@ import type { OxlintConfig } from "vite-plus/lint";
 const designSystemMigrated = [
   "src/app/**/settings/inbox/page.tsx",
   "src/app/**/activity/page.tsx",
+  "src/app/**/accounts/accounts-table.tsx",
   "src/components/messages/message-source-dialog.tsx",
   "src/components/message-actions/message-actions.tsx",
   "src/components/message-actions/message-reply-bar.tsx",

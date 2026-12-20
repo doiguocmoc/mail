@@ -77,6 +77,6 @@ export async function PUT(request: Request) {
 		agentModelRates: JSON.stringify(Object.fromEntries(modelIds.map((model) => [model, input.rates?.[model] ?? { input: null, output: null }]))),
 		updatedAt: new Date(),
 	};
-	await getDb(access.env).insert(appSettings).values({ id: AGENT_SETTINGS_ID, ...values }).onConflictDoUpdate({ target: appSettings.id, set: values });
+	await getDb(access.env).insert(appSettings).values({ id: AGENT_SETTINGS_ID, agentEnabled: false, ...values }).onConflictDoUpdate({ target: appSettings.id, set: values });
 	return Response.json({ config: await getAgentProviderPublicConfig(access.env), assistantEnabled: await getAgentEnabled(access.env) }, { headers: { "Cache-Control": "no-store" } });
 }

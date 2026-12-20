@@ -44,7 +44,7 @@ Cloudflare, Vercel hay dịch vụ trung gian:
 
 Bản build này chỉ gồm các plugin khai báo trong [`lbkmail.config.json`](lbkmail.config.json):
 `app-email`, `app-calendar`, `app-contacts`, `app-booking`, `app-drive`, `email-smtp`,
-`email-tracking`, `email-unified-inbox`, `email-client`. Toàn bộ mã nguồn, cấu hình và tài liệu
+`email-tracking`, `email-unified-inbox`. Toàn bộ mã nguồn, cấu hình và tài liệu
 của Cloudflare, Vercel, Resend, Amazon SES và giấy phép Pro/Team đã được gỡ bỏ.
 
 ## Tính năng riêng của bản fork
