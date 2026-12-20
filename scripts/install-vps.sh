@@ -1,11 +1,12 @@
 #!/bin/bash
 # One-command automated installer for LBK Mail on Ubuntu / Debian VPS.
 # Usage:
-#   Fresh install:
-#     curl -fsSL https://raw.githubusercontent.com/doiguocmoc/mail/main/scripts/install-vps.sh | sudo bash -s -- your-domain.com
-#     sudo bash scripts/install-vps.sh your-domain.com [mail.your-domain.com]
-#   Update existing install (domain can be omitted):
+#   Install or update (prompts for domain/hostname if not yet installed):
 #     curl -fsSL https://raw.githubusercontent.com/doiguocmoc/mail/main/scripts/install-vps.sh | sudo bash
+#   Non-interactive fresh install:
+#     sudo bash scripts/install-vps.sh mail.your-domain.com
+#     sudo bash scripts/install-vps.sh your-domain.com [mail.your-domain.com]
+#   Update existing install:
 #     curl -fsSL https://raw.githubusercontent.com/doiguocmoc/mail/main/scripts/update-vps.sh | sudo bash
 #
 # Optional env vars:
@@ -59,6 +60,21 @@ is_placeholder_domain() {
 
 is_valid_hostname() {
   printf '%s' "$1" | grep -Eq '^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$'
+}
+
+is_second_level_tld() {
+  case "$1" in
+    com.vn|net.vn|org.vn|edu.vn|gov.vn|info.vn|biz.vn|int.vn|ac.vn|pro.vn|name.vn|health.vn|\
+    co.uk|org.uk|ac.uk|gov.uk|me.uk|net.uk|\
+    com.au|net.au|org.au|edu.au|gov.au|\
+    co.jp|ne.jp|or.jp|ac.jp|go.jp|\
+    co.kr|or.kr|ne.kr|co.th|in.th|com.sg|com.my|com.ph|co.id|com.tw|com.hk|com.cn|net.cn|org.cn|com.br|co.in|co.nz)
+      return 0
+      ;;
+    *)
+      return 1
+      ;;
+  esac
 }
 
 install_cli() {
@@ -161,29 +177,71 @@ EOF
   exit 0
 fi
 
-DOMAIN="$RAW_DOMAIN"
-if [ -z "$DOMAIN" ] && { : < /dev/tty; } 2>/dev/null; then
-  printf 'Nhập tên miền chính (ví dụ: your-domain.com): ' > /dev/tty 2>/dev/null || true
-  IFS= read -r DOMAIN < /dev/tty 2>/dev/null || true
+INPUT_HOST="$RAW_DOMAIN"
+if [ -z "$INPUT_HOST" ] && { : < /dev/tty; } 2>/dev/null; then
+  while true; do
+    printf 'Nhập tên miền của bạn (ví dụ: mail.example.com): ' > /dev/tty 2>/dev/null || break
+    if ! IFS= read -r INPUT_HOST < /dev/tty 2>/dev/null; then
+      INPUT_HOST=""
+      break
+    fi
+    INPUT_HOST="$(normalize_host "$INPUT_HOST")"
+    if [ -z "$INPUT_HOST" ]; then
+      warn "Bạn chưa nhập tên miền. Vui lòng thử lại."
+      continue
+    fi
+    if is_placeholder_domain "$INPUT_HOST"; then
+      warn "Không được dùng tên miền mẫu \"$INPUT_HOST\". Vui lòng nhập tên miền thật của bạn."
+      INPUT_HOST=""
+      continue
+    fi
+    if ! is_valid_hostname "$INPUT_HOST"; then
+      warn "Tên miền không hợp lệ: $INPUT_HOST. Vui lòng nhập lại (ví dụ: mail.example.com)."
+      INPUT_HOST=""
+      continue
+    fi
+    break
+  done
 fi
-DOMAIN="$(normalize_host "$DOMAIN")"
+INPUT_HOST="$(normalize_host "$INPUT_HOST")"
 
-if [ -z "$DOMAIN" ]; then
-  err "Thiếu tên miền. Vì VPS chưa cài đặt LBK Mail, bạn bắt buộc phải truyền tên miền thật (không dùng example.com).
-  Ví dụ: curl -fsSL https://raw.githubusercontent.com/doiguocmoc/mail/main/scripts/install-vps.sh | sudo bash -s -- your-domain.com"
+if [ -z "$INPUT_HOST" ]; then
+  err "Thiếu tên miền. Vì VPS chưa cài đặt LBK Mail, vui lòng chạy lại và nhập tên miền thật của bạn (ví dụ: mail.example.com, không dùng tên miền mẫu).
+  Ví dụ: curl -fsSL https://raw.githubusercontent.com/doiguocmoc/mail/main/scripts/install-vps.sh | sudo bash
+  Hoặc truyền không tương tác: curl -fsSL https://raw.githubusercontent.com/doiguocmoc/mail/main/scripts/install-vps.sh | sudo bash -s -- mail.your-domain.com"
 fi
 
-if is_placeholder_domain "$DOMAIN"; then
-  err "Không được dùng tên miền mẫu \"$DOMAIN\". Vui lòng thay bằng tên miền thật của bạn.
-  Ví dụ: curl -fsSL https://raw.githubusercontent.com/doiguocmoc/mail/main/scripts/install-vps.sh | sudo bash -s -- your-domain.com"
+if is_placeholder_domain "$INPUT_HOST"; then
+  err "Không được dùng tên miền mẫu \"$INPUT_HOST\". Vui lòng thay bằng tên miền thật của bạn.
+  Ví dụ: curl -fsSL https://raw.githubusercontent.com/doiguocmoc/mail/main/scripts/install-vps.sh | sudo bash"
 fi
 
-if ! is_valid_hostname "$DOMAIN"; then
-  err "Tên miền không hợp lệ: $DOMAIN"
+if ! is_valid_hostname "$INPUT_HOST"; then
+  err "Tên miền không hợp lệ: $INPUT_HOST"
 fi
 
-MAIL_HOSTNAME="${RAW_MAIL_HOSTNAME:-mail.$DOMAIN}"
-MAIL_HOSTNAME="$(normalize_host "$MAIL_HOSTNAME")"
+if [ -n "$RAW_MAIL_HOSTNAME" ]; then
+  DOMAIN="$INPUT_HOST"
+  MAIL_HOSTNAME="$(normalize_host "$RAW_MAIL_HOSTNAME")"
+else
+  case "$INPUT_HOST" in
+    mail.*|mx.*|mx[0-9]*.*|smtp.*|email.*|webmail.*)
+      REST_DOMAIN="${INPUT_HOST#*.}"
+      if [[ "$REST_DOMAIN" == *.* ]] && ! is_second_level_tld "$REST_DOMAIN"; then
+        MAIL_HOSTNAME="$INPUT_HOST"
+        DOMAIN="$REST_DOMAIN"
+      else
+        DOMAIN="$INPUT_HOST"
+        MAIL_HOSTNAME="mail.$INPUT_HOST"
+      fi
+      ;;
+    *)
+      DOMAIN="$INPUT_HOST"
+      MAIL_HOSTNAME="mail.$INPUT_HOST"
+      ;;
+  esac
+fi
+
 if is_placeholder_domain "$MAIL_HOSTNAME"; then
   err "Không được dùng MAIL_HOSTNAME mẫu \"$MAIL_HOSTNAME\". Vui lòng truyền hostname thật của bạn."
 fi

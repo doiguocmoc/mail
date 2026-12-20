@@ -54,12 +54,17 @@ của Cloudflare, Vercel, Resend, Amazon SES và giấy phép Pro/Team đã đư
 - **Public URL trong Admin**: đặt tại **Admin → General → Public URL**, có hiệu lực ngay mà không
   cần sửa `.env.docker` hay khởi động lại.
 - **Admin theo từng domain**: cấp quyền quản lý riêng từng domain trong
-  **Admin → Accounts → Permissions → Managed domains**.
+  **Admin → Email → Mailboxes → Permissions → Managed domains** (giao diện Hộp thư và Tài khoản đã
+  được gộp chung với tab **Mailboxes** riêng trong cài đặt tài khoản).
+- **Sao lưu linh hoạt (VPS hoặc Google Drive)**: chọn nơi lưu độc quyền trên VPS hoặc Google Drive
+  (dùng quyền OAuth không nhạy cảm `drive.file`, hỗ trợ upload resumable HTTP 308) tại
+  **Admin → Backups**.
 - **HTTPS & webmail theo domain**: đổi **Webmail hostname**, kiểm tra trạng thái SSL và bấm
   **Install SSL** trực tiếp trong **Admin → Domains**.
 - **Kiểm tra DNS thực chất**: xác minh `A`, `MX`, `DKIM`, `DMARC` và kiểm tra `SPF` có thực sự cho
   phép IP/hostname công khai của bản cài hay không.
-- **Hai ngôn ngữ**: Tiếng Việt (mặc định) và English.
+- **Hai ngôn ngữ**: Tiếng Việt hoàn chỉnh (mặc định) và English. Trợ lý AI (**Agent**) mặc định tắt
+  khi cài mới để ưu tiên an toàn.
 
 ## Kiến trúc triển khai
 
@@ -75,17 +80,26 @@ Container ◀──(/data/postfix-bridge)──▶ /var/lib/mailflare-postfix �
 ## Cài đặt nhanh tự động trên VPS (1 lệnh)
 
 Yêu cầu VPS **Ubuntu 22.04 / 24.04** hoặc **Debian 12** mới, có IPv4 tĩnh và quyền `root` / `sudo`.
-Thay `your-domain.com` bằng tên miền thật của bạn (**bắt buộc** khi cài mới, script sẽ từ chối `example.com`):
+Chạy 1 lệnh duy nhất dưới đây — script tự nhận diện VPS đã cài hay chưa:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/doiguocmoc/mail/main/scripts/install-vps.sh | sudo bash -s -- your-domain.com
+curl -fsSL https://raw.githubusercontent.com/doiguocmoc/mail/main/scripts/install-vps.sh | sudo bash
 ```
 
 Hoặc nếu đã clone repo về máy:
 
 ```bash
-sudo bash scripts/install-vps.sh your-domain.com
+sudo bash scripts/install-vps.sh
 ```
+
+- **Nếu VPS chưa cài đặt**: script sẽ hỏi tương tác:
+  `Nhập tên miền của bạn (ví dụ: mail.example.com): `
+  Hỗ trợ nhập cả **hostname mail** (`mail.abc.com`, `mx1.abc.com`, `mail.congty.com.vn`) lẫn **tên
+  miền gốc** (`abc.com`, `congty.com.vn`) — tự tách `DOMAIN` và `MAIL_HOSTNAME` chuẩn (bảo vệ các
+  TLD 2 cấp như `.com.vn`, `.co.uk`, ...). Nếu bỏ trống, gõ sai định dạng hoặc nhập tên miền mẫu
+  (`example.com`, `mail.example.com`), script sẽ nhắc và hỏi lại cho đến khi hợp lệ.
+- **Nếu VPS đã cài đặt**: script bỏ qua bước hỏi tên miền, giữ nguyên `.env.docker`, Caddy,
+  OpenDKIM, Postfix và tự động cập nhật mã nguồn + rebuild container.
 
 ### Cập nhật VPS đã cài đặt
 
@@ -110,20 +124,20 @@ curl -fsSL https://raw.githubusercontent.com/doiguocmoc/mail/main/scripts/instal
 ```
 
 Script [`scripts/install-vps.sh`](scripts/install-vps.sh) sẽ tự động thực hiện toàn bộ:
-1. Cài Docker Engine, Docker Compose plugin và các gói cần thiết.
+1. Tạo swap mặc định 2GB tại `/swapfile` (nếu VPS chưa có swap), cài Docker Engine, Docker Compose plugin và các gói cần thiết.
 2. Mở tường lửa UFW (`22`, `25`, `80`, `443` và `172.16.0.0/12` → `2525/tcp`).
 3. Clone/cập nhật mã nguồn vào `/opt/lbkmail` (hoặc dùng thư mục repo hiện tại).
-4. Cài OpenDKIM, sinh khóa RSA 2048-bit (`mail._domainkey.example.com`) và trích xuất `DKIM_PUBLIC_KEY`.
-5. Cài Caddy On-Demand TLS (`/api/internal/caddy/ask`) và cấu hình HTTPS mặc định qua `docker-compose.override.yml`.
+4. Cài OpenDKIM, sinh khóa RSA 2048-bit (`mail._domainkey.<domain>`) và trích xuất `DKIM_PUBLIC_KEY`.
+5. Cài Caddy On-Demand TLS (`/api/internal/caddy/ask`), giữ khả năng truy cập `http://<vps-ip>/setup` khi chưa trỏ tên miền và dùng HTTPS tự động cho tên miền.
 6. Tạo `.env.docker`, build và khởi chạy container `lbkmail`, tự dò IP gateway Docker thực tế.
 7. Chạy [`scripts/setup-postfix.sh`](scripts/setup-postfix.sh) cài Postfix cổng `2525`, gắn milter OpenDKIM `:8891` và bật `mailflare-postfix-sync`.
-8. In ra bảng bản ghi DNS (`A`, `MX`, `SPF`, `DKIM`, `DMARC`, `PTR`) kèm khóa DKIM thật để bạn copy vào registrar.
+8. Cài công cụ CLI `lbkmail` (`/usr/local/bin/lbkmail`) và in ra bảng bản ghi DNS (`A`, `MX`, `SPF`, `DKIM`, `DMARC`, `PTR`) kèm khóa DKIM thật để bạn copy vào nhà cung cấp tên miền.
 
 ### Tuỳ chọn nâng cao cho script
 
 | Biến / Tham số | Mặc định | Ý nghĩa |
 | --- | --- | --- |
-| Tham số thứ 2 | `mail.<domain>` | Đặt hostname mail khác, ví dụ `sudo bash scripts/install-vps.sh example.com mx1.example.com`. |
+| Tham số thứ 1 / 2 | (hỏi khi cài mới) | Truyền không tương tác: `sudo bash scripts/install-vps.sh mail.example.com` hoặc `sudo bash scripts/install-vps.sh example.com mx1.example.com`. |
 | `INSTALL_DIR` | `/opt/lbkmail` | Thư mục cài đặt khi chạy từ `curl` trên VPS trắng. |
 | `DKIM_SELECTOR` | `mail` | Selector DKIM. |
 | `SWAP_SIZE_MB` | `2048` | Tự tạo swap 2GB tại `/swapfile` nếu VPS chưa có swap (đặt `0` để bỏ qua). |
@@ -227,8 +241,9 @@ Xem đầy đủ trong [`.env.docker.example`](.env.docker.example) và [docs/de
 | Xem log Postfix | `sudo tail -f /var/log/postfix.log` |
 | Xem log OpenDKIM / Caddy | `sudo journalctl -u opendkim -f` / `sudo journalctl -u caddy -f` |
 | Kiểm tra hàng đợi Postfix | `sudo mailq` (xóa hết: `sudo postsuper -d ALL`) |
-| Cập nhật mã nguồn | `git pull && docker compose up -d --build` (migration chạy khi khởi động) |
-| Sao lưu & Khôi phục | Trang **Backups** trong Admin, volume `lbkmail-data`, hoặc `/backup-recovery`. |
+| Cập nhật mã nguồn | `sudo lbkmail update` (hoặc `curl -fsSL https://raw.githubusercontent.com/doiguocmoc/mail/main/scripts/update-vps.sh \| sudo bash`) |
+| Trạng thái / log / restart CLI | `sudo lbkmail status`, `sudo lbkmail logs`, `sudo lbkmail restart` |
+| Sao lưu & Khôi phục | Trang **Backups** trong Admin (lưu trên VPS hoặc Google Drive qua `drive.file`), volume `lbkmail-data`, hoặc `/backup-recovery`. |
 
 > **Lưu ý**: hàng đợi tác vụ lưu trong bộ nhớ sẽ mất khi khởi động lại container. Thư đã hẹn giờ hoặc đang chờ hoàn tác sẽ không được gửi.
 

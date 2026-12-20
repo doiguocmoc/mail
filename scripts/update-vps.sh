@@ -48,8 +48,8 @@ main() {
   local env_file="$INSTALL_DIR/.env.docker"
   if [ ! -f "$INSTALL_DIR/docker-compose.yml" ] || [ ! -f "$env_file" ]; then
     err "Chưa phát hiện LBK Mail đã cài đặt tại $INSTALL_DIR (thiếu docker-compose.yml hoặc .env.docker).
-  Nếu đây là VPS mới, vui lòng cài đặt kèm tên miền thật:
-    curl -fsSL https://raw.githubusercontent.com/doiguocmoc/mail/main/scripts/install-vps.sh | sudo bash -s -- your-domain.com"
+  Nếu đây là VPS mới, vui lòng chạy lệnh cài đặt (script sẽ hỏi tên miền của bạn):
+    curl -fsSL https://raw.githubusercontent.com/doiguocmoc/mail/main/scripts/install-vps.sh | sudo bash"
   fi
 
   if ! command -v docker >/dev/null 2>&1 || ! docker compose version >/dev/null 2>&1; then
