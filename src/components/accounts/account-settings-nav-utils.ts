@@ -2,6 +2,7 @@ import type { AccountSettingsNavItem } from "./account-settings-nav-types";
 
 export const accountSettingsNavItems: AccountSettingsNavItem[] = [
 	{ segment: "", labelKey: "accountSettings.details" },
+	{ segment: "mailboxes", labelKey: "accountSettings.mailboxes" },
 	{ segment: "password", labelKey: "accountSettings.password" },
 	{ segment: "permissions", labelKey: "accountSettings.permissions" },
 ];

@@ -13,7 +13,7 @@ const pageKeyPrefixes: Record<string, string[]> = {
 	"/api-keys": ["apiKeys.", "adminKeys."],
 	"/general": ["general."],
 	"/agent": ["agentAdmin."],
-	"/accounts": ["accounts."],
+	"/accounts": ["accounts.", "mailboxes.", "mailbox."],
 	"/activity": ["activity."],
 	"/backups": ["backups."],
 };

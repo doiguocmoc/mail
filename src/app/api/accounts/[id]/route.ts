@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { and, eq, inArray } from "drizzle-orm";
 import { getDb } from "@/db";
-import { domains, users } from "@/db/schema";
+import { domains, mailboxes, users } from "@/db/schema";
 import { updateManagedAccountSchema } from "@/lib/validators";
 import { requireTeamAdmin } from "../utils";
 import { canManageUserAccount, canManageUsers, isPrimaryAdmin } from "@/lib/auth/admin";
@@ -39,15 +39,21 @@ export async function GET(request: Request, { params }: AccountRouteParams) {
 		: [];
 	const storagePlan = normalizeStoragePlan(account.storagePlan);
 	const domainStoragePlan = normalizeStoragePlan(accountDomain?.storagePlan);
-	const [planLimits, storageUsage, storageLimit] = await Promise.all([
+	const [planLimits, storageUsage, storageLimit, mailboxRows] = await Promise.all([
 		getConfiguredPlanLimits(db),
 		getAccountStorageUsed(db, account.id),
 		getAccountStorageLimit(db, account.id),
+		db
+			.select({ id: mailboxes.id })
+			.from(mailboxes)
+			.where(and(eq(mailboxes.userId, account.id), eq(mailboxes.type, "personal"), eq(mailboxes.disabled, false)))
+			.limit(1),
 	]);
 	const planLimitsGb = resolvePlanLimitsGb(planLimits);
 	return NextResponse.json({
 		account: {
 			id: account.id,
+			mailboxId: mailboxRows[0]?.id ?? null,
 			email: account.email,
 			name: account.name,
 			role: account.role,

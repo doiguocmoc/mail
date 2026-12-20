@@ -2,6 +2,7 @@ import type { PlanLimitsGb, StoragePlan } from "@/lib/plans";
 
 export type ManagedAccount = {
 	id: string;
+	mailboxId?: string | null;
 	email: string;
 	name: string;
 	role: "admin" | "user";

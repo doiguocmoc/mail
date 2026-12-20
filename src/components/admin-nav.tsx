@@ -4,7 +4,6 @@ import {
   DatabaseBackup,
   Globe2,
   Activity,
-  Mail,
   Settings,
   Puzzle,
   Users,
@@ -42,13 +41,15 @@ type AdminNavLink = {
 const sections: { id?: string; labelKey?: TranslationKey; links: AdminNavLink[] }[] = [
   {
     // label: "Overview",
-    links: [{ href: "/admin", labelKey: "admin.nav.overview", icon: Settings }],
+    links: [
+      { href: "/admin", labelKey: "admin.nav.overview", icon: Settings },
+      { href: "/accounts", labelKey: "admin.nav.accounts", icon: Users },
+    ],
   },
   {
     id: "Email",
     labelKey: "admin.nav.email",
     links: [
-      { href: "/mailboxes", labelKey: "admin.nav.mailboxes", icon: Mail },
       { href: "/domains", labelKey: "admin.nav.domains", icon: Globe2, permission: "domains" },
       { href: "/deliverability", labelKey: "admin.nav.deliverability", icon: ShieldAlert, permission: "domains" },
       { href: "/routing", labelKey: "admin.nav.routing", icon: Route, permission: "domains" },
@@ -61,7 +62,6 @@ const sections: { id?: string; labelKey?: TranslationKey; links: AdminNavLink[] 
     labelKey: "admin.nav.administration",
     links: [
       { href: "/general", labelKey: "admin.nav.general", icon: Settings, permission: "primary" },
-      { href: "/accounts", labelKey: "admin.nav.accounts", icon: Users },
       { href: "/agent", labelKey: "admin.nav.agent", icon: Bot, permission: "primary" },
       // { href: "/api-keys", labelKey: "admin.nav.apiKeys", icon: KeyRound, permission: "primary" },
       { href: "/plugins", labelKey: "admin.nav.plugins", icon: Puzzle, permission: "primary" },
