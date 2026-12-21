@@ -53,12 +53,14 @@ export const settingsNavSections: SettingsNavSection[] = [
 	{
 		labelKey: "settings.nav.mailbox",
 		items: [
+			/* Mailboxes hidden in Settings — uncomment to re-enable (already in Admin)
 			{
 				href: "/settings/mailboxes",
 				searchPrefixes: ["mailboxes.", "mailbox.", "aliases."],
 				labelKey: "admin.nav.mailboxes",
 				requiresMailboxAccess: true,
 			},
+			*/
 			{
 				href: "/settings/import",
 				searchPrefixes: ["import.", "importPage.", "importJobs."],
