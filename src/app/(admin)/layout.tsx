@@ -31,6 +31,7 @@ const primaryOnlyPrefixes = [
   "/agent",
   "/api-keys",
   "/webhooks",
+  "/smtp",
   "/plugins",
   "/system",
   "/spam-filter",

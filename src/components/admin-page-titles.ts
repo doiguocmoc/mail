@@ -8,6 +8,7 @@ export const adminPageTitles: Record<string, TranslationKey> = {
 	"/domains": "admin.nav.domains",
 	"/deliverability": "admin.nav.deliverability",
 	"/routing": "admin.nav.routing",
+	"/smtp": "admin.nav.smtp",
 	"/webhooks": "admin.nav.webhooks",
 	"/plugins": "admin.nav.plugins",
 	"/system": "admin.nav.system",

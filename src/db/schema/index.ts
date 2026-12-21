@@ -1779,6 +1779,8 @@ export const appSettings = sqliteTable("app_settings", {
 	appName: text("app_name").notNull().default("LBK Mail"),
 	/** Public URL set in Admin -> General; null uses APP_URL from the environment. */
 	appUrl: text("app_url"),
+	/** JSON: outbound SMTP server settings set in Admin -> SMTP (see src/lib/smtp-settings.ts). */
+	smtpConfig: text("smtp_config"),
 	outboundAttachmentMaxMb: integer("outbound_attachment_max_mb").notNull().default(25),
 	/** Per-user Drive storage cap in bytes; null means unlimited. */
 	driveStorageLimitBytes: integer("drive_storage_limit_bytes"),

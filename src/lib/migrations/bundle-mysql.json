@@ -782,6 +782,12 @@
         "CREATE INDEX `backup_drive_targets_domain_idx` ON `backup_drive_targets` (`domain_id`);",
         "CREATE TABLE `domain_backup_settings` (\n\t`domain_id` varchar(191) NOT NULL,\n\t`enabled` boolean NOT NULL DEFAULT false,\n\t`schedule_type` varchar(32) NOT NULL DEFAULT 'daily',\n\t`schedule_value` bigint,\n\t`max_backups` bigint DEFAULT 7,\n\t`google_client_id` longtext,\n\t`google_client_secret` longtext,\n\t`last_status` varchar(32),\n\t`last_error` longtext,\n\t`last_backup_at` bigint,\n\t`last_filename` longtext,\n\t`last_size` bigint,\n\t`updated_at` bigint NOT NULL,\n\tCONSTRAINT `domain_backup_settings_domain_id` PRIMARY KEY(`domain_id`),\n\tCONSTRAINT `domain_backup_settings_domain_fk` FOREIGN KEY (`domain_id`) REFERENCES `domains`(`id`) ON DELETE CASCADE\n);"
       ]
+    },
+    {
+      "name": "0061_smtp_config.sql",
+      "statements": [
+        "ALTER TABLE `app_settings` ADD COLUMN `smtp_config` longtext;"
+      ]
     }
   ]
 }

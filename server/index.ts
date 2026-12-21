@@ -16,6 +16,7 @@ import { applyPendingMigrations } from "@/lib/migrations/service";
 import { processPluginJob } from "@/lib/plugins/host";
 import { applyPluginMigrations } from "@/lib/plugins/migrations";
 import { applyRuntimePublicUrl, loadStoredPublicUrl } from "@/lib/app-url";
+import { applyRuntimeSmtpConfig, loadStoredSmtpConfig } from "@/lib/smtp-settings";
 import { isImportJobMessage, isInboundQueueMessage, isPluginJobMessage, isWebhookRetryMessage } from "./runtime/queue-utils";
 import { createNodeRuntime } from "./runtime/env";
 import { resolveMaxHeaderSize } from "./runtime/http-options";
@@ -50,6 +51,9 @@ async function main() {
 	// The public URL saved in Admin -> General wins over APP_URL from the container environment.
 	const storedAppUrl = await loadStoredPublicUrl(env);
 	if (storedAppUrl) applyRuntimePublicUrl(storedAppUrl);
+	// SMTP settings saved in Admin -> SMTP win over SMTP_* variables from the container environment.
+	const storedSmtp = await loadStoredSmtpConfig(env);
+	if (storedSmtp) applyRuntimeSmtpConfig(storedSmtp);
 
 	runtime.inboundQueue.setConsumer(async (body) => {
 		if (isInboundQueueMessage(body)) await processInboundMessage(env, body);

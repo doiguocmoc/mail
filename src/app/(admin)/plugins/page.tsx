@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLanguage } from "@/components/language-provider";
 import { Alert, Badge, Button, confirmDestructive, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, EmptyState, List, ListRow, PageHeader, Panel, SkeletonRows, Switch } from "@/design-system";
@@ -135,6 +136,11 @@ export default function PluginsPage() {
 								{plugin.usedBecause && <p className="text-xs text-fg-muted">{t("plugins.inUse")} {plugin.usedBecause}</p>}
 							</div>
 							<div className="flex shrink-0 items-center gap-3">
+								{plugin.id === "email-smtp" && plugin.inBuild && (
+									<Button asChild variant="outline" size="sm">
+										<Link href="/smtp">{t("plugins.configure")}</Link>
+									</Button>
+								)}
 								{wanted ? (
 									<Button
 										variant="outline"

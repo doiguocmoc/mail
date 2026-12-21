@@ -35,11 +35,19 @@ function messageIdFor(from: Builder["from"]): string {
 export class Mailer {
 	private transporter: Transporter | null = null;
 
-	constructor(private readonly config: MailerConfig) {
+	constructor(private config: MailerConfig) {
+		this.reconfigure(config);
+	}
+
+	/** Replace the active outbound SMTP transport in place (used by Admin -> SMTP). */
+	reconfigure(config: MailerConfig): void {
+		this.config = config;
 		if (config.kind === "smtp") {
 			// Self-signed relays are common on private networks; opt in explicitly.
 			const rejectUnauthorized = process.env.SMTP_TLS_REJECT_UNAUTHORIZED !== "false";
 			this.transporter = nodemailer.createTransport({ url: config.url, tls: { rejectUnauthorized } });
+		} else {
+			this.transporter = null;
 		}
 	}
 

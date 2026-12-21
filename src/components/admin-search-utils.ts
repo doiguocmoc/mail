@@ -8,6 +8,7 @@ const pageKeyPrefixes: Record<string, string[]> = {
 	"/domains": ["domains.", "branding.", "aws.", "resend.", "ses."],
 	"/deliverability": ["deliverability.", "dmarc.", "mtasts.", "tls."],
 	"/routing": ["routingAdmin."],
+	"/smtp": ["smtpSettings."],
 	"/webhooks": ["webhooks."],
 	"/spam-filter": ["spamFilter."],
 	"/api-keys": ["apiKeys.", "adminKeys."],
