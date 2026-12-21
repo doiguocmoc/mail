@@ -2,25 +2,18 @@
 
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
-import { Upload } from "@/components/icons";
 import { useLanguage } from "@/components/language-provider";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
-import { ProgressiveAvatarImage } from "@/components/progressive-avatar-image";
 import { Label } from "@/components/ui/label";
 import { formatDriveSize } from "@/lib/drive/utils";
 import { gbToBytes, normalizeStoragePlan, STORAGE_PLANS, STORAGE_PLAN_GB, type StoragePlan } from "@/lib/plans";
 import { useSecurityStatus } from "@/components/settings/security-status-store";
 import { StepUpDialog } from "@/components/settings/step-up-dialog";
 import type { ManagedAccount } from "./types";
-import {
-	fetchManagedAccount,
-	getManagedAccountAvatarUrl,
-	saveManagedAccount,
-	uploadManagedAccountAvatar,
-} from "./utils";
+import { fetchManagedAccount, saveManagedAccount } from "./utils";
 
 /** The server stores a blank address as none, so "" and null are the same saved value. */
 function normalizeForwarding(value: string | null | undefined): string | null {
@@ -33,7 +26,6 @@ export default function AccountDetailsPage() {
 	const [account, setAccount] = useState<ManagedAccount | null>(null);
 	const [saving, setSaving] = useState(false);
 	const [message, setMessage] = useState<string | null>(null);
-	const [avatarVersion, setAvatarVersion] = useState(0);
 	// The address as stored: changing it asks the administrator to confirm it is them.
 	const [savedForwarding, setSavedForwarding] = useState<string | null>(null);
 	const [confirmingForwarding, setConfirmingForwarding] = useState(false);
@@ -69,17 +61,6 @@ export default function AccountDetailsPage() {
 		}
 	}
 
-	async function uploadAvatar(file: File | undefined) {
-		if (!file || !account) return;
-		try {
-			await uploadManagedAccountAvatar(account.id, file);
-			setAccount({ ...account, hasAvatar: true });
-			setAvatarVersion(Date.now());
-		} catch (error) {
-			setMessage(error instanceof Error ? error.message : t("account.avatarFailed"));
-		}
-	}
-
 	if (!account) return <p className="text-sm text-neutral-500">{message ?? t("account.loadingAccount")}</p>;
 
 	return (
@@ -94,30 +75,9 @@ export default function AccountDetailsPage() {
 						{t("account.noPermission")}
 					</p>
 				)}
-				<div className="flex items-center gap-4">
-					<span className="relative flex h-16 w-16 items-center justify-center overflow-hidden rounded-full bg-blue-100 text-xl font-semibold text-blue-700">
-						{account.name.charAt(0).toUpperCase()}
-						{account.hasAvatar && (
-							<ProgressiveAvatarImage src={getManagedAccountAvatarUrl(id, avatarVersion)} alt="" className="absolute inset-0 h-full w-full object-cover" />
-						)}
-					</span>
-					{account.editable && (
-						<Label className="relative cursor-pointer">
-							<span className="inline-flex h-9 items-center gap-2 rounded-md border border-neutral-200 px-3 text-sm">
-								<Upload className="h-4 w-4" />
-								{t("account.changeAvatar")}
-							</span>
-							<Input type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="sr-only h-px w-px" onChange={(event) => void uploadAvatar(event.target.files?.[0])} />
-						</Label>
-					)}
-				</div>
 				<div className="space-y-2">
 					<Label htmlFor="account-email">{t("auth.email")}</Label>
 					<Input id="account-email" value={account.email} readOnly className="bg-neutral-50 text-neutral-500" />
-				</div>
-				<div className="space-y-2">
-					<Label htmlFor="account-name">{t("common.name")}</Label>
-					<Input id="account-name" value={account.name} disabled={!account.editable} onChange={(event) => setAccount({ ...account, name: event.target.value })} />
 				</div>
 				{(() => {
 					const currentPlan = normalizeStoragePlan(account.storagePlan);
@@ -225,7 +185,7 @@ export default function AccountDetailsPage() {
 					/>
 				</div>
 				{account.editable && (
-					<Button onClick={onSave} disabled={saving || !account.name.trim()}>
+					<Button onClick={onSave} disabled={saving}>
 						{saving ? t("common.saving") : t("account.saveDetails")}
 					</Button>
 				)}
