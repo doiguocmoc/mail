@@ -8,8 +8,8 @@ function immediateStorageKey(column: ColumnWidthPreference) {
 	return `lbkmail-column-width:${column}`;
 }
 
-export function readInitialColumnWidth(column: ColumnWidthPreference, fallback: number, min: number, max: number) {
-	if (typeof window === "undefined") return fallback;
+export function readOptionalInitialColumnWidth(column: ColumnWidthPreference, min: number, max: number): number | null {
+	if (typeof window === "undefined") return null;
 	try {
 		let stored = localStorage.getItem(immediateStorageKey(column));
 		if (stored === null) {
@@ -17,23 +17,31 @@ export function readInitialColumnWidth(column: ColumnWidthPreference, fallback: 
 			const userKeys = Object.keys(localStorage).filter((key) => key.startsWith(prefix));
 			if (userKeys.length === 1) stored = localStorage.getItem(userKeys[0]);
 		}
-		if (stored === null) return fallback;
+		if (stored === null) return null;
 		const width = Number(stored);
-		return Number.isFinite(width) ? Math.max(min, Math.min(max, width)) : fallback;
+		return Number.isFinite(width) ? Math.max(min, Math.min(max, width)) : null;
 	} catch {
-		return fallback;
+		return null;
 	}
 }
 
-export function readColumnWidth(userId: string, column: ColumnWidthPreference, fallback: number, min: number, max: number) {
+export function readOptionalColumnWidth(userId: string, column: ColumnWidthPreference, min: number, max: number): number | null {
 	try {
 		const stored = localStorage.getItem(storageKey(userId, column));
-		if (stored === null) return fallback;
+		if (stored === null) return null;
 		const width = Number(stored);
-		return Number.isFinite(width) ? Math.max(min, Math.min(max, width)) : fallback;
+		return Number.isFinite(width) ? Math.max(min, Math.min(max, width)) : null;
 	} catch {
-		return fallback;
+		return null;
 	}
+}
+
+export function readInitialColumnWidth(column: ColumnWidthPreference, fallback: number, min: number, max: number) {
+	return readOptionalInitialColumnWidth(column, min, max) ?? fallback;
+}
+
+export function readColumnWidth(userId: string, column: ColumnWidthPreference, fallback: number, min: number, max: number) {
+	return readOptionalColumnWidth(userId, column, min, max) ?? fallback;
 }
 
 export function saveColumnWidth(userId: string | null, column: ColumnWidthPreference, width: number) {

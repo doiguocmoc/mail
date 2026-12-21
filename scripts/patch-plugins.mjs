@@ -626,6 +626,88 @@ const patches = [
 			},
 		],
 	},
+	{
+		file: "plugin-app-email/src/system/components/messages/message-split-layout.tsx",
+		edits: [
+			{
+				from: 'import { readColumnWidth, readInitialColumnWidth, saveColumnWidth } from "@lbkmail/plugin-sdk/host/components/column-width-preferences";',
+				to: 'import { readOptionalColumnWidth, readOptionalInitialColumnWidth, saveColumnWidth } from "@lbkmail/plugin-sdk/host/components/column-width-preferences";',
+			},
+			{
+				from: `\tconst [listWidth, setListWidth] = useState(360);
+\tconst [containerWidth, setContainerWidth] = useState(0);
+\tconst [twoColumnReading] = useTwoColumnReading();
+\tconst containerRef = useRef<HTMLDivElement>(null);
+\tconst narrowViewport = useIsSingleColumnViewport();
+\tconst startWidth = useRef(listWidth);
+\tconst resizedWidth = useRef(listWidth);`,
+				to: `\tconst [listWidth, setListWidth] = useState<number | null>(null);
+\tconst [containerWidth, setContainerWidth] = useState(0);
+\tconst [twoColumnReading] = useTwoColumnReading();
+\tconst containerRef = useRef<HTMLDivElement>(null);
+\tconst narrowViewport = useIsSingleColumnViewport();
+\tconst startWidth = useRef(0);
+\tconst resizedWidth = useRef(0);`,
+			},
+			{
+				from: '\tconst renderedListWidth = Math.max(250, Math.min(listWidth, (containerWidth || 1000) - READER_MIN_WIDTH));',
+				to: '\tconst renderedListWidth = Math.max(250, Math.min(listWidth ?? Math.round((containerWidth || 1000) / 2), (containerWidth || 1000) - READER_MIN_WIDTH));',
+			},
+			{
+				from: `\tuseLayoutEffect(() => {
+\t\t// eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage is client-only; restoring it in a lazy initialiser would mismatch the server-rendered markup.
+\t\tsetListWidth(readInitialColumnWidth("message-list", 360, 250, 1200));
+\t}, []);
+
+\tuseEffect(() => {
+\t\tif (!userId) return;
+\t\tconst savedWidth = readColumnWidth(userId, "message-list", readInitialColumnWidth("message-list", 360, 250, 1200), 250, 1200);
+\t\t// eslint-disable-next-line react-hooks/set-state-in-effect -- the per-user width lives in localStorage and is only known once the user id resolves.
+\t\tsetListWidth(savedWidth);
+\t\tsaveColumnWidth(userId, "message-list", savedWidth);
+\t}, [userId]);`,
+				to: `\tuseLayoutEffect(() => {
+\t\t// eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage is client-only; restoring it in a lazy initialiser would mismatch the server-rendered markup.
+\t\tsetListWidth(readOptionalInitialColumnWidth("message-list-v2", 250, 1200));
+\t}, []);
+
+\tuseEffect(() => {
+\t\tif (!userId) return;
+\t\tconst savedWidth = readOptionalColumnWidth(userId, "message-list-v2", 250, 1200)
+\t\t\t?? readOptionalInitialColumnWidth("message-list-v2", 250, 1200);
+\t\t// eslint-disable-next-line react-hooks/set-state-in-effect -- the per-user width lives in localStorage and is only known once the user id resolves.
+\t\tsetListWidth(savedWidth);
+\t\tif (savedWidth !== null) saveColumnWidth(userId, "message-list-v2", savedWidth);
+\t}, [userId]);`,
+			},
+			{
+				from: '<div ref={containerRef} className={`h-full min-h-0 overflow-hidden ${twoColumns ? "grid" : ""}`} style={twoColumns ? { gridTemplateColumns: `${renderedListWidth}px minmax(0,1fr)` } : undefined}>',
+				to: '<div ref={containerRef} className={`h-full min-h-0 overflow-hidden ${twoColumns ? "grid" : ""}`} style={twoColumns ? { gridTemplateColumns: listWidth === null ? "minmax(0,1fr) minmax(0,1fr)" : `${renderedListWidth}px minmax(0,1fr)` } : undefined}>',
+			},
+			{
+				from: `\t\t\t\t\t\t\tonResizeStart={() => { startWidth.current = listWidth; resizedWidth.current = listWidth; }}
+\t\t\t\t\t\t\tonResize={(delta) => {
+\t\t\t\t\t\t\t\tconst requestedWidth = startWidth.current + delta;
+\t\t\t\t\t\t\t\tsetForcedMinimal(requestedWidth < 250);
+\t\t\t\t\t\t\t\tresizedWidth.current = Math.max(250, Math.min(requestedWidth, Math.max(250, (containerRef.current?.clientWidth ?? 1000) - READER_MIN_WIDTH)));
+\t\t\t\t\t\t\t\tsetListWidth(resizedWidth.current);
+\t\t\t\t\t\t\t}}
+\t\t\t\t\t\t\tonResizeEnd={() => saveColumnWidth(userId, "message-list", resizedWidth.current)}`,
+				to: `\t\t\t\t\t\t\tonResizeStart={() => {
+\t\t\t\t\t\t\t\tconst currentWidth = listWidth ?? Math.round((containerRef.current?.clientWidth ?? 1000) / 2);
+\t\t\t\t\t\t\t\tstartWidth.current = currentWidth;
+\t\t\t\t\t\t\t\tresizedWidth.current = currentWidth;
+\t\t\t\t\t\t\t}}
+\t\t\t\t\t\t\tonResize={(delta) => {
+\t\t\t\t\t\t\t\tconst requestedWidth = startWidth.current + delta;
+\t\t\t\t\t\t\t\tsetForcedMinimal(requestedWidth < 250);
+\t\t\t\t\t\t\t\tresizedWidth.current = Math.max(250, Math.min(requestedWidth, Math.max(250, (containerRef.current?.clientWidth ?? 1000) - READER_MIN_WIDTH)));
+\t\t\t\t\t\t\t\tsetListWidth(resizedWidth.current);
+\t\t\t\t\t\t\t}}
+\t\t\t\t\t\t\tonResizeEnd={() => saveColumnWidth(userId, "message-list-v2", resizedWidth.current)}`,
+			},
+		],
+	},
 ];
 
 let changed = 0;
