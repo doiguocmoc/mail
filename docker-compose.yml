@@ -11,10 +11,14 @@ services:
     ports:
       - "3000:3000"   # web app and JMAP
       - "25:25"       # inbound SMTP (point your domain's MX here)
+      - "465:465"     # SMTPS submission (Outlook / Thunderbird / Apple Mail)
+      - "587:587"     # SMTP submission with STARTTLS
+      - "993:993"     # IMAPS (Outlook / Thunderbird / Apple Mail)
     env_file: .env.docker
     volumes:
       - lbkmail-data:/data
       - /var/lib/mailflare-postfix:/data/postfix-bridge
+      - /var/lib/caddy/.local/share/caddy/certificates:/data/caddy-certs:ro
 
 volumes:
   lbkmail-data:

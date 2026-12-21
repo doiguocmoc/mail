@@ -1,10 +1,16 @@
+import { eq } from "drizzle-orm";
+import { getDb } from "@/db";
+import { domains, mailboxes } from "@/db/schema";
 import { isApiKeyVerificationCached } from "@/lib/api/find-api-key";
 import { authenticateApiKeyValue } from "@/lib/api/key-auth";
 import type { ApiAuthResult } from "@/lib/api/key-auth-types";
 import type { AppPasswordScope } from "@/lib/api/scopes";
 import { apiKeyLookupPrefix } from "@/lib/api-keys";
 import { getClientIp } from "@/lib/auth/client-ip";
-import { isDavEnabled } from "@/lib/dav/settings";
+import { getEmailAddress } from "@/lib/email/address";
+import { enabledMailClientScopes } from "@/lib/mail-clients/config";
+import { getMailboxAccessLevel } from "@/lib/mailboxes/access";
+import { getMailboxDomainAddresses } from "@/lib/mailboxes/domain-addresses";
 
 export type AppPasswordProtocol = "jmap" | "caldav" | "carddav" | "imap" | "submission";
 export type AppPasswordCheck = { secret: string; protocol: AppPasswordProtocol; clientIp: string | null };
@@ -19,13 +25,141 @@ const PROTOCOL_SCOPE: Record<AppPasswordProtocol, AppPasswordScope> = {
 };
 
 /**
- * The scopes a new app password may carry on this server: JMAP always, and
- * `dav` (CalDAV and CardDAV) while an administrator has turned it on. IMAP and
- * SMTP submission are added when their servers ship, so nobody can mint a
- * credential nothing accepts.
+ * The scopes a new app password may carry on this server. In this fork, App
+ * Passwords are scoped specifically to mail clients (`imap` and `submission`),
+ * overriding commit 0156cccc for those protocols while keeping MCP, general API
+ * keys, and passkeys disabled.
  */
-export async function availableAppPasswordProtocols(env: AppEnv): Promise<AppPasswordScope[]> {
-	return (await isDavEnabled(env)) ? ["jmap", "dav"] : ["jmap"];
+export async function availableAppPasswordProtocols(_env: AppEnv): Promise<AppPasswordScope[]> {
+	return enabledMailClientScopes();
+}
+
+// Per-IP failed-login tracking for IMAP/SMTP. Counting ONLY failures keeps
+// cloud-sync clients (such as New Outlook) working smoothly across retries
+// and shared IP pools while blocking brute-force password guessing.
+const MAIL_AUTH_FAIL_WINDOW_MS = 10 * 60 * 1000;
+const MAIL_AUTH_MAX_FAILS_PER_IP = 30;
+const MAIL_AUTH_MAX_FAILS_PER_USER = 15;
+const mailAuthFailBuckets = new Map<string, { count: number; resetAt: number }>();
+
+function checkFailBucket(key: string, max: number): boolean {
+	const now = Date.now();
+	const entry = mailAuthFailBuckets.get(key);
+	if (!entry || entry.resetAt <= now) return true;
+	return entry.count < max;
+}
+
+function recordFailBucket(key: string): void {
+	const now = Date.now();
+	const entry = mailAuthFailBuckets.get(key);
+	if (!entry || entry.resetAt <= now) {
+		mailAuthFailBuckets.set(key, { count: 1, resetAt: now + MAIL_AUTH_FAIL_WINDOW_MS });
+	} else {
+		entry.count += 1;
+	}
+	if (mailAuthFailBuckets.size > 5000) {
+		for (const [k, v] of mailAuthFailBuckets) {
+			if (v.resetAt <= now) mailAuthFailBuckets.delete(k);
+		}
+	}
+}
+
+export type MailClientAuthResult = {
+	auth: ApiAuthResult;
+	/** Mailboxes this credential may access (never empty). */
+	accessibleMailboxIds: string[];
+	/** Preferred root mailbox (matches the username email when possible, else first accessible). */
+	primaryMailboxId: string;
+	/** Login username normalized to lower-case email if valid. */
+	loginAddress: string;
+};
+
+/**
+ * Authenticate an IMAP or SMTP Submission client using an App Password
+ * (`api_keys.kind = 'app'`, scope `imap` or `submission`). Account passwords
+ * are never accepted here so 2FA remains enforced and credentials stay
+ * revocable per device.
+ */
+export async function authenticateMailClient(
+	env: AppEnv,
+	input: { username: string; password: string; protocol: "imap" | "submission"; clientIp: string | null },
+): Promise<MailClientAuthResult | "throttled" | null> {
+	const ipKey = input.clientIp ? `ip:${ipBucket(input.clientIp)}` : null;
+	const username = input.username.trim().toLowerCase();
+	const userKey = username ? `user:${username}` : null;
+	if ((ipKey && !checkFailBucket(ipKey, MAIL_AUTH_MAX_FAILS_PER_IP)) || (userKey && !checkFailBucket(userKey, MAIL_AUTH_MAX_FAILS_PER_USER))) {
+		return "throttled";
+	}
+	const secret = input.password.replace(/[\s-]/g, "");
+	if (!secret) {
+		if (ipKey) recordFailBucket(ipKey);
+		if (userKey) recordFailBucket(userKey);
+		return null;
+	}
+	const auth = await authenticateAppPassword(env, { secret, protocol: input.protocol, clientIp: input.clientIp });
+	if (!auth) {
+		if (ipKey) recordFailBucket(ipKey);
+		if (userKey) recordFailBucket(userKey);
+		return null;
+	}
+	const db = getDb(env);
+	// Find accessible mailboxes respecting the app password's mailbox scope.
+	const allOwned = await db
+		.select({
+			id: mailboxes.id,
+			localPart: mailboxes.localPart,
+			hostname: domains.hostname,
+			domainId: mailboxes.domainId,
+			useAllDomains: mailboxes.useAllDomains,
+			type: mailboxes.type,
+			disabled: mailboxes.disabled,
+		})
+		.from(mailboxes)
+		.innerJoin(domains, eq(mailboxes.domainId, domains.id))
+		.where(eq(mailboxes.userId, auth.userId));
+
+	const candidateIds = auth.mailboxIds?.length ? auth.mailboxIds : allOwned.map((m) => m.id);
+	const accessibleMailboxIds: string[] = [];
+	const seen = new Set<string>();
+	let primaryMailboxId: string | null = null;
+	const requestedEmail = getEmailAddress(username);
+
+	for (const id of candidateIds) {
+		if (seen.has(id)) continue;
+		const level = await getMailboxAccessLevel(db, auth.user, id);
+		if (input.protocol === "imap" ? !level?.canRead : !level?.canSendOnBehalf) continue;
+		seen.add(id);
+		accessibleMailboxIds.push(id);
+		if (!primaryMailboxId) {
+			const [box] = await db
+				.select({
+					id: mailboxes.id,
+					localPart: mailboxes.localPart,
+					domainId: mailboxes.domainId,
+					useAllDomains: mailboxes.useAllDomains,
+					hostname: domains.hostname,
+				})
+				.from(mailboxes)
+				.innerJoin(domains, eq(mailboxes.domainId, domains.id))
+				.where(eq(mailboxes.id, id))
+				.limit(1);
+			if (box) {
+				if (requestedEmail && requestedEmail.includes("@")) {
+					const addresses = await getMailboxDomainAddresses(db, box);
+					if (addresses.includes(requestedEmail)) primaryMailboxId = id;
+				}
+			}
+		}
+	}
+	if (!accessibleMailboxIds.length) return null;
+	if (!primaryMailboxId) primaryMailboxId = accessibleMailboxIds[0];
+
+	return {
+		auth,
+		accessibleMailboxIds,
+		primaryMailboxId,
+		loginAddress: requestedEmail || auth.email.toLowerCase(),
+	};
 }
 
 /**

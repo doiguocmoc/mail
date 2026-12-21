@@ -297,6 +297,9 @@ if [ "$SKIP_UFW" != "1" ] && command -v ufw >/dev/null 2>&1; then
   ufw allow 25/tcp >/dev/null || true
   ufw allow 80/tcp >/dev/null || true
   ufw allow 443/tcp >/dev/null || true
+  ufw allow 465/tcp >/dev/null || true
+  ufw allow 587/tcp >/dev/null || true
+  ufw allow 993/tcp >/dev/null || true
   ufw allow from 172.16.0.0/12 to any port 2525 proto tcp >/dev/null || true
   if ufw status | grep -q "Status: inactive"; then
     ufw --force enable >/dev/null

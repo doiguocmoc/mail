@@ -413,6 +413,44 @@ export const jmapChangeFloor = sqliteTable("jmap_change_floor", {
 });
 
 /**
+ * Derived IMAP folder metadata (RFC 3501): one row per mailbox+folder key
+ * (`<mailboxId>:<role>` or `<mailboxId>:f:<folderId>`). Holds the folder's
+ * immutable `uid_validity` and monotonically increasing `uid_next`. Excluded
+ * from backups so a restore gives clients a fresh UIDVALIDITY and forces a
+ * clean resync.
+ */
+export const imapMailboxes = sqliteTable(
+	"imap_mailboxes",
+	{
+		mailboxKey: text("mailbox_key").primaryKey(),
+		mailboxId: text("mailbox_id").notNull(),
+		uidValidity: integer("uid_validity").notNull(),
+		uidNext: integer("uid_next").notNull().default(1),
+	},
+	(t) => [index("imap_mailboxes_mailbox_idx").on(t.mailboxId)],
+);
+
+/**
+ * Stable per-folder IMAP UID mapping (RFC 3501 §2.3.1.1). Derived state:
+ * moving a message to another folder assigns a brand-new UID there without
+ * ever reusing retired UIDs. Excluded from backups.
+ */
+export const imapMessageUids = sqliteTable(
+	"imap_message_uids",
+	{
+		id: text("id").primaryKey(),
+		mailboxKey: text("mailbox_key").notNull(),
+		messageId: text("message_id").notNull(),
+		uid: integer("uid").notNull(),
+	},
+	(t) => [
+		uniqueIndex("imap_message_uids_mailbox_uid_idx").on(t.mailboxKey, t.uid),
+		uniqueIndex("imap_message_uids_mailbox_msg_idx").on(t.mailboxKey, t.messageId),
+		index("imap_message_uids_msg_idx").on(t.messageId),
+	],
+);
+
+/**
  * Short-lived, single-use undo tokens. The nonce is consumed by the first
  * authenticated undo request and only pruned after it expires; it is internal
  * security state and deliberately excluded from backups.
@@ -2164,6 +2202,8 @@ export const schema = {
 	pluginStates,
 	pluginRecords,
 	meetingLinks,
+	imapMailboxes,
+	imapMessageUids,
 	agentJobs,
 	agentDraftMetadata,
 	agentSendApprovals,

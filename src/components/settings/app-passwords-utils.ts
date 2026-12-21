@@ -34,7 +34,7 @@ export async function loadAppPasswords(): Promise<AppPasswordList> {
 	const res = await authFetch("/api/app-passwords");
 	const data = (await res.json().catch(() => ({}))) as Partial<AppPasswordList> & { error?: unknown };
 	if (!res.ok || !data.appPasswords || !data.availableProtocols || !data.dav) throw requestError(data, "Could not load app passwords");
-	return { appPasswords: data.appPasswords, availableProtocols: data.availableProtocols, dav: data.dav };
+	return { appPasswords: data.appPasswords, availableProtocols: data.availableProtocols, dav: data.dav, mailServer: data.mailServer };
 }
 
 /** `stepUpToken` comes from the confirmation dialog; a 401 here means that proof was refused, not that the session ended. */

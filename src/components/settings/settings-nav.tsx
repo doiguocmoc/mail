@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Puzzle, /* Bot, */ Download, Inbox, /* KeyRound, LockKeyhole, */ Mail, Palette, Route, Search, ShieldCheck, Upload, UserRound } from "@/components/icons";
+import { Puzzle, /* Bot, */ Download, Inbox, /* KeyRound, */ LockKeyhole, Mail, Palette, Route, Search, ShieldCheck, Upload, UserRound } from "@/components/icons";
 import { useLanguage } from "@/components/language-provider";
 import { Input } from "@/design-system";
 import { cn } from "@/lib/utils";
@@ -16,8 +16,8 @@ const ICONS: Record<string, typeof Search> = {
 	"/settings/inbox": Inbox,
 	"/settings/account": UserRound,
 	"/settings/security": ShieldCheck,
+	"/settings/app-passwords": LockKeyhole,
 	// "/settings/api-keys": KeyRound,
-	// "/settings/app-passwords": LockKeyhole,
 	// "/settings/mcp-credentials": Bot,
 	"/settings/rules": Route,
 	"/settings/mailboxes": Mail,

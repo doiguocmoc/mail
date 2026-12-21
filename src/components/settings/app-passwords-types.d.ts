@@ -1,3 +1,5 @@
+import type { MailClientServerConfig } from "@/lib/mail-clients/config";
+
 export type AppPasswordSummary = {
 	id: string;
 	name: string;
@@ -17,6 +19,7 @@ export type AppPasswordList = {
 	/** Full `/jmap/session` URL from APP_URL or the request origin, for apps that do not do /.well-known discovery. */
 	jmapSessionUrl?: string;
 	dav: DavStatus;
+	mailServer?: MailClientServerConfig;
 };
 
 /** What the page needs to explain calendar and contacts sync and to build its addresses. */

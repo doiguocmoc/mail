@@ -794,6 +794,17 @@
       "statements": [
         "ALTER TABLE domains ADD COLUMN max_mailboxes int DEFAULT 10;"
       ]
+    },
+    {
+      "name": "0063_imap_uids.sql",
+      "statements": [
+        "CREATE TABLE `imap_mailboxes` (\n\t`mailbox_key` varchar(191) NOT NULL,\n\t`mailbox_id` varchar(191) NOT NULL,\n\t`uid_validity` bigint NOT NULL,\n\t`uid_next` bigint NOT NULL DEFAULT 1,\n\tCONSTRAINT `imap_mailboxes_mailbox_key` PRIMARY KEY(`mailbox_key`)\n);",
+        "CREATE INDEX `imap_mailboxes_mailbox_idx` ON `imap_mailboxes` (`mailbox_id`);",
+        "CREATE TABLE `imap_message_uids` (\n\t`id` varchar(191) NOT NULL,\n\t`mailbox_key` varchar(191) NOT NULL,\n\t`message_id` varchar(191) NOT NULL,\n\t`uid` bigint NOT NULL,\n\tCONSTRAINT `imap_message_uids_id` PRIMARY KEY(`id`)\n);",
+        "CREATE UNIQUE INDEX `imap_message_uids_mailbox_uid_idx` ON `imap_message_uids` (`mailbox_key`, `uid`);",
+        "CREATE UNIQUE INDEX `imap_message_uids_mailbox_msg_idx` ON `imap_message_uids` (`mailbox_key`, `message_id`);",
+        "CREATE INDEX `imap_message_uids_msg_idx` ON `imap_message_uids` (`message_id`);"
+      ]
     }
   ]
 }

@@ -26,19 +26,17 @@ export const settingsNavSections: SettingsNavSection[] = [
 				searchPrefixes: ["settingsPage.security.", "settings.password.", "signIn.", "passkey.", "twoStep.", "mfa.", "devices."],
 				labelKey: "settings.nav.security",
 			},
-			/* API Keys & App Passwords disabled — uncomment to re-enable
-			{
-				href: "/settings/api-keys",
-				searchPrefixes: ["apiKeys."],
-				labelKey: "settings.nav.apiKeys",
-			},
 			{
 				href: "/settings/app-passwords",
 				searchPrefixes: ["appPasswords.", "settingsPage.appPasswords.", "emailClients."],
 				labelKey: "settings.nav.appPasswords",
 			},
-			*/
-			/* MCP disabled — uncomment to re-enable
+			/* API Keys & MCP disabled — uncomment to re-enable
+			{
+				href: "/settings/api-keys",
+				searchPrefixes: ["apiKeys."],
+				labelKey: "settings.nav.apiKeys",
+			},
 			{
 				href: "/settings/mcp-credentials",
 				searchPrefixes: ["mcp."],

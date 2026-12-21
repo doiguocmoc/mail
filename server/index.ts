@@ -26,6 +26,9 @@ import { installPublicFetch } from "./runtime/public-fetch";
 import { applyMigrations } from "./runtime/migrate";
 import { startScheduler } from "./runtime/scheduler";
 import { startSmtpListener } from "./runtime/smtp";
+import { startImapListener } from "./runtime/imap";
+import { startSubmissionListeners } from "./runtime/submission";
+import { loadMailTlsConfig } from "./runtime/tls";
 
 /**
  * The self-hosted entrypoint: one Node process serving the Next app, the
@@ -102,6 +105,10 @@ async function main() {
 		delete request.headers["x-lbkmail-client-ip"];
 		if (clientIp) request.headers["x-lbkmail-client-ip"] = clientIp;
 		const parsedUrl = parse(request.url ?? "/", true);
+		// Outlook requests /Autodiscover/Autodiscover.xml with varying casing; normalize on Linux.
+		if ((parsedUrl.pathname ?? "").toLowerCase() === "/autodiscover/autodiscover.xml") {
+			parsedUrl.pathname = "/autodiscover/autodiscover.xml";
+		}
 		// CalDAV/CardDAV: PROPFIND and REPORT cannot be Next route handlers, so they are served before Next.
 		if (isDavPath(parsedUrl.pathname ?? "")) return void serveFetch(handleDavRequest, request, response, env);
 		void handle(request, response, parsedUrl);
@@ -147,19 +154,41 @@ async function main() {
 	});
 
 	const smtpPort = Number(process.env.SMTP_INBOUND_PORT ?? 25);
+	const maxMailSize = Number(process.env.SMTP_MAX_SIZE ?? 36 * 1024 * 1024);
 	if (smtpPort > 0) {
 		startSmtpListener(env, runtime.mailer, {
 			port: smtpPort,
 			host: process.env.SMTP_INBOUND_HOST,
-			maxSize: Number(process.env.SMTP_MAX_SIZE ?? 36 * 1024 * 1024),
+			maxSize: maxMailSize,
 			hostname: process.env.MAIL_HOSTNAME,
 			tls: process.env.SMTP_TLS_KEY && process.env.SMTP_TLS_CERT ? { keyPath: process.env.SMTP_TLS_KEY, certPath: process.env.SMTP_TLS_CERT } : null,
 		});
 	}
+
+	const mailTls = loadMailTlsConfig(process.env.MAIL_HOSTNAME);
+	if (mailTls) console.log(`Mail client TLS loaded from ${mailTls.source}`);
+	const imapPort = Number(process.env.IMAP_PORT ?? 993);
+	const submissionPort = Number(process.env.SUBMISSION_PORT ?? 587);
+	const smtpsPort = Number(process.env.SMTPS_PORT ?? 465);
+	const imapServer = startImapListener(env, {
+		port: imapPort,
+		host: process.env.IMAP_HOST,
+		tls: mailTls,
+	});
+	const submissionServers = startSubmissionListeners(env, {
+		submissionPort,
+		smtpsPort,
+		host: process.env.SUBMISSION_HOST,
+		maxSize: maxMailSize,
+		hostname: process.env.MAIL_HOSTNAME,
+		tls: mailTls,
+	});
 	const stopScheduler = startScheduler(env);
 
 	const shutdown = () => {
 		stopScheduler();
+		imapServer?.close();
+		for (const s of submissionServers) s.close();
 		runtime.inboundQueue.stop();
 		runtime.outboundQueue.stop();
 		runtime.agentQueue.stop();

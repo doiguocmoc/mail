@@ -104,6 +104,10 @@ export const INTERNAL_TABLES = [
 	// random epoch, so sync tokens issued by another database are refused instead of trusted.
 	"dav_changes",
 	"dav_sync_state",
+	// IMAP folder UIDVALIDITY and per-folder UID mappings are derived state: after a restore, clients receive a
+	// fresh UIDVALIDITY and perform a clean RFC 3501 resync.
+	"imap_mailboxes",
+	"imap_message_uids",
 	// Push registrations are re-sent by each app on launch.
 	"push_devices",
 	// Web-push subscriptions are saved again by each client whenever it resolves

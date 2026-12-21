@@ -16,6 +16,7 @@ import { formatUserDate } from "@/lib/time/utils";
 import type { AppPasswordList, AppPasswordSummary, CreatedAppPassword } from "./app-passwords-types";
 import { Field } from "./app-password-field";
 import { DavSyncPanel } from "./dav-sync-panel";
+import { MailClientPanel } from "./mail-client-panel";
 import { appPasswordProtocolName, copyAnnouncement, createAppPassword, groupAppPassword, loadAppPasswords, revokeAppPassword } from "./app-passwords-utils";
 import { buildSignInQrPayload } from "./sign-in-qr-utils";
 import { useSecurityStatus } from "./security-status-store";
@@ -181,7 +182,11 @@ export function AppPasswordsSettings() {
 				created ? (
 				<div className="space-y-3">
 					<h2 className="text-sm font-semibold text-fg">{t("appPasswords.createdTitle")}</h2>
-					<Field id="new-server" label={t("emailClients.server")} value={server} onCopy={copy} copied={copied?.id ?? null} />
+					{list?.mailServer && (created.protocols.includes("imap") || created.protocols.includes("submission")) ? (
+						<MailClientPanel config={list.mailServer} email={created.username || list.dav.email} onCopy={copy} copied={copied?.id ?? null} />
+					) : (
+						<Field id="new-server" label={t("emailClients.server")} value={server} onCopy={copy} copied={copied?.id ?? null} />
+					)}
 					{created.protocols.includes("jmap") && <Field id="new-jmap-session" label={t("appPasswords.jmapSessionUrl")} value={list?.jmapSessionUrl ?? `${server}/jmap/session`} onCopy={copy} copied={copied?.id ?? null} />}
 					<Field id="new-username" label={t("emailClients.username")} value={created.username || t("emailClients.anyValue")} onCopy={copy} copied={copied?.id ?? null} />
 					<Field id="new-password" label={t("emailClients.passwordApiKey")} value={groupAppPassword(created.key)} copyValue={created.key} onCopy={copy} copied={copied?.id ?? null} mono />
@@ -295,7 +300,11 @@ export function AppPasswordsSettings() {
 							</Table>
 						)}
 					</section>
-					{list && <DavSyncPanel dav={list.dav} origin={davOrigin} onCopy={copy} copied={copied?.id ?? null} />}
+					{list?.mailServer ? (
+						<MailClientPanel config={list.mailServer} email={list.dav.email} onCopy={copy} copied={copied?.id ?? null} />
+					) : (
+						list && <DavSyncPanel dav={list.dav} origin={davOrigin} onCopy={copy} copied={copied?.id ?? null} />
+					)}
 				</>
 			)}
 
