@@ -95,6 +95,7 @@ export const setupDomainSchema = z.object({
 
 export const storagePlanSchema = z.enum(["standard", "pro", "max"]);
 export const storageLimitGbSchema = z.number().positive().max(1_000_000).nullable();
+export const maxMailboxesSchema = z.number().int().min(1).max(1_000_000).nullable();
 
 export const addDomainSchema = z.object({
 	hostname: hostnameField,
@@ -109,6 +110,8 @@ export const addDomainSchema = z.object({
 	/** Which service receives mail for the domain; Cloudflare Email Routing when omitted. */
 	receivingProvider: z.string().regex(/^[a-z][a-z0-9-]{0,40}$/).optional(),
 	storagePlan: storagePlanSchema.optional(),
+	/** Maximum number of active email mailboxes allowed on this domain; null means unlimited. */
+	maxMailboxes: maxMailboxesSchema.optional(),
 });
 
 export const loginSchema = z.object({

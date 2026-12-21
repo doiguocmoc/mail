@@ -12,6 +12,7 @@ import type { DnsRecord, DomainProvisioningChanges } from "@/lib/domains/types";
 import { assertNoRelatedDomain } from "@/lib/domains/adopt-zone";
 import { normalizeHostname } from "@/lib/domains/utils";
 import { normalizeStoragePlan, type StoragePlan } from "@/lib/plans";
+import { normalizeMaxMailboxes } from "@/lib/domains/email-limit";
 import { createAuditLog } from "@/lib/mailboxes/audit";
 import { assertDomainRemovable, assertMxChangeAllowed, ForceDeleteConfirmError, forceCleanupMtaSts, type ForceCleanup, republishMtaStsAfterMxChange } from "@/lib/deliverability/mta-sts-guard";
 
@@ -33,7 +34,7 @@ export async function addDomainForUser(
 	env: AppEnv,
 	userId: string,
 	hostname: string,
-	options?: { enableRouting?: boolean; enableSending?: boolean; replaceMxRecords?: boolean; skipDns?: boolean; receivingProvider?: string; sendingProvider?: string; storagePlan?: StoragePlan },
+	options?: { enableRouting?: boolean; enableSending?: boolean; replaceMxRecords?: boolean; skipDns?: boolean; receivingProvider?: string; sendingProvider?: string; storagePlan?: StoragePlan; maxMailboxes?: number | null },
 ): Promise<{
 	domain: typeof domains.$inferSelect;
 	dns: DomainDnsView;
@@ -83,6 +84,7 @@ export async function addDomainForUser(
 			routingEnabled: skipDns ? false : provisioned.routingEnabled,
 			dnsSkipped: skipDns,
 			...(existing && options?.storagePlan === undefined ? {} : { storagePlan: normalizeStoragePlan(options?.storagePlan) }),
+			...(existing && options?.maxMailboxes === undefined ? {} : { maxMailboxes: normalizeMaxMailboxes(options?.maxMailboxes ?? null) }),
 		};
 
 		if (existing) {

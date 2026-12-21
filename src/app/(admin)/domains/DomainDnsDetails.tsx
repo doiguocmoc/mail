@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { useLanguage } from "@/components/language-provider";
-import { Button } from "@/components/ui/button";
+import { Button, Input } from "@/design-system";
 import { Select } from "@/components/ui/select";
 import { normalizeStoragePlan, STORAGE_PLANS, STORAGE_PLAN_GB, type StoragePlan } from "@/lib/plans";
+import { parseMaxMailboxesInput } from "@/lib/domains/email-limit";
 import { dnsAuthDescriptions, domainSetupRecords, getDnsAuthItemClass } from "./utils";
 import { ROW_GRID, StatusBadge, StatusRow } from "./status-row";
 import DnsRecordTable from "./DnsRecordTable";
@@ -36,10 +37,37 @@ export default function DomainDnsDetails({
 	planLimitsGb,
 	onPlanChange,
 	changingPlan = false,
+	onMaxMailboxesChange,
+	changingMaxMailboxes = false,
 }: DomainDnsDetailsProps) {
 	const { t } = useLanguage();
 	const audit = dns.audit;
 	const [rechecking, setRechecking] = useState(false);
+	const savedLimitText = domain.maxMailboxes != null ? String(domain.maxMailboxes) : "";
+	const [maxMailboxesDraft, setMaxMailboxesDraft] = useState<string | null>(null);
+	const [maxMailboxesError, setMaxMailboxesError] = useState<string | null>(null);
+	const [maxMailboxesSaved, setMaxMailboxesSaved] = useState(false);
+	const currentLimitText = maxMailboxesDraft ?? savedLimitText;
+
+	async function saveMaxMailboxes(event: React.FormEvent<HTMLFormElement>) {
+		event.preventDefault();
+		if (!onMaxMailboxesChange) return;
+		const parsed = parseMaxMailboxesInput(currentLimitText);
+		if (!parsed.ok) {
+			setMaxMailboxesError(t("domains.maxEmails.invalid"));
+			setMaxMailboxesSaved(false);
+			return;
+		}
+		setMaxMailboxesError(null);
+		setMaxMailboxesSaved(false);
+		try {
+			await onMaxMailboxesChange(domain.id, parsed.value);
+			setMaxMailboxesDraft(null);
+			setMaxMailboxesSaved(true);
+		} catch (error) {
+			setMaxMailboxesError(error instanceof Error ? error.message : t("domains.maxEmails.updateFailed"));
+		}
+	}
 	async function recheck() {
 		setRechecking(true);
 		try { await onRecheck(); } catch { /* reported */ } finally { setRechecking(false); }
@@ -146,6 +174,59 @@ export default function DomainDnsDetails({
 						) : (
 							<span className="text-sm font-medium text-neutral-700">
 								{t("plans.option", { name: t(`plans.${currentPlan}`), gb: limitsGb[currentPlan] })}
+							</span>
+						)}
+					</div>
+				);
+			})()}
+			{(() => {
+				const used = domain.mailboxCount ?? 0;
+				const currentMax = domain.maxMailboxes ?? null;
+				const limitChanged = currentLimitText.trim() !== savedLimitText;
+				return (
+					<div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface-subtle px-4 py-3">
+						<div className="min-w-0">
+							<p className="text-sm font-medium text-fg">{t("domains.maxEmails.label")}</p>
+							<p className="mt-0.5 text-xs text-fg-muted">
+								{canEditPlan
+									? currentMax !== null
+										? t("domains.maxEmails.usageLimited", { used, max: currentMax })
+										: t("domains.maxEmails.usageUnlimited", { used })
+									: t("domains.maxEmails.onlyPrimary")}
+							</p>
+							{maxMailboxesError && <p role="alert" className="mt-1 text-xs text-danger">{maxMailboxesError}</p>}
+							{!maxMailboxesError && maxMailboxesSaved && !limitChanged && (
+								<p role="status" className="mt-1 text-xs text-fg-secondary">{t("domains.maxEmails.updated")}</p>
+							)}
+						</div>
+						{canEditPlan && onMaxMailboxesChange ? (
+							<form onSubmit={(event) => void saveMaxMailboxes(event)} className="flex shrink-0 items-center gap-2">
+								<Input
+									aria-label={t("domains.maxEmails.label")}
+									type="number"
+									min="1"
+									max="1000000"
+									step="1"
+									inputMode="numeric"
+									value={currentLimitText}
+									onChange={(event) => {
+										setMaxMailboxesDraft(event.target.value);
+										setMaxMailboxesError(null);
+										setMaxMailboxesSaved(false);
+									}}
+									placeholder={t("domains.maxEmails.placeholder")}
+									className="h-9 w-36 bg-surface"
+									disabled={changingMaxMailboxes}
+								/>
+								<Button type="submit" size="sm" variant="secondary" disabled={changingMaxMailboxes || !limitChanged}>
+									{changingMaxMailboxes ? t("common.saving") : t("common.save")}
+								</Button>
+							</form>
+						) : (
+							<span className="text-sm font-medium text-fg">
+								{currentMax !== null
+									? t("domains.maxEmails.badgeLimited", { used, max: currentMax })
+									: t("domains.maxEmails.placeholder")}
 							</span>
 						)}
 					</div>

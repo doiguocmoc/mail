@@ -209,7 +209,7 @@ export default function AccountPermissionsPage() {
 											onChange={(event) => {
 												if (!account || targetIsPrimary) return;
 												const next = event.target.checked ? [...new Set([...(account.managedDomains ?? []), domain.id])] : (account.managedDomains ?? []).filter((value) => value !== domain.id);
-												setAccount({ ...account, managedDomains: next, ...(event.target.checked ? { canManageDomains: true, canManageUsers: true } : {}) });
+												setAccount({ ...account, managedDomains: next, ...(event.target.checked ? { canManageUsers: true } : {}) });
 											}}
 										/>
 										<span>{domain.hostname}</span>

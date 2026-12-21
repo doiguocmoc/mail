@@ -10,6 +10,7 @@ import { newId } from "@/lib/ids";
 import { mailboxSchema } from "@/lib/validators";
 import { ensureMailboxDomainRouting } from "@/lib/mailboxes/domain-addresses";
 import { normalizeRecipientLocalPart } from "@/lib/email/recipient-address";
+import { checkDomainEmailLimit, formatDomainEmailLimitError } from "@/lib/domains/email-limit";
 
 export async function GET(request: Request) {
 	const env = getEnv();
@@ -46,6 +47,10 @@ export async function POST(request: Request) {
 	const [domain] = await db.select().from(domains).where(and(eq(domains.id, parsed.data.domainId), eq(domains.userId, auth.userId))).limit(1);
 	if (!domain) return NextResponse.json({ error: "Domain not found" }, { status: 404 });
 	if (await isDomainPendingDeletion(env, domain.id)) return NextResponse.json({ error: "This domain is scheduled for removal" }, { status: 409 });
+	const emailLimit = await checkDomainEmailLimit(db, domain.id, domain.maxMailboxes);
+	if (!emailLimit.ok) {
+		return NextResponse.json({ error: formatDomainEmailLimitError(emailLimit), code: "DOMAIN_EMAIL_LIMIT_REACHED" }, { status: 409 });
+	}
 	const localPart = parsed.data.localPart.toLowerCase();
 	if (await isReportAddressReserved(env, domain.id, localPart)) return NextResponse.json({ error: "This address is reserved for DMARC reports" }, { status: 409 });
 	// Inbound routing resolves normalized local parts, so conflicts must too.

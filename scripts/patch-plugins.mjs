@@ -61,6 +61,32 @@ const patches = [
 \tconst ownerUserId = parsed.data.ownerUserId ?? user.id;`,
 			},
 			{
+				from: 'import { and, eq } from "drizzle-orm";',
+				to: 'import { and, eq, isNull } from "drizzle-orm";',
+			},
+			{
+				from: `\tif (await isDomainPendingDeletion(env, domain.id)) {
+\t\treturn NextResponse.json({ error: "This domain is scheduled for removal" }, { status: 409 });
+\t}
+
+\tconst id = newId("mbx");`,
+				to: `\tif (await isDomainPendingDeletion(env, domain.id)) {
+\t\treturn NextResponse.json({ error: "This domain is scheduled for removal" }, { status: 409 });
+\t}
+\tif (domain.maxMailboxes !== null && domain.maxMailboxes !== undefined) {
+\t\tconst activeRows = await db
+\t\t\t.select({ id: mailboxes.id })
+\t\t\t.from(mailboxes)
+\t\t\t.innerJoin(users, eq(mailboxes.userId, users.id))
+\t\t\t.where(and(eq(mailboxes.domainId, domain.id), isNull(users.deletedAt)));
+\t\tif (activeRows.length >= domain.maxMailboxes) {
+\t\t\treturn NextResponse.json({ error: \`Domain email limit reached (\${activeRows.length}/\${domain.maxMailboxes}). Increase the limit in domain settings to add more emails.\`, code: "DOMAIN_EMAIL_LIMIT_REACHED" }, { status: 409 });
+\t\t}
+\t}
+
+\tconst id = newId("mbx");`,
+			},
+			{
 				from: `\t\tif (!owner || !canManageUserAccount(user, owner)) return NextResponse.json({ error: "Account not found" }, { status: 404 });
 \t}
 \tconst [domain] = await db`,

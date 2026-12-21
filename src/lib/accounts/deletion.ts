@@ -1,7 +1,8 @@
 import { and, eq, inArray, isNotNull, lte } from "drizzle-orm";
 import { getDb } from "@/db";
-import { domains, sessions, users } from "@/db/schema";
+import { domains, mailboxes, sessions, users } from "@/db/schema";
 import { EXTERNAL_ZONE_ID } from "@/lib/domains/external";
+import { checkDomainEmailLimit, formatDomainEmailLimitError } from "@/lib/domains/email-limit";
 import { canManageUsers, isPrimaryAdmin } from "@/lib/auth/admin";
 import type { SessionUser } from "@/lib/auth/types";
 import { accountInAdminScope } from "@/lib/domains/access";
@@ -69,6 +70,14 @@ export async function restoreAccount(env: AppEnv, actor: SessionUser, id: string
 	if (!target.deletedAt) return { ok: false, status: 409, error: "Account is not deleted" };
 	if (!isPrimaryAdmin(actor) && target.role === "admin") return { ok: false, status: 403, error: "Only the primary admin can manage admin accounts" };
 	if (!(await accountInAdminScope(env, actor, target))) return { ok: false, status: 403, error: "You can only manage accounts on your domains" };
+	const [mailbox] = await db.select({ domainId: mailboxes.domainId }).from(mailboxes).where(eq(mailboxes.userId, id)).limit(1);
+	if (mailbox) {
+		const [domain] = await db.select({ id: domains.id, maxMailboxes: domains.maxMailboxes }).from(domains).where(eq(domains.id, mailbox.domainId)).limit(1);
+		if (domain) {
+			const emailLimit = await checkDomainEmailLimit(db, domain.id, domain.maxMailboxes);
+			if (!emailLimit.ok) return { ok: false, status: 409, error: formatDomainEmailLimitError(emailLimit) };
+		}
+	}
 	await db.update(users).set({ deletedAt: null, disabled: false }).where(eq(users.id, id));
 	return { ok: true, deleted: 0 };
 }

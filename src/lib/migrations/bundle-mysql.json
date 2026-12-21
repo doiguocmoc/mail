@@ -788,6 +788,12 @@
       "statements": [
         "ALTER TABLE `app_settings` ADD COLUMN `smtp_config` longtext;"
       ]
+    },
+    {
+      "name": "0062_domain_max_mailboxes.sql",
+      "statements": [
+        "ALTER TABLE domains ADD COLUMN max_mailboxes int;"
+      ]
     }
   ]
 }

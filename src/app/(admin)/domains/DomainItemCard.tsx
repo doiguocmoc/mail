@@ -71,6 +71,8 @@ export default function DomainItemCard({
   planLimitsGb,
   onPlanChange,
   changingPlan = false,
+  onMaxMailboxesChange,
+  changingMaxMailboxes = false,
 }: DomainItemCardProps) {
   const { t } = useLanguage();
   const auth = dns?.auth;
@@ -125,6 +127,18 @@ export default function DomainItemCard({
                 </Badge>
               );
             })()}
+            {item.maxMailboxes != null ? (
+              <Badge
+                variant={(item.mailboxCount ?? 0) >= item.maxMailboxes ? "warning" : "secondary"}
+                className="shrink-0 px-1.5 py-0"
+              >
+                {t("domains.maxEmails.badgeLimited", { used: item.mailboxCount ?? 0, max: item.maxMailboxes })}
+              </Badge>
+            ) : item.mailboxCount !== undefined ? (
+              <Badge variant="secondary" className="shrink-0 px-1.5 py-0">
+                {t("domains.maxEmails.badgeUnlimited", { used: item.mailboxCount })}
+              </Badge>
+            ) : null}
           </div>
 
           {item.pendingDeletion && (
@@ -247,6 +261,8 @@ export default function DomainItemCard({
             planLimitsGb={planLimitsGb}
             onPlanChange={onPlanChange}
             changingPlan={changingPlan}
+            onMaxMailboxesChange={onMaxMailboxesChange}
+            changingMaxMailboxes={changingMaxMailboxes}
           />
         ) : dnsError ? (
           <div className="px-4 pb-4 pt-4 text-sm text-red-600 sm:px-5 sm:pb-5">

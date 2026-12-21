@@ -100,6 +100,8 @@ export const domains = sqliteTable(
 		/** Per-domain favicon object key in BUCKET (Admin -> Domains); null falls back to brand_icon_key/app_settings.icon_key. */
 		brandFaviconKey: text("brand_favicon_key"),
 		storagePlan: text("storage_plan", { enum: ["standard", "pro", "max"] }).notNull().default("standard"),
+		/** Maximum active email mailboxes allowed on this domain; null means unlimited. */
+		maxMailboxes: integer("max_mailboxes"),
 		hostname: text("hostname").notNull(),
 		zoneId: text("zone_id").notNull(),
 		status: text("status", { enum: ["pending", "active", "error"] })

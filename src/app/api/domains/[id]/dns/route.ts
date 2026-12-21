@@ -6,6 +6,8 @@ import { clearProviderStates } from "@/lib/domains/provider-state";
 import { getDomainDnsView, isDomainDnsReady } from "@/lib/domains/dns-view";
 import { getDomainSetupSnapshot } from "@/lib/domains/setup-snapshot";
 import { isPrimaryAdmin } from "@/lib/auth/admin";
+import { getDb } from "@/db";
+import { countDomainEmails } from "@/lib/domains/email-limit";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -25,9 +27,12 @@ export async function GET(request: Request, { params }: Params) {
 		const dns = await getDomainDnsView(env, domain, { saved });
 		if (!saved) await isDomainDnsReady(env, domain);
 		// Optional: without it the setup sections load on their own.
-		const setup = await getDomainSetupSnapshot(env, domain, isPrimaryAdmin(user)).catch(() => undefined);
+		const [setup, mailboxCount] = await Promise.all([
+			getDomainSetupSnapshot(env, domain, isPrimaryAdmin(user)).catch(() => undefined),
+			countDomainEmails(getDb(env), domain.id).catch(() => 0),
+		]);
 		return NextResponse.json({
-			domain: { ...domain, sendingEnabled: dns.sendingEnabled },
+			domain: { ...domain, sendingEnabled: dns.sendingEnabled, mailboxCount },
 			dns: { ...dns, setup },
 		});
 	} catch (err) {

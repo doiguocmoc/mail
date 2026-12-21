@@ -11,6 +11,7 @@ import { isReportAddressReserved } from "@/lib/deliverability/report-address";
 import { ensureMailboxDomainRouting } from "@/lib/mailboxes/domain-addresses";
 import { canActorSetAccountPlan, canActorSetStorageLimitBytes, DEFAULT_STORAGE_PLAN, gbToBytes, normalizeStoragePlan } from "@/lib/plans";
 import { getConfiguredPlanLimits } from "@/lib/storage/quota";
+import { checkDomainEmailLimit, formatDomainEmailLimitError } from "@/lib/domains/email-limit";
 import type { CreateUserAccountInput } from "./types";
 import { accountDomainOwnerIds, accountListItemFromUser, domainsForAccountAdmin } from "./utils";
 
@@ -28,6 +29,13 @@ export async function createAccountResponse(env: AppEnv, actor: AccountAdminActo
 	const ownedDomains = await domainsForAccountAdmin(db, actor);
 	const primaryDomain = ownedDomains.find((domain) => domain.id === input.domainId);
 	if (!primaryDomain) return NextResponse.json({ error: "Domain not found" }, { status: 404 });
+	const emailLimit = await checkDomainEmailLimit(db, primaryDomain.id, primaryDomain.maxMailboxes);
+	if (!emailLimit.ok) {
+		return NextResponse.json(
+			{ error: formatDomainEmailLimitError(emailLimit), code: "DOMAIN_EMAIL_LIMIT_REACHED" },
+			{ status: 409 },
+		);
+	}
 	const domainPlan = normalizeStoragePlan(primaryDomain.storagePlan);
 	const requestedPlan = normalizeStoragePlan(input.storagePlan ?? DEFAULT_STORAGE_PLAN);
 	if (!canActorSetAccountPlan(!!actor.isPrimaryAdmin, requestedPlan, domainPlan)) {
@@ -100,9 +108,9 @@ export async function createAccountResponse(env: AppEnv, actor: AccountAdminActo
 		inserted = true;
 		await ensureBookingUsername(env, userId, email);
 		await ensureMailboxDomainRouting(env, db, mailbox);
-		// An admin account created on a domain manages that domain: grant the permissions and assign it when free.
+		// An admin account created on a domain manages that domain's accounts: grant user management and assign it when free.
 		if (input.role === "admin") {
-			await db.update(users).set({ canManageDomains: true, canManageUsers: true }).where(eq(users.id, userId));
+			await db.update(users).set({ canManageUsers: true }).where(eq(users.id, userId));
 			await db.update(domains).set({ adminUserId: userId }).where(and(eq(domains.id, primaryDomain.id), isNull(domains.adminUserId)));
 		}
 		return NextResponse.json({ account: accountListItemFromUser(accounts[0]) }, { status: 201 });

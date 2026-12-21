@@ -63,9 +63,11 @@ Permissions -> Managed domains** (`domains.admin_user_id`). That admin only sees
 assigned domains, the user accounts whose email address is on those domains, and the mailboxes on
 them; they can create new email accounts there without seeing other domains or admins. An admin with
 an assigned domain is strictly scoped to it — the legacy `can_manage_mailboxes` creator delegation
-does not apply to them. Assigning a domain also enables the domain and user management permissions
-needed for it, and creating a new account with the Admin role auto-assigns the chosen domain when it
-has no `admin_user_id` yet. The upstream Pro/Team licensing was removed from this fork: the
+does not apply to them. Assigning a domain enables user management (`can_manage_users`) so they can
+create and edit email accounts and per-email storage limits on that domain, without granting domain
+management (`can_manage_domains`) by default; the primary admin can still toggle it explicitly if
+needed. Creating a new account with the Admin role auto-assigns the chosen domain when it has no
+`admin_user_id` yet and grants only `can_manage_users` by default. The upstream Pro/Team licensing was removed from this fork: the
 Licenses page, the Paymug client, the `license_settings` table and every feature gate are gone, so
 all features are available on every installation.
 

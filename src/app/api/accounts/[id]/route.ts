@@ -212,8 +212,7 @@ export async function PATCH(request: Request, { params }: AccountRouteParams) {
 		await db.update(domains).set({ adminUserId: null }).where(eq(domains.adminUserId, id));
 		if (managedIds.length > 0) {
 			await db.update(domains).set({ adminUserId: id }).where(inArray(domains.id, managedIds));
-			// A domain admin needs the domain and account permissions to manage their domain.
-			nextCanManageDomains = true;
+			// A domain admin manages accounts and storage limits on their assigned domain, not the domain itself by default.
 			nextCanManageUsers = true;
 		}
 	} else if (role !== "admin") {

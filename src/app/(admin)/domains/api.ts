@@ -73,6 +73,7 @@ export type CreateDomainInput = {
 	sendingProvider?: string;
 	receivingProvider?: string;
 	storagePlan?: StoragePlan;
+	maxMailboxes?: number | null;
 };
 
 export type DomainCreateResponse = SetupResponse & { domain?: unknown; [key: string]: unknown };

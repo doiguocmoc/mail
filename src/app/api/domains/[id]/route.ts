@@ -6,6 +6,7 @@ import { getEnv } from "@/lib/env";
 import { requireUser } from "@/lib/auth/cookies";
 import { canManageDomains, isPrimaryAdmin } from "@/lib/auth/admin";
 import { isStoragePlan } from "@/lib/plans";
+import { isValidMaxMailboxes } from "@/lib/domains/email-limit";
 import { dnsSkippedUpdate, getDomainForUser } from "@/lib/domains/service";
 import { hasValidSessionMutationOrigin } from "@/lib/auth/origin";
 import { getDomainDnsView, isDomainDnsReady, markDomainDnsReady } from "@/lib/domains/dns-view";
@@ -33,20 +34,35 @@ export async function PATCH(request: Request, { params }: Params) {
 	const user = await requireUser(env, request);
 	if (!canManageDomains(user)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 	if (!hasValidSessionMutationOrigin(request)) return NextResponse.json({ error: "Invalid origin" }, { status: 403 });
-	const body = (await request.json().catch(() => null)) as { dnsSkipped?: unknown; verify?: unknown; storagePlan?: unknown } | null;
-	if (body?.storagePlan !== undefined) {
+	const body = (await request.json().catch(() => null)) as {
+		dnsSkipped?: unknown;
+		verify?: unknown;
+		storagePlan?: unknown;
+		maxMailboxes?: unknown;
+	} | null;
+	if (body?.storagePlan !== undefined || body?.maxMailboxes !== undefined) {
 		if (!isPrimaryAdmin(user)) {
-			return NextResponse.json({ error: "Only the primary admin can change a domain's plan" }, { status: 403 });
+			return NextResponse.json({ error: "Only the primary admin can change domain settings" }, { status: 403 });
 		}
-		if (!isStoragePlan(body.storagePlan)) {
-			return NextResponse.json({ error: "Invalid storage plan" }, { status: 400 });
+		const adminUpdates: Partial<typeof domains.$inferInsert> = {};
+		if (body.storagePlan !== undefined) {
+			if (!isStoragePlan(body.storagePlan)) {
+				return NextResponse.json({ error: "Invalid storage plan" }, { status: 400 });
+			}
+			adminUpdates.storagePlan = body.storagePlan;
+		}
+		if (body.maxMailboxes !== undefined) {
+			if (!isValidMaxMailboxes(body.maxMailboxes)) {
+				return NextResponse.json({ error: "maxMailboxes must be a positive integer or null" }, { status: 400 });
+			}
+			adminUpdates.maxMailboxes = body.maxMailboxes;
 		}
 		const db = getDb(env);
 		const [existingDomain] = await db.select().from(domains).where(eq(domains.id, id)).limit(1);
 		if (!existingDomain) return NextResponse.json({ error: "Not found" }, { status: 404 });
-		await db.update(domains).set({ storagePlan: body.storagePlan }).where(eq(domains.id, id));
+		await db.update(domains).set(adminUpdates).where(eq(domains.id, id));
 		if (body.dnsSkipped === undefined) {
-			return NextResponse.json({ domain: { ...existingDomain, storagePlan: body.storagePlan } });
+			return NextResponse.json({ domain: { ...existingDomain, ...adminUpdates } });
 		}
 	}
 	if (typeof body?.dnsSkipped !== "boolean") {

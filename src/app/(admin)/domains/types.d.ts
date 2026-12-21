@@ -36,6 +36,10 @@ export type Domain = {
 	brandIconKey?: string | null;
 	brandFaviconKey?: string | null;
 	storagePlan?: StoragePlan;
+	/** Maximum active email mailboxes allowed on this domain; null means unlimited. */
+	maxMailboxes?: number | null;
+	/** Current number of active email mailboxes on this domain. */
+	mailboxCount?: number;
 	/** Set while the domain waits to be removed. */
 	pendingDeletion?: import("@/lib/domains/deletion-types").PendingDomainDeletion | null;
 };
@@ -118,6 +122,8 @@ export type DomainDnsDetailsProps = {
 	planLimitsGb?: PlanLimitsGb;
 	onPlanChange?: (domainId: string, plan: StoragePlan) => Promise<void>;
 	changingPlan?: boolean;
+	onMaxMailboxesChange?: (domainId: string, maxMailboxes: number | null) => Promise<void>;
+	changingMaxMailboxes?: boolean;
 };
 
 export type DomainItemCardProps = {
@@ -155,6 +161,8 @@ export type DomainItemCardProps = {
 	planLimitsGb?: PlanLimitsGb;
 	onPlanChange?: (domainId: string, plan: StoragePlan) => Promise<void>;
 	changingPlan?: boolean;
+	onMaxMailboxesChange?: (domainId: string, maxMailboxes: number | null) => Promise<void>;
+	changingMaxMailboxes?: boolean;
 };
 
 export type LoginEmailOffer = { current: string; next: string; renamesMailbox: boolean };

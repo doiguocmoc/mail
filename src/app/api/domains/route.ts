@@ -18,6 +18,7 @@ import { getDomainPlatform } from "@/lib/domains/platform";
 import { getDb } from "@/db";
 import { resolvePlanLimitsGb } from "@/lib/plans";
 import { getConfiguredPlanLimits } from "@/lib/storage/quota";
+import { countDomainEmailsByDomain } from "@/lib/domains/email-limit";
 
 export async function GET(request: NextRequest) {
 	const env = getEnv();
@@ -63,10 +64,19 @@ export async function GET(request: NextRequest) {
 	}
 
 	const pending = await listPendingDeletions(env);
-	const planLimitsGb = resolvePlanLimitsGb(await getConfiguredPlanLimits(getDb(env)));
+	const db = getDb(env);
+	const [planLimits, mailboxCounts] = await Promise.all([
+		getConfiguredPlanLimits(db),
+		countDomainEmailsByDomain(db, domainViews.map((domain) => domain.id)),
+	]);
+	const planLimitsGb = resolvePlanLimitsGb(planLimits);
 	// Domains waiting to be removed go to the bottom.
 	const listed = domainViews
-		.map((domain) => ({ ...domain, pendingDeletion: pending.get(domain.id) ?? null }))
+		.map((domain) => ({
+			...domain,
+			mailboxCount: mailboxCounts.get(domain.id) ?? 0,
+			pendingDeletion: pending.get(domain.id) ?? null,
+		}))
 		.sort((a, b) => Number(!!a.pendingDeletion) - Number(!!b.pendingDeletion));
 
 	return NextResponse.json({
@@ -95,6 +105,9 @@ export async function POST(request: Request) {
 	if (parsed.data.storagePlan && parsed.data.storagePlan !== "standard" && !isPrimaryAdmin(user)) {
 		return NextResponse.json({ error: "Only the primary admin can set a higher domain plan" }, { status: 403 });
 	}
+	if (parsed.data.maxMailboxes !== undefined && parsed.data.maxMailboxes !== null && !isPrimaryAdmin(user)) {
+		return NextResponse.json({ error: "Only the primary admin can set a domain's email limit" }, { status: 403 });
+	}
 
 	try {
 		const result = await addDomainForUser(env, user.id, parsed.data.hostname, {
@@ -105,6 +118,7 @@ export async function POST(request: Request) {
 			receivingProvider: parsed.data.receivingProvider,
 			sendingProvider: parsed.data.sendingProvider,
 			storagePlan: parsed.data.storagePlan,
+			maxMailboxes: parsed.data.maxMailboxes,
 		});
 		return NextResponse.json(result);
 	} catch (err) {

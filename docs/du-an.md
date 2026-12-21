@@ -102,7 +102,9 @@ lưu trong `/data/blobs/backups`, kết quả kiểm tra DNS lưu trong `/data/b
   `plugin-app-email`. Đồng thời bỏ các cổng giới hạn Pro/Team, và sau đó gỡ hẳn giấy phép
   (xem mục cuối). Test: `tests/domain-admin-scope.test.mjs`.
 - `ed93dd10` — Tạo tài khoản role Admin trong Admin → Accounts tự động gán domain đã chọn cho admin
-  đó (khi domain chưa có `admin_user_id`) và cấp `can_manage_domains`, `can_manage_users`.
+  đó (khi domain chưa có `admin_user_id`) và cấp `can_manage_users` (sau đó đã bỏ tự động cấp mặc
+  định `can_manage_domains` khi gán/tạo quản trị viên tên miền để chỉ cho phép quản lý email và dung
+  lượng tối đa từng email của tên miền đó).
 - `723ffd8b` — Siết cô lập: admin đã được cấp domain không còn thấy domain của người tạo qua đường
   uỷ quyền `can_manage_mailboxes` + `created_by_user_id` (sửa `access.ts`, `accounts/utils.ts`,
   `routing-rules.ts` và `scripts/patch-plugins.mjs`, kể cả route alias và tạo hộp thư).
