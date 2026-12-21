@@ -33,7 +33,7 @@ import { Select } from "@/components/ui/select";
 import { useMailProviders } from "./use-mail-providers";
 import PostfixSyncCard from "./PostfixSyncCard";
 import { STORAGE_PLANS, STORAGE_PLAN_GB, type PlanLimitsGb, type StoragePlan } from "@/lib/plans";
-import { parseMaxMailboxesInput } from "@/lib/domains/email-limit";
+import { DEFAULT_DOMAIN_MAX_MAILBOXES, parseMaxMailboxesInput } from "@/lib/domains/email-limit";
 
 export default function DomainsPage() {
   const { t } = useLanguage();
@@ -46,7 +46,7 @@ export default function DomainsPage() {
   const [sendingProvider, setSendingProvider] = useState<SendingProvider | null>(null);
   const [receivingProvider, setReceivingProvider] = useState<ReceivingProvider | null>(null);
   const [storagePlan, setStoragePlan] = useState<StoragePlan>("standard");
-  const [maxMailboxesText, setMaxMailboxesText] = useState("");
+  const [maxMailboxesText, setMaxMailboxesText] = useState(String(DEFAULT_DOMAIN_MAX_MAILBOXES));
   const [maxMailboxesError, setMaxMailboxesError] = useState<string | null>(null);
   const [domainCheckError, setDomainCheckError] = useState<string | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
@@ -124,7 +124,7 @@ export default function DomainsPage() {
       setSendingProvider(null);
       setReceivingProvider(null);
       setStoragePlan("standard");
-      setMaxMailboxesText("");
+      setMaxMailboxesText(String(DEFAULT_DOMAIN_MAX_MAILBOXES));
       setMaxMailboxesError(null);
       setDomainCheckError(null);
       setCreateOpen(false);

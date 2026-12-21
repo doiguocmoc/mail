@@ -4,6 +4,7 @@ import { mailboxes, users } from "@/db/schema";
 
 type Db = ReturnType<typeof getDb>;
 
+export const DEFAULT_DOMAIN_MAX_MAILBOXES = 10;
 export const MAX_DOMAIN_MAILBOXES_LIMIT = 1_000_000;
 
 export type DomainEmailLimitCheck = {

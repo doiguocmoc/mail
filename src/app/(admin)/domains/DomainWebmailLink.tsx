@@ -15,10 +15,16 @@ type WebmailStatus = {
 	reason?: "dns" | "certificate" | "http";
 };
 
-type Props = { domainId: string; hostname: string; webmailHostname?: string | null; webmailSslEnabled?: boolean };
+type Props = {
+	domainId: string;
+	hostname: string;
+	webmailHostname?: string | null;
+	webmailSslEnabled?: boolean;
+	onHostnameSaved?: () => void | Promise<void>;
+};
 
 /** The domain's webmail address (default https://mail.<domain>) with SSL status, install button and custom hostname editor. */
-export default function DomainWebmailLink({ domainId, hostname, webmailHostname, webmailSslEnabled = false }: Props) {
+export default function DomainWebmailLink({ domainId, hostname, webmailHostname, webmailSslEnabled = false, onHostnameSaved }: Props) {
 	const { t } = useLanguage();
 	const defaultHost = `mail.${hostname.toLowerCase()}`;
 	const initialHost = webmailHostname?.trim().toLowerCase() || defaultHost;
@@ -86,6 +92,7 @@ export default function DomainWebmailLink({ domainId, hostname, webmailHostname,
 			setStatus(data);
 			setHostInput(data.hostname);
 			setEditing(false);
+			void onHostnameSaved?.();
 		} catch (saveError) {
 			setError(saveError instanceof Error ? saveError.message : t("domains.webmailHostInvalid"));
 		} finally {

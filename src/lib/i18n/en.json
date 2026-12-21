@@ -3505,7 +3505,7 @@
 	"plans.onlyPrimaryDomain": "Only the primary admin can change a domain's plan.",
 	"domains.maxEmails.label": "Maximum emails",
 	"domains.maxEmails.placeholder": "Unlimited",
-	"domains.maxEmails.hint": "Leave blank for no limit on email accounts for this domain.",
+	"domains.maxEmails.hint": "Defaults to 10. Leave blank for no limit on email accounts for this domain.",
 	"domains.maxEmails.invalid": "Enter a whole number between 1 and 1,000,000, or leave blank.",
 	"domains.maxEmails.updated": "Maximum email limit updated.",
 	"domains.maxEmails.updateFailed": "Failed to update maximum email limit.",

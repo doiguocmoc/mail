@@ -22,12 +22,13 @@ const settingsKey = (domain: DomainRow, env: AppEnv) => [
 	domain.zoneId,
 	domain.receivingProvider,
 	domain.sendingProvider,
+	domain.webmailHostname?.trim().toLowerCase() ?? "",
 	process.env.MAIL_HOSTNAME?.trim() ?? "",
 	isNodeRuntime(env) ? (getStoredMailHostname() ?? "") : "",
 	process.env.DKIM_SELECTOR?.trim() ?? "",
 	dkimKeyFingerprint(process.env.DKIM_PUBLIC_KEY ?? ""),
 	env.APP_URL?.trim() ?? "",
-	"audit5",
+	"audit6",
 ].join(":");
 const objectKey = (domain: DomainRow, name: "view" | "ready") => `dns-checks/${domain.id}/${name}.json`;
 

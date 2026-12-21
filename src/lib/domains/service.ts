@@ -12,7 +12,7 @@ import type { DnsRecord, DomainProvisioningChanges } from "@/lib/domains/types";
 import { assertNoRelatedDomain } from "@/lib/domains/adopt-zone";
 import { normalizeHostname } from "@/lib/domains/utils";
 import { normalizeStoragePlan, type StoragePlan } from "@/lib/plans";
-import { normalizeMaxMailboxes } from "@/lib/domains/email-limit";
+import { DEFAULT_DOMAIN_MAX_MAILBOXES, normalizeMaxMailboxes } from "@/lib/domains/email-limit";
 import { createAuditLog } from "@/lib/mailboxes/audit";
 import { assertDomainRemovable, assertMxChangeAllowed, ForceDeleteConfirmError, forceCleanupMtaSts, type ForceCleanup, republishMtaStsAfterMxChange } from "@/lib/deliverability/mta-sts-guard";
 
@@ -84,7 +84,9 @@ export async function addDomainForUser(
 			routingEnabled: skipDns ? false : provisioned.routingEnabled,
 			dnsSkipped: skipDns,
 			...(existing && options?.storagePlan === undefined ? {} : { storagePlan: normalizeStoragePlan(options?.storagePlan) }),
-			...(existing && options?.maxMailboxes === undefined ? {} : { maxMailboxes: normalizeMaxMailboxes(options?.maxMailboxes ?? null) }),
+			...(existing && options?.maxMailboxes === undefined
+				? {}
+				: { maxMailboxes: options?.maxMailboxes === undefined ? DEFAULT_DOMAIN_MAX_MAILBOXES : normalizeMaxMailboxes(options.maxMailboxes) }),
 		};
 
 		if (existing) {
@@ -140,7 +142,7 @@ export async function getDomainDns(
 	env: AppEnv,
 	domain: typeof domains.$inferSelect,
 ): Promise<DomainDnsView> {
-	return getManualDomainDns(env, domain.hostname);
+	return getManualDomainDns(env, domain.hostname, domain.webmailHostname);
 }
 
 export async function removeDomainForUser(

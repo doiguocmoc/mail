@@ -34,6 +34,7 @@ const validators = await load("validators");
 const schema = await load("schema");
 
 test("maxMailboxes validation and parsing", () => {
+	assert.equal(emailLimit.DEFAULT_DOMAIN_MAX_MAILBOXES, 10);
 	assert.equal(emailLimit.isValidMaxMailboxes(null), true);
 	assert.equal(emailLimit.isValidMaxMailboxes(1), true);
 	assert.equal(emailLimit.isValidMaxMailboxes(50), true);

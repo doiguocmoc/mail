@@ -30,6 +30,7 @@ export default function DomainDnsDetails({
 	onReceivingProviderChange,
 	receivingProviderBusy,
 	receivingProviderMessage,
+	onDnsChanged,
 	platform,
 	onRecheck,
 	recheckVersion,
@@ -136,6 +137,7 @@ export default function DomainDnsDetails({
 				hostname={domain.hostname}
 				webmailHostname={domain.webmailHostname}
 				webmailSslEnabled={domain.webmailSslEnabled}
+				onHostnameSaved={onDnsChanged}
 			/>
 			<DomainBrandingSection
 				domainId={domain.id}

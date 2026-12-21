@@ -792,7 +792,7 @@
     {
       "name": "0062_domain_max_mailboxes.sql",
       "statements": [
-        "ALTER TABLE domains ADD COLUMN max_mailboxes int;"
+        "ALTER TABLE domains ADD COLUMN max_mailboxes int DEFAULT 10;"
       ]
     }
   ]

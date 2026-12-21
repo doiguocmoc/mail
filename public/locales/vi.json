@@ -3482,7 +3482,7 @@
 	"plans.onlyPrimaryDomain": "Chỉ quản trị viên chính mới được sửa gói của tên miền.",
 	"domains.maxEmails.label": "Số email tối đa",
 	"domains.maxEmails.placeholder": "Không giới hạn",
-	"domains.maxEmails.hint": "Để trống để không giới hạn số lượng email trên tên miền này.",
+	"domains.maxEmails.hint": "Mặc định 10. Để trống để không giới hạn số lượng email trên tên miền này.",
 	"domains.maxEmails.invalid": "Nhập số nguyên dương từ 1 đến 1.000.000 hoặc để trống.",
 	"domains.maxEmails.updated": "Đã cập nhật số email tối đa.",
 	"domains.maxEmails.updateFailed": "Không thể cập nhật số email tối đa.",

@@ -151,3 +151,39 @@ test("manual DNS instructions include the mail host A record at the install's ad
 	assert.ok(records.some((record) => record.type === "MX" && record.content === "10 mail.libay.org"));
 	assert.ok(records.some((record) => record.type === "TXT" && record.content === "v=spf1 a:mail.libay.org ~all"));
 });
+
+test("manual DNS instructions use the domain's webmail hostname for the A record while keeping Postfix mail host for MX/SPF", async () => {
+	const previous = process.env.MAIL_HOSTNAME;
+	process.env.MAIL_HOSTNAME = "mail.libay.org";
+	try {
+		const defaultWebmail = await getManualDomainDns(
+			{ APP_URL: "http://207.148.78.210:3000", LBKMAIL_RUNTIME: "node" },
+			"mocwp.com",
+		);
+		assert.deepEqual(defaultWebmail.routing.missing.find((record) => record.type === "A"), {
+			type: "A",
+			name: "mail.mocwp.com",
+			content: "207.148.78.210",
+			ttl: 3600,
+		});
+		assert.ok(defaultWebmail.routing.missing.some((record) => record.type === "MX" && record.content === "10 mail.libay.org"));
+		assert.ok(defaultWebmail.routing.missing.some((record) => record.type === "TXT" && record.content === "v=spf1 a:mail.libay.org ~all"));
+
+		const customWebmail = await getManualDomainDns(
+			{ APP_URL: "http://207.148.78.210:3000", LBKMAIL_RUNTIME: "node" },
+			"mocwp.com",
+			"webmail.mocwp.com",
+		);
+		assert.deepEqual(customWebmail.routing.missing.find((record) => record.type === "A"), {
+			type: "A",
+			name: "webmail.mocwp.com",
+			content: "207.148.78.210",
+			ttl: 3600,
+		});
+		assert.ok(customWebmail.routing.missing.some((record) => record.type === "MX" && record.content === "10 mail.libay.org"));
+		assert.ok(customWebmail.routing.missing.some((record) => record.type === "TXT" && record.content === "v=spf1 a:mail.libay.org ~all"));
+	} finally {
+		if (previous === undefined) delete process.env.MAIL_HOSTNAME;
+		else process.env.MAIL_HOSTNAME = previous;
+	}
+});
