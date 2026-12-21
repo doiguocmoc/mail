@@ -4,6 +4,7 @@ import { authFetch } from "@/lib/auth/client";
 import { requestError } from "@/lib/http/client-error";
 import type {
 	CurrentMailboxFormResponse,
+	ForwardingEmailResponse,
 	MailboxAutoReplyResponse,
 	MailboxAutoReplySettings,
 	MailboxSignatureResponse,
@@ -52,6 +53,24 @@ export async function loadAccountSettings(): Promise<Required<AccountSettingsRes
 	}
 
 	return data.user;
+}
+
+export async function updateForwardingEmail(
+	forwardingEmail: string,
+	stepUpToken?: string,
+): Promise<string> {
+	const res = await authFetch("/api/settings/forwarding", {
+		method: "PATCH",
+		// With a proof attached, a 401 means the proof was refused, not that the session ended.
+		redirectOnUnauthorized: !stepUpToken,
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify({ forwardingEmail, stepUpToken }),
+	});
+	const data = (await res.json()) as ForwardingEmailResponse;
+	if (!res.ok) {
+		throw requestError(data, "Failed to update forwarding email");
+	}
+	return data.forwardingEmail ?? "";
 }
 
 export async function updateMailboxSignature(mailboxId: string, signature: string): Promise<string> {

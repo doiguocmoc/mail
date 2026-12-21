@@ -11,12 +11,12 @@ export const settingsNavSections: SettingsNavSection[] = [
 			},
 			{
 				href: "/settings/inbox",
-				searchPrefixes: ["settingsPage.inbox.", "settings.recipient.", "settings.compose.", "settings.shortcuts.", "settings.notifications.", "settings.push.", "settings.spam.", "settings.promotions.", "settings.remoteContent.", "settings.trash.", "settings.autoReply."],
+				searchPrefixes: ["settingsPage.inbox.", "settings.recipient.", "settings.compose.", "settings.forwarding.", "settings.shortcuts.", "settings.notifications.", "settings.push.", "settings.spam.", "settings.promotions.", "settings.remoteContent.", "settings.trash.", "settings.autoReply."],
 				labelKey: "settings.nav.inbox",
 			},
 			{
 				href: "/settings/account",
-				searchPrefixes: ["accountSettings.", "settings.account.", "settings.profile.", "settings.timeZone.", "settings.signature.", "settings.forwarding", "avatar.", "language."],
+				searchPrefixes: ["accountSettings.", "settings.account.", "settings.profile.", "settings.timeZone.", "settings.signature.", "avatar.", "language."],
 				labelKey: "settings.nav.account",
 			},
 			{
