@@ -152,45 +152,10 @@ if [ "$IS_INSTALLED" -eq 1 ] && [ -z "$RAW_DOMAIN" ] && [ -z "$RAW_MAIL_HOSTNAME
 
   install_cli "$INSTALL_DIR"
 
-  mkdir -p /var/lib/mailflare-postfix
-  chown 1000:1000 /var/lib/mailflare-postfix
-  chmod 775 /var/lib/mailflare-postfix
-
-  if [ "$SKIP_UFW" != "1" ] && command -v ufw >/dev/null 2>&1; then
-    log "Đảm bảo tường lửa UFW mở cổng 465, 587, 993..."
-    ufw allow 465/tcp >/dev/null || true
-    ufw allow 587/tcp >/dev/null || true
-    ufw allow 993/tcp >/dev/null || true
+  if [ -f "$INSTALL_DIR/scripts/update-vps.sh" ]; then
+    exec env LBKMAIL_REEXECED=1 INSTALL_DIR="$INSTALL_DIR" SKIP_UFW="$SKIP_UFW" bash "$INSTALL_DIR/scripts/update-vps.sh"
   fi
-
-  if [ -f "$INSTALL_DIR/scripts/sync-caddy-tls.sh" ]; then
-    log "Đồng bộ chứng chỉ TLS từ Caddy sang /var/lib/lbkmail-tls..."
-    bash "$INSTALL_DIR/scripts/sync-caddy-tls.sh" || warn "Không thể đồng bộ chứng chỉ TLS từ Caddy."
-  else
-    mkdir -p /var/lib/lbkmail-tls
-    chown 1000:1000 /var/lib/lbkmail-tls
-    chmod 750 /var/lib/lbkmail-tls
-  fi
-
-  log "Build và khởi động lại container LBK Mail..."
-  cd "$INSTALL_DIR"
-  docker compose up -d --build
-
-  cat <<EOF
-
-====================================================================
-  LBK Mail đã cập nhật xong!
-====================================================================
-  Thư mục cài đặt  : ${INSTALL_DIR}
-  Mail hostname    : ${EXISTING_MAIL_HOSTNAME}
-  Địa chỉ web      : ${EXISTING_APP_URL:-https://${EXISTING_MAIL_HOSTNAME}}
-
-  Lưu ý: Chế độ cập nhật giữ nguyên .env.docker, Caddy, OpenDKIM và Postfix hiện tại.
-  Lần sau bạn chỉ cần chạy:
-    sudo lbkmail update
-====================================================================
-EOF
-  exit 0
+  err "Không tìm thấy $INSTALL_DIR/scripts/update-vps.sh."
 fi
 
 INPUT_HOST="$RAW_DOMAIN"
@@ -424,7 +389,7 @@ http://${PUBLIC_IP} {
 EOF
   fi
 
-  mkdir -p /var/lib/caddy/.config/caddy /var/lib/caddy/.local/share/caddy
+  mkdir -p /var/lib/caddy/.config/caddy /var/lib/caddy/.local/share/caddy/certificates
   chown -R caddy:caddy /var/lib/caddy
   chmod 750 /var/lib/caddy
   systemctl enable --now caddy
@@ -450,10 +415,13 @@ chmod 775 /var/lib/mailflare-postfix
 
 ENV_FILE="$INSTALL_DIR/.env.docker"
 EXISTING_SECRET=""
+EXISTING_ENC_KEY=""
 if [ -f "$ENV_FILE" ]; then
   EXISTING_SECRET=$(sed -n 's/^BACKUP_RECOVERY_SECRET=//p' "$ENV_FILE" | head -1 | tr -d '\r\n')
+  EXISTING_ENC_KEY=$(sed -n 's/^LBKMAIL_ENCRYPTION_KEY=//p' "$ENV_FILE" | head -1 | tr -d '\r\n')
 fi
 BACKUP_RECOVERY_SECRET="${EXISTING_SECRET:-$(openssl rand -hex 24)}"
+LBKMAIL_ENCRYPTION_KEY="${EXISTING_ENC_KEY:-$(openssl rand -hex 24)}"
 
 SMTP_GW="172.18.0.1"
 
@@ -465,6 +433,10 @@ TRUST_PROXY=$TRUST_PROXY
 SMTP_INBOUND_PORT=25
 MAIL_HOSTNAME=$MAIL_HOSTNAME
 
+IMAP_PORT=993
+SUBMISSION_PORT=587
+SMTPS_PORT=465
+
 SMTP_URL=smtp://$SMTP_GW:2525
 SMTP_HOST=$SMTP_GW
 SMTP_PORT=2525
@@ -474,6 +446,7 @@ DKIM_SELECTOR=$DKIM_SELECTOR
 DKIM_PUBLIC_KEY=$DKIM_PUBLIC_KEY
 
 BACKUP_RECOVERY_SECRET=$BACKUP_RECOVERY_SECRET
+LBKMAIL_ENCRYPTION_KEY=$LBKMAIL_ENCRYPTION_KEY
 EOF
 
 # 8. Sync Caddy TLS certs & build/start LBK Mail container
@@ -515,6 +488,16 @@ systemctl restart opendkim postfix
 # 10b. Install `lbkmail` CLI helper
 install_cli "$INSTALL_DIR"
 
+# 10c. Warm up Caddy On-Demand TLS if DNS already points at this VPS
+if [ "$SKIP_CADDY" != "1" ] && [ -n "$PUBLIC_IP" ] && command -v dig >/dev/null 2>&1; then
+  RESOLVED_IP="$(dig +short A "$MAIL_HOSTNAME" 2>/dev/null | head -1 || true)"
+  if [ "$RESOLVED_IP" = "$PUBLIC_IP" ]; then
+    log "Phát hiện DNS $MAIL_HOSTNAME đã trỏ về VPS ($PUBLIC_IP), kích hoạt sẵn SSL & đồng bộ TLS..."
+    curl -fsSk --max-time 15 "https://${MAIL_HOSTNAME}/api/setup/status" >/dev/null 2>&1 || true
+    /usr/local/bin/lbkmail-tls-sync >/dev/null 2>&1 || true
+  fi
+fi
+
 # 11. Summary & DNS checklist
 cat <<EOF
 
@@ -526,7 +509,7 @@ cat <<EOF
   IP công khai VPS         : ${PUBLIC_IP:-<vps-ip>}
   Mail hostname            : ${MAIL_HOSTNAME}
   Thư mục cài đặt          : ${INSTALL_DIR}
-  Lệnh cập nhật về sau     : sudo lbkmail update
+  Lệnh quản trị về sau     : sudo lbkmail update | status | logs | restart | tls-sync
 
   Cấu hình các bản ghi DNS sau tại nhà cung cấp tên miền:
   ------------------------------------------------------------------
@@ -536,12 +519,22 @@ cat <<EOF
   TXT    ${DKIM_SELECTOR}._domainkey.${DOMAIN} -> v=DKIM1; k=rsa; p=${DKIM_PUBLIC_KEY}
   TXT    _dmarc.${DOMAIN}                 -> v=DMARC1; p=none
   PTR    ${PUBLIC_IP:-<vps-ip>} (tại panel VPS) -> ${MAIL_HOSTNAME}
+  (Tuỳ chọn tự dò Outlook/Thunderbird)
+  CNAME  autoconfig.${DOMAIN}             -> ${MAIL_HOSTNAME}
+  CNAME  autodiscover.${DOMAIN}           -> ${MAIL_HOSTNAME}
   ------------------------------------------------------------------
+
+  Thông số kết nối Outlook / Thunderbird / Apple Mail:
+  - IMAP (nhận thư) : ${MAIL_HOSTNAME} | Cổng 993 (SSL/TLS)
+  - SMTP (gửi thư)  : ${MAIL_HOSTNAME} | Cổng 587 (STARTTLS) hoặc 465 (SSL/TLS)
+  - Mật khẩu        : tạo trong Cài đặt -> Mật khẩu ứng dụng (App passwords)
 
   Các bước tiếp theo:
   1. Trỏ các bản ghi DNS & PTR ở trên về VPS.
   2. Mở ${APP_URL}/setup (hoặc ${IP_SETUP_URL} nếu chưa trỏ tên miền) để tạo tài khoản Admin.
   3. Vào Admin -> Domains, thêm ${DOMAIN}, kiểm tra Postfix & PTR Bridge
      và bấm "Install SSL" sau khi bản ghi A đã phân giải về VPS.
+  4. Sau khi SSL đã cấp, chứng chỉ tự đồng bộ sang /var/lib/lbkmail-tls
+     (hoặc chạy thủ công: sudo lbkmail tls-sync).
 ====================================================================
 EOF

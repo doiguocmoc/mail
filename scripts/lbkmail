@@ -33,6 +33,7 @@ Các lệnh hỗ trợ:
   status    Xem trạng thái container LBK Mail
   logs      Xem log container (mặc định: -f --tail=100)
   restart   Khởi động lại container LBK Mail
+  tls-sync  Đồng bộ chứng chỉ TLS từ Caddy sang /var/lib/lbkmail-tls
   help      Hiển thị hướng dẫn này
 
 Thư mục cài đặt hiện tại: $INSTALL_DIR
@@ -77,6 +78,15 @@ case "$cmd" in
     require_install
     cd "$INSTALL_DIR"
     exec docker compose restart "$@"
+    ;;
+  tls-sync)
+    require_root tls-sync
+    if [ -x /usr/local/bin/lbkmail-tls-sync ]; then
+      exec /usr/local/bin/lbkmail-tls-sync "$@"
+    elif [ -f "$INSTALL_DIR/scripts/sync-caddy-tls.sh" ]; then
+      exec bash "$INSTALL_DIR/scripts/sync-caddy-tls.sh" "$@"
+    fi
+    err "Không tìm thấy lbkmail-tls-sync hoặc $INSTALL_DIR/scripts/sync-caddy-tls.sh."
     ;;
   help|-h|--help)
     usage

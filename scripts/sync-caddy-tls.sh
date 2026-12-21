@@ -5,7 +5,6 @@
 # Caddy's own directory permissions.
 set -euo pipefail
 
-SRC_DIR="/var/lib/caddy/.local/share/caddy/certificates"
 DST_DIR="/var/lib/lbkmail-tls"
 
 if [ "${EUID:-$(id -u)}" -ne 0 ]; then
@@ -70,12 +69,16 @@ Type=oneshot
 ExecStart=/usr/local/bin/lbkmail-tls-sync
 EOF
 
+  # Linux inotify PathChanged= is non-recursive, so watch both the root certs
+  # dir and the Let's Encrypt issuer directory; the 2min timer catches renewals
+  # and any other ACME issuer subdirectories.
   cat <<'EOF' > /etc/systemd/system/lbkmail-tls-sync.path
 [Unit]
 Description=Watch Caddy certificates directory for LBK Mail IMAP/SMTP
 
 [Path]
 PathChanged=/var/lib/caddy/.local/share/caddy/certificates
+PathChanged=/var/lib/caddy/.local/share/caddy/certificates/acme-v02.api.letsencrypt.org-directory
 PathExists=/var/lib/caddy/.local/share/caddy/certificates
 
 [Install]
@@ -88,7 +91,7 @@ Description=Periodic Caddy TLS certificate sync for LBK Mail IMAP/SMTP
 
 [Timer]
 OnBootSec=1min
-OnUnitActiveSec=15min
+OnUnitActiveSec=2min
 
 [Install]
 WantedBy=timers.target
@@ -100,7 +103,7 @@ EOF
 
 install_sync_bin
 install_systemd_units
-/usr/local/bin/lbkmail-tls-sync
+/usr/local/bin/lbkmail-tls-sync >/dev/null 2>&1 || /usr/local/bin/lbkmail-tls-sync
 
 COUNT=$(find "$DST_DIR" -type f -name '*.crt' 2>/dev/null | wc -l | tr -d ' ')
 echo "[LBK Mail] Đã đồng bộ $COUNT chứng chỉ TLS sang $DST_DIR (owner 1000:1000)."
