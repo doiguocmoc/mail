@@ -29,7 +29,7 @@ import { SidebarHeader } from "./sidebar-header";
 import { SidebarScaffold } from "./sidebar-scaffold";
 import { useSidebar } from "./sidebar-state";
 
-type AdminLinkPermission = "primary" | "domains" | "users";
+type AdminLinkPermission = "primary" | "domains" | "domainBackup" | "users";
 
 type AdminNavLink = {
   href: string;
@@ -67,7 +67,7 @@ const sections: { id?: string; labelKey?: TranslationKey; links: AdminNavLink[] 
       { href: "/plugins", labelKey: "admin.nav.plugins", icon: Puzzle, permission: "primary" },
       { href: "/system", labelKey: "admin.nav.system", icon: Server, permission: "primary" },
       { href: "/activity", labelKey: "admin.nav.activity", icon: Activity, permission: "primary" },
-      { href: "/backups", labelKey: "admin.nav.backups", icon: DatabaseBackup, permission: "domains" },
+      { href: "/backups", labelKey: "admin.nav.backups", icon: DatabaseBackup, permission: "domainBackup" },
     ],
   },
 ];
@@ -102,6 +102,9 @@ export function AdminNav({ className, query }: { className?: string; query: stri
     if (!user) return false;
     if (link.permission === "primary") return user.isPrimaryAdmin;
     if (link.permission === "domains") return user.isPrimaryAdmin || user.canManageDomains;
+    if (link.permission === "domainBackup") {
+      return user.isPrimaryAdmin || user.canManageDomains || Boolean(user.hasManagedDomains);
+    }
     return user.isPrimaryAdmin || user.canManageUsers;
   }
 

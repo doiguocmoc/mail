@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth/cookies";
 import { getEnv } from "@/lib/env";
 import { getDomainPlatform } from "@/lib/domains/platform";
+import { listDomainsForActor } from "@/lib/domains/access";
 import { hasPrimaryDomain, userHasMailboxes } from "@/lib/user";
 
 export async function GET(request: Request) {
@@ -12,10 +13,15 @@ export async function GET(request: Request) {
 	}
 
 	// Authentication remains valid when optional mailbox/setup metadata is unavailable.
-	const [hasMailboxes, isSetup] = await Promise.all([
+	const [hasMailboxes, isSetup, hasManagedDomains] = await Promise.all([
 		userHasMailboxes(env, user.id),
 		hasPrimaryDomain(env),
-	]).catch((): [boolean, boolean] => [false, true]);
+		user.role === "admin"
+			? user.isPrimaryAdmin || user.canManageDomains
+				? true
+				: listDomainsForActor(env, user).then((list) => list.length > 0)
+			: false,
+	]).catch((): [boolean, boolean, boolean] => [false, true, false]);
 	return NextResponse.json({
 		user: {
 			id: user.id,
@@ -29,6 +35,7 @@ export async function GET(request: Request) {
 			canManageMailboxes: user.canManageMailboxes,
 			canManageDomains: user.canManageDomains,
 			canManageUsers: user.canManageUsers,
+			hasManagedDomains,
 			calendarEnabled: user.calendarEnabled,
 			driveEnabled: user.driveEnabled,
 			keyboardShortcutsEnabled: user.keyboardShortcutsEnabled,
