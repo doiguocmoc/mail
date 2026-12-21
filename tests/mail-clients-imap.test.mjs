@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
+import { createConnection, createServer as createNetServer } from "node:net";
 import { dirname, join } from "node:path";
 import test, { after } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -12,6 +13,7 @@ after(() => rmSync(outDir, { recursive: true, force: true }));
 await build({
 	entryPoints: {
 		imapProto: join(root, "server/runtime/imap-protocol.ts"),
+		imapServer: join(root, "server/runtime/imap.ts"),
 		config: join(root, "src/lib/mail-clients/config.ts"),
 		appPwdUtils: join(root, "src/lib/auth/app-password-utils.ts"),
 	},
@@ -28,6 +30,7 @@ await build({
 
 const load = (name) => import(pathToFileURL(join(outDir, `${name}.mjs`)).href);
 const proto = await load("imapProto");
+const imapServer = await load("imapServer");
 const config = await load("config");
 const appPwdUtils = await load("appPwdUtils");
 
@@ -164,4 +167,89 @@ test("mail client config and app password listing restrict scopes to IMAP/SMTP",
 	assert.equal(appPwdUtils.isListedAsAppPassword({ kind: "app", scopes: '["imap","submission"]' }), true);
 	assert.equal(appPwdUtils.isListedAsAppPassword({ kind: "app", scopes: '["jmap"]' }), false);
 	assert.equal(appPwdUtils.isListedAsAppPassword({ kind: "legacy", scopes: '["jmap"]' }), false);
+});
+
+test("two-step AUTHENTICATE PLAIN and cancel do not deadlock", async () => {
+	const prevInsecure = process.env.MAIL_ALLOW_INSECURE_AUTH;
+	process.env.MAIL_ALLOW_INSECURE_AUTH = "1";
+
+	const probe = createNetServer();
+	await new Promise((resolve) => probe.listen(0, "127.0.0.1", resolve));
+	const { port } = probe.address();
+	await new Promise((resolve) => probe.close(resolve));
+
+	// Minimal stub env where DB lookups return empty rows (auth fails cleanly without hanging).
+	const stubDb = {
+		prepare: () => ({
+			bind: () => ({
+				all: async () => ({ results: [] }),
+				first: async () => null,
+				raw: async () => [],
+				run: async () => ({ success: true, meta: {} }),
+			}),
+			all: async () => ({ results: [] }),
+			first: async () => null,
+			raw: async () => [],
+			run: async () => ({ success: true, meta: {} }),
+		}),
+	};
+	const server = imapServer.startImapListener({ DB: stubDb, LBKMAIL_RUNTIME: "node" }, { port, host: "127.0.0.1", tls: null });
+	assert.ok(server);
+	await new Promise((resolve) => (server.listening ? resolve() : server.once("listening", resolve)));
+
+	const socket = createConnection({ host: "127.0.0.1", port });
+	let buf = "";
+	const waitFor = (predicate, timeoutMs = 3000) =>
+		new Promise((resolve, reject) => {
+			const timer = setTimeout(() => reject(new Error(`Timed out waiting in buffer: ${JSON.stringify(buf)}`)), timeoutMs);
+			const check = () => {
+				if (predicate(buf)) {
+					clearTimeout(timer);
+					socket.off("data", onData);
+					resolve(buf);
+				}
+			};
+			const onData = (chunk) => {
+				buf += chunk.toString("utf8");
+				check();
+			};
+			socket.on("data", onData);
+			check();
+		});
+
+	try {
+		await waitFor((s) => s.includes("LBK Mail IMAP4rev1 ready"));
+		assert.ok(buf.includes("SASL-IR"));
+		assert.ok(buf.includes("AUTH=PLAIN"));
+		assert.ok(buf.includes("AUTH=LOGIN"));
+
+		// Two-step AUTHENTICATE PLAIN (the exact flow Thunderbird hangs on when deadlocked).
+		buf = "";
+		socket.write("1 AUTHENTICATE PLAIN\r\n");
+		await waitFor((s) => s.includes("+ \r\n"));
+
+		buf = "";
+		const sasl = Buffer.from("\0user@example.com\0wrong-app-password", "utf8").toString("base64");
+		socket.write(`${sasl}\r\n`);
+		const reply = await waitFor((s) => s.includes("1 NO "));
+		assert.ok(reply.includes("AUTHENTICATIONFAILED"));
+
+		// RFC 3501 §6.2.2 cancel with "*"
+		buf = "";
+		socket.write("2 AUTHENTICATE PLAIN\r\n");
+		await waitFor((s) => s.includes("+ \r\n"));
+		buf = "";
+		socket.write("*\r\n");
+		const cancelled = await waitFor((s) => s.includes("2 BAD "));
+		assert.ok(cancelled.includes("cancelled"));
+
+		buf = "";
+		socket.write("3 LOGOUT\r\n");
+		await waitFor((s) => s.includes("3 OK LOGOUT"));
+	} finally {
+		socket.destroy();
+		await new Promise((resolve) => server.close(resolve));
+		if (prevInsecure === undefined) delete process.env.MAIL_ALLOW_INSECURE_AUTH;
+		else process.env.MAIL_ALLOW_INSECURE_AUTH = prevInsecure;
+	}
 });

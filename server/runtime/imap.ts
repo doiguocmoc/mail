@@ -147,6 +147,7 @@ class ImapSession {
 	private idleTag: string | null = null;
 	private idleTimer: NodeJS.Timeout | null = null;
 	private pendingLiteral: { size: number; prefixLine: string; chunks: Buffer[]; received: number } | null = null;
+	private pendingContinuation: ((line: string) => void) | null = null;
 	private processing = false;
 	private queue: Array<{ line: string; literal?: Buffer }> = [];
 	private closed = false;
@@ -168,7 +169,9 @@ class ImapSession {
 			"SPECIAL-USE",
 			"ID",
 			"UNSELECT",
+			"SASL-IR",
 			"AUTH=PLAIN",
+			"AUTH=LOGIN",
 		].join(" ");
 
 		socket.setTimeout(SOCKET_TIMEOUT_MS);
@@ -199,6 +202,11 @@ class ImapSession {
 		if (this.closed) return;
 		this.closed = true;
 		this.stopIdle();
+		if (this.pendingContinuation) {
+			const resolve = this.pendingContinuation;
+			this.pendingContinuation = null;
+			resolve("");
+		}
 		this.onClose();
 	}
 
@@ -237,6 +245,15 @@ class ImapSession {
 			if (nlIdx < 0) return;
 			const rawLine = this.buffer.subarray(0, nlIdx + 1).toString("utf8").replace(/\r?\n$/, "");
 			this.buffer = this.buffer.subarray(nlIdx + 1);
+
+			// Deliver SASL continuation responses directly to the awaiting AUTHENTICATE command
+			// instead of enqueueing them as a new command (which would deadlock `drain()`).
+			if (this.pendingContinuation) {
+				const resolve = this.pendingContinuation;
+				this.pendingContinuation = null;
+				resolve(rawLine);
+				continue;
+			}
 
 			// Handle IDLE DONE immediately.
 			if (this.idleTag && rawLine.trim().toUpperCase() === "DONE") {
@@ -473,20 +490,45 @@ class ImapSession {
 				return;
 			}
 			const mech = typeof args[0] === "string" ? args[0].toUpperCase() : "";
-			if (mech !== "PLAIN") {
-				this.send(`${tag} NO Unsupported authentication mechanism`);
+			if (mech === "PLAIN") {
+				let b64 = typeof args[1] === "string" ? args[1] : "";
+				if (!b64) {
+					this.send("+ ");
+					b64 = await this.readNextLine();
+				}
+				if (b64.trim() === "*") {
+					this.send(`${tag} BAD Authentication cancelled`);
+					return;
+				}
+				const decoded = Buffer.from(b64.trim(), "base64").toString("utf8");
+				const parts = decoded.split("\0");
+				const username = parts.length >= 3 ? parts[1] : parts[0] || "";
+				const password = parts.length >= 3 ? parts[2] : parts[1] || "";
+				await this.doLogin(tag, username, password);
 				return;
 			}
-			let b64 = typeof args[1] === "string" ? args[1] : "";
-			if (!b64) {
-				this.send("+ ");
-				b64 = await this.readNextLine();
+			if (mech === "LOGIN") {
+				let userB64 = typeof args[1] === "string" ? args[1] : "";
+				if (!userB64) {
+					this.send("+ VXNlcm5hbWU6");
+					userB64 = await this.readNextLine();
+				}
+				if (userB64.trim() === "*") {
+					this.send(`${tag} BAD Authentication cancelled`);
+					return;
+				}
+				this.send("+ UGFzc3dvcmQ6");
+				const passB64 = await this.readNextLine();
+				if (passB64.trim() === "*") {
+					this.send(`${tag} BAD Authentication cancelled`);
+					return;
+				}
+				const username = Buffer.from(userB64.trim(), "base64").toString("utf8");
+				const password = Buffer.from(passB64.trim(), "base64").toString("utf8");
+				await this.doLogin(tag, username, password);
+				return;
 			}
-			const decoded = Buffer.from(b64.trim(), "base64").toString("utf8");
-			const parts = decoded.split("\0");
-			const username = parts.length >= 3 ? parts[1] : parts[0] || "";
-			const password = parts.length >= 3 ? parts[2] : parts[1] || "";
-			await this.doLogin(tag, username, password);
+			this.send(`${tag} NO Unsupported authentication mechanism`);
 			return;
 		}
 
@@ -676,22 +718,15 @@ class ImapSession {
 	}
 
 	private readNextLine(): Promise<string> {
+		if (this.closed) return Promise.resolve("");
+		const idx = this.buffer.indexOf("\n");
+		if (idx >= 0) {
+			const line = this.buffer.subarray(0, idx + 1).toString("utf8").replace(/\r?\n$/, "");
+			this.buffer = this.buffer.subarray(idx + 1);
+			return Promise.resolve(line);
+		}
 		return new Promise((resolve) => {
-			const check = () => {
-				if (this.closed) {
-					resolve("");
-					return;
-				}
-				const idx = this.buffer.indexOf("\n");
-				if (idx >= 0) {
-					const line = this.buffer.subarray(0, idx + 1).toString("utf8").replace(/\r?\n$/, "");
-					this.buffer = this.buffer.subarray(idx + 1);
-					resolve(line);
-					return;
-				}
-				this.socket.once("data", check);
-			};
-			check();
+			this.pendingContinuation = resolve;
 		});
 	}
 
