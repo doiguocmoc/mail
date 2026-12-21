@@ -2,14 +2,14 @@
 
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { matchesPageSearch } from "@/components/admin-search-utils";
 import { Puzzle, /* Bot, */ Download, Inbox, /* KeyRound, LockKeyhole, */ Mail, Palette, Route, Search, ShieldCheck, Upload, UserRound } from "@/components/icons";
 import { useLanguage } from "@/components/language-provider";
 import { Input } from "@/design-system";
-import { useCurrentUser } from "@/hooks/use-current-user";
 import { cn } from "@/lib/utils";
-import { isActiveSettingsPath, settingsNavSections } from "./settings-nav-utils";
-import { usePluginSettingsPages } from "@/plugins/plugin-slot";
+import type { SettingsNavSection } from "./settings-nav-types";
+import { isActiveSettingsPath } from "./settings-nav-utils";
+
+type PluginPageLink = { id: string; title: string };
 
 const ICONS: Record<string, typeof Search> = {
 	"/settings/appearance": Palette,
@@ -25,15 +25,8 @@ const ICONS: Record<string, typeof Search> = {
 	"/settings/export": Download,
 };
 
-export function SettingsNav({ section: activeSection, getHref, query, onQueryChange, account }: { section: string; getHref: (section: string) => string; query: string; onQueryChange: (query: string) => void; account?: ReactNode }) {
+export function SettingsNav({ section: activeSection, sections, pluginPages, getHref, query, onQueryChange, account }: { section: string; sections: SettingsNavSection[]; pluginPages: PluginPageLink[]; getHref: (section: string) => string; query: string; onQueryChange: (query: string) => void; account?: ReactNode }) {
 	const { t } = useLanguage();
-	const user = useCurrentUser();
-	const canManageMailboxes = !!user && (user.isPrimaryAdmin || user.canManageMailboxes);
-	const pluginPages = usePluginSettingsPages().filter((page) => page.title.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
-	const sections = settingsNavSections.map((section) => ({
-		...section,
-		items: section.items.filter((item) => (!item.requiresMailboxAccess || canManageMailboxes) && matchesPageSearch(query, item.searchPrefixes, [t(item.labelKey), t(section.labelKey)], t)),
-	})).filter((section) => section.items.length > 0);
 
 	return (
 		<div className="flex min-h-0 shrink-0 flex-col md:w-56 md:pt-4">

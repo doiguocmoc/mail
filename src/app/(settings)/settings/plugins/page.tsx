@@ -3,12 +3,15 @@
 import { useSearchParams } from "next/navigation";
 import { useLanguage } from "@/components/language-provider";
 import { SettingsHeading } from "@/components/settings/settings-heading";
+import { useSettingsModal } from "@/components/settings/settings-modal-context";
 import { parseSettingsParam, SETTINGS_PARAM } from "@/components/settings/settings-modal-utils";
 import { PluginSlot, usePluginSettingsPages } from "@/plugins/plugin-slot";
 
 export default function PluginSettingsPage() {
 	const { t } = useLanguage();
-	const { pluginId } = parseSettingsParam(useSearchParams().get(SETTINGS_PARAM) ?? "");
+	const settingsModal = useSettingsModal();
+	const { pluginId: paramPluginId } = parseSettingsParam(useSearchParams().get(SETTINGS_PARAM) ?? "");
+	const pluginId = settingsModal?.pluginId ?? paramPluginId;
 	const pages = usePluginSettingsPages();
 	const page = pages.find((item) => item.id === pluginId) ?? pages[0];
 	if (!page) return null;

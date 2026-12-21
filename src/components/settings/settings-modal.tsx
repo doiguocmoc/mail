@@ -1,18 +1,20 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { lazy, Suspense, useEffect, useState, type ComponentType } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState, type ComponentType } from "react";
 import { Settings } from "@/components/icons";
 import { useLanguage } from "@/components/language-provider";
 import { useSelectedMailbox } from "@/components/mailbox-provider";
 import { headerButtonClass } from "@/components/page-header-utils";
 import { useSettingsFilter } from "@/components/use-settings-filter";
 import { Dialog, DialogContent, DialogTitle, ToolbarButton } from "@/design-system";
+import { useCurrentUser } from "@/hooks/use-current-user";
+import { usePluginSettingsPages } from "@/plugins/plugin-slot";
 import { InboxSwitcher } from "./inbox-switcher";
 import { SettingsModalContext } from "./settings-modal-context";
 import { getSettingsHref, parseSettingsParam, SETTINGS_PARAM, type SettingsSection } from "./settings-modal-utils";
 import { SettingsNav } from "./settings-nav";
-import { settingsNavSections } from "./settings-nav-utils";
+import { filterSettingsNavSections, settingsNavSections } from "./settings-nav-utils";
 
 const LOADERS: Record<SettingsSection, () => Promise<{ default: ComponentType }>> = {
 	"appearance": () => import("@/app/(settings)/settings/appearance/page"),
@@ -50,15 +52,55 @@ export function SettingsModal({ hideButton = false }: { hideButton?: boolean }) 
 	const value = searchParams.get(SETTINGS_PARAM);
 	const open = value !== null;
 	const { section, mailboxId, pluginId } = parseSettingsParam(value ?? "");
-	const Page = PAGES[section];
+	const user = useCurrentUser();
+	const canManageMailboxes = !!user && (user.isPrimaryAdmin || user.canManageMailboxes);
+	const allPluginPages = usePluginSettingsPages();
 	const label = t("account.settings");
 	const { selectedMailbox } = useSelectedMailbox();
 	const [query, setQuery] = useState("");
 	const [content, setContent] = useState<HTMLDivElement | null>(null);
 	const needle = query.trim().toLocaleLowerCase();
-	const pageLabelKey = settingsNavSections.flatMap((group) => group.items).find((item) => item.href === `/settings/${section}`)?.labelKey;
+	const matchingSections = useMemo(
+		() => filterSettingsNavSections(query, canManageMailboxes, t),
+		[query, canManageMailboxes, t],
+	);
+	const matchingPluginPages = useMemo(
+		() => allPluginPages.filter((page) => page.title.toLocaleLowerCase().includes(needle)),
+		[allPluginPages, needle],
+	);
+
+	// When searching from a page that does not match, show the first matching page right away
+	// instead of telling the user there are no matching settings on the current page.
+	let displayedSection = section;
+	let displayedMailboxId = mailboxId;
+	let displayedPluginId = pluginId;
+	if (needle !== "") {
+		const matchingItems = matchingSections.flatMap((group) => group.items);
+		const currentMatchesBuiltIn = !pluginId && matchingItems.some((item) => item.href === `/settings/${section}`);
+		const currentMatchesPlugin = !!pluginId && matchingPluginPages.some((page) => page.id === pluginId);
+		if (!currentMatchesBuiltIn && !currentMatchesPlugin) {
+			if (matchingItems.length > 0) {
+				displayedSection = matchingItems[0].href.replace("/settings/", "") as SettingsSection;
+				displayedMailboxId = undefined;
+				displayedPluginId = undefined;
+			} else if (matchingPluginPages.length > 0) {
+				displayedSection = "plugins";
+				displayedMailboxId = undefined;
+				displayedPluginId = matchingPluginPages[0].id;
+			}
+		}
+	}
+
+	const Page = PAGES[displayedSection];
+	const displayedKey = displayedMailboxId ? `mailboxes/${displayedMailboxId}` : displayedPluginId ? `plugins/${displayedPluginId}` : displayedSection;
+	const pageLabelKey = displayedPluginId
+		? undefined
+		: settingsNavSections.flatMap((group) => group.items).find((item) => item.href === `/settings/${displayedSection}`)?.labelKey;
 	// Searching for the page's own name keeps the whole page.
-	const searchedPageName = needle !== "" && pageLabelKey !== undefined && t(pageLabelKey).toLocaleLowerCase().includes(needle);
+	const searchedPageName = needle !== "" && (
+		(pageLabelKey !== undefined && t(pageLabelKey).toLocaleLowerCase().includes(needle)) ||
+		(displayedPluginId !== undefined && (matchingPluginPages.find((page) => page.id === displayedPluginId)?.title.toLocaleLowerCase().includes(needle) ?? false))
+	);
 	const noMatch = useSettingsFilter(content, query, searchedPageName);
 
 	useEffect(() => {
@@ -80,12 +122,12 @@ export function SettingsModal({ hideButton = false }: { hideButton?: boolean }) 
 				<DialogContent aria-describedby={undefined} className="flex h-5/6 w-11/12 max-w-5xl flex-col overflow-hidden bg-surface p-0 max-md:h-dvh max-md:max-h-none max-md:w-full max-md:max-w-none max-md:rounded-none max-md:pt-[env(safe-area-inset-top)] max-md:pb-[env(safe-area-inset-bottom)]" closeClassName="z-20 max-md:top-[calc(env(safe-area-inset-top)+1rem)]">
 					<DialogTitle className="sr-only">{label}</DialogTitle>
 					<div className="flex min-h-0 flex-1 flex-col md:flex-row">
-						<SettingsNav section={pluginId ? `plugins/${pluginId}` : section} getHref={(next) => getSettingsHref(pathname, search, next)} query={query} onQueryChange={setQuery} account={<InboxSwitcher />} />
+						<SettingsNav section={displayedPluginId ? `plugins/${displayedPluginId}` : displayedSection} sections={matchingSections} pluginPages={matchingPluginPages} getHref={(next) => getSettingsHref(pathname, search, next)} query={query} onQueryChange={setQuery} account={<InboxSwitcher />} />
 						<div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
-							<div key={`${value}:${selectedMailbox?.id}`} ref={setContent} data-settings-content="" className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-6 md:px-6">
+							<div key={`${displayedKey}:${selectedMailbox?.id}`} ref={setContent} data-settings-content="" className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-6 md:px-6">
 								<div className="mx-auto w-full max-w-3xl">
-									<SettingsModalContext.Provider value={{ mailboxesBase: getSettingsHref(pathname, search, "mailboxes"), mailboxId }}>
-										<Suspense fallback={null}>{mailboxId ? <MailboxPage /> : <Page />}</Suspense>
+									<SettingsModalContext.Provider value={{ mailboxesBase: getSettingsHref(pathname, search, "mailboxes"), mailboxId: displayedMailboxId, pluginId: displayedPluginId }}>
+										<Suspense fallback={null}>{displayedMailboxId ? <MailboxPage /> : <Page />}</Suspense>
 									</SettingsModalContext.Provider>
 									{noMatch && <p role="status" className="py-6 text-sm text-fg-muted">{t("admin.searchNoMatch")}</p>}
 								</div>

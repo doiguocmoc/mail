@@ -1,3 +1,5 @@
+import { matchesPageSearch } from "@/components/admin-search-utils";
+import type { TranslationKey } from "@/lib/i18n/types";
 import type { SettingsNavSection } from "./settings-nav-types";
 
 export const settingsNavSections: SettingsNavSection[] = [
@@ -72,6 +74,23 @@ export const settingsNavSections: SettingsNavSection[] = [
 		],
 	},
 ];
+
+export function filterSettingsNavSections(
+	query: string,
+	canManageMailboxes: boolean,
+	t: (key: TranslationKey) => string,
+): SettingsNavSection[] {
+	return settingsNavSections
+		.map((section) => ({
+			...section,
+			items: section.items.filter(
+				(item) =>
+					(!item.requiresMailboxAccess || canManageMailboxes) &&
+					matchesPageSearch(query, item.searchPrefixes, [t(item.labelKey), t(section.labelKey)], t),
+			),
+		}))
+		.filter((section) => section.items.length > 0);
+}
 
 export function isActiveSettingsPath(pathname: string, href: string): boolean {
 	return pathname === href || pathname.startsWith(`${href}/`);
