@@ -165,27 +165,54 @@ async function main() {
 		});
 	}
 
-	const mailTls = loadMailTlsConfig(process.env.MAIL_HOSTNAME);
-	if (mailTls) console.log(`Mail client TLS loaded from ${mailTls.source}`);
 	const imapPort = Number(process.env.IMAP_PORT ?? 993);
 	const submissionPort = Number(process.env.SUBMISSION_PORT ?? 587);
 	const smtpsPort = Number(process.env.SMTPS_PORT ?? 465);
-	const imapServer = startImapListener(env, {
-		port: imapPort,
-		host: process.env.IMAP_HOST,
-		tls: mailTls,
-	});
-	const submissionServers = startSubmissionListeners(env, {
-		submissionPort,
-		smtpsPort,
-		host: process.env.SUBMISSION_HOST,
-		maxSize: maxMailSize,
-		hostname: process.env.MAIL_HOSTNAME,
-		tls: mailTls,
-	});
+	const wantMailClientListeners = imapPort > 0 || submissionPort > 0 || smtpsPort > 0;
+	let imapServer: ReturnType<typeof startImapListener> = null;
+	let submissionServers: ReturnType<typeof startSubmissionListeners> = [];
+	let tlsRetryTimer: NodeJS.Timeout | null = null;
+
+	const startMailClientListeners = (tls: ReturnType<typeof loadMailTlsConfig>) => {
+		if (tls) console.log(`Mail client TLS loaded from ${tls.source}`);
+		imapServer = startImapListener(env, {
+			port: imapPort,
+			host: process.env.IMAP_HOST,
+			tls,
+		});
+		submissionServers = startSubmissionListeners(env, {
+			submissionPort,
+			smtpsPort,
+			host: process.env.SUBMISSION_HOST,
+			maxSize: maxMailSize,
+			hostname: process.env.MAIL_HOSTNAME,
+			tls,
+		});
+	};
+
+	const mailTls = loadMailTlsConfig(process.env.MAIL_HOSTNAME);
+	startMailClientListeners(mailTls);
+
+	if (!mailTls && wantMailClientListeners && process.env.MAIL_ALLOW_INSECURE_AUTH !== "1") {
+		tlsRetryTimer = setInterval(() => {
+			const nextTls = loadMailTlsConfig(process.env.MAIL_HOSTNAME, { quiet: true });
+			if (!nextTls) return;
+			if (tlsRetryTimer) {
+				clearInterval(tlsRetryTimer);
+				tlsRetryTimer = null;
+			}
+			console.log("Mail client TLS certificate detected; starting IMAP/SMTP Submission listeners...");
+			startMailClientListeners(nextTls);
+		}, 30_000);
+		tlsRetryTimer.unref();
+	}
 	const stopScheduler = startScheduler(env);
 
 	const shutdown = () => {
+		if (tlsRetryTimer) {
+			clearInterval(tlsRetryTimer);
+			tlsRetryTimer = null;
+		}
 		stopScheduler();
 		imapServer?.close();
 		for (const s of submissionServers) s.close();

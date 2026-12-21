@@ -19,7 +19,13 @@ type CachedContext = {
 
 const RECHECK_MS = 60_000;
 
-function readCertPair(certPath: string, keyPath: string): { cert: Buffer; key: Buffer; mtimeMs: number } | null {
+function errorCode(error: unknown): string | undefined {
+	return error && typeof error === "object" && "code" in error && typeof (error as { code?: unknown }).code === "string"
+		? (error as { code: string }).code
+		: undefined;
+}
+
+function readCertPair(certPath: string, keyPath: string, onError?: (err: unknown) => void): { cert: Buffer; key: Buffer; mtimeMs: number } | null {
 	try {
 		if (!existsSync(certPath) || !existsSync(keyPath)) return null;
 		const certStat = statSync(certPath);
@@ -29,7 +35,8 @@ function readCertPair(certPath: string, keyPath: string): { cert: Buffer; key: B
 			key: readFileSync(keyPath),
 			mtimeMs: Math.max(certStat.mtimeMs, keyStat.mtimeMs),
 		};
-	} catch {
+	} catch (error) {
+		onError?.(error);
 		return null;
 	}
 }
@@ -62,7 +69,11 @@ export function findCaddyCertForHost(certsDir: string, hostname: string): { cert
 }
 
 /** Pick any available cert from Caddy's certs dir, preferring `preferredHost`. */
-function findDefaultCaddyCert(certsDir: string, preferredHost?: string): { certPath: string; keyPath: string; hostname: string } | null {
+function findDefaultCaddyCert(
+	certsDir: string,
+	preferredHost?: string,
+	onReadError?: (err: unknown) => void,
+): { certPath: string; keyPath: string; hostname: string } | null {
 	if (preferredHost) {
 		const exact = findCaddyCertForHost(certsDir, preferredHost);
 		if (exact) return { ...exact, hostname: preferredHost.toLowerCase() };
@@ -83,7 +94,8 @@ function findDefaultCaddyCert(certsDir: string, preferredHost?: string): { certP
 				}
 			}
 		}
-	} catch {
+	} catch (error) {
+		onReadError?.(error);
 		return null;
 	}
 	return null;
@@ -98,13 +110,24 @@ function findDefaultCaddyCert(certsDir: string, preferredHost?: string): { certP
  *      then `/var/lib/caddy/.local/share/caddy/certificates`) with automatic SNI
  *      resolution and live reload on certificate renewal.
  */
-export function loadMailTlsConfig(preferredHost?: string): MailTlsConfig | null {
+export function loadMailTlsConfig(preferredHost?: string, options?: { quiet?: boolean }): MailTlsConfig | null {
+	const logWarn = (msg: string) => {
+		if (!options?.quiet) console.warn(msg);
+	};
 	const explicitCert = process.env.MAIL_TLS_CERT?.trim() || process.env.SMTP_TLS_CERT?.trim();
 	const explicitKey = process.env.MAIL_TLS_KEY?.trim() || process.env.SMTP_TLS_KEY?.trim();
 	if (explicitCert && explicitKey) {
-		const pair = readCertPair(explicitCert, explicitKey);
+		let readErr: unknown;
+		const pair = readCertPair(explicitCert, explicitKey, (err) => {
+			readErr = err;
+		});
 		if (pair) {
 			return { key: pair.key, cert: pair.cert, source: `explicit:${explicitCert}` };
+		}
+		if (errorCode(readErr) === "EACCES") {
+			logWarn(`Mail client TLS permission denied reading ${explicitCert} or ${explicitKey}. Ensure UID 1000 (node) can read both files.`);
+		} else if (readErr) {
+			logWarn(`Mail client TLS failed reading ${explicitCert}: ${readErr instanceof Error ? readErr.message : String(readErr)}`);
 		}
 	}
 
@@ -115,12 +138,37 @@ export function loadMailTlsConfig(preferredHost?: string): MailTlsConfig | null 
 	].filter((dir): dir is string => !!dir);
 
 	const activeDir = certsDirs.find((dir) => existsSync(dir));
-	if (!activeDir) return null;
+	if (!activeDir) {
+		logWarn(`Mail client TLS directory not found (checked: ${certsDirs.join(", ")}). Run scripts/sync-caddy-tls.sh on the host or set MAIL_TLS_CERT/MAIL_TLS_KEY.`);
+		return null;
+	}
 
-	const fallback = findDefaultCaddyCert(activeDir, preferredHost);
-	if (!fallback) return null;
-	const defaultPair = readCertPair(fallback.certPath, fallback.keyPath);
-	if (!defaultPair) return null;
+	let scanErr: unknown;
+	const fallback = findDefaultCaddyCert(activeDir, preferredHost, (err) => {
+		scanErr = err;
+	});
+	if (!fallback) {
+		if (errorCode(scanErr) === "EACCES") {
+			logWarn(`Mail client TLS permission denied scanning ${activeDir}. Caddy keys are owned by caddy:caddy (0600); run scripts/sync-caddy-tls.sh to mirror them to /var/lib/lbkmail-tls (UID 1000).`);
+		} else if (scanErr) {
+			logWarn(`Mail client TLS failed scanning ${activeDir}: ${scanErr instanceof Error ? scanErr.message : String(scanErr)}`);
+		} else {
+			logWarn(`Mail client TLS directory ${activeDir} contains no certificates yet. Waiting for Caddy to issue SSL...`);
+		}
+		return null;
+	}
+	let pairErr: unknown;
+	const defaultPair = readCertPair(fallback.certPath, fallback.keyPath, (err) => {
+		pairErr = err;
+	});
+	if (!defaultPair) {
+		if (errorCode(pairErr) === "EACCES") {
+			logWarn(`Mail client TLS permission denied reading ${fallback.certPath} or ${fallback.keyPath}. Run scripts/sync-caddy-tls.sh so UID 1000 (node) owns /var/lib/lbkmail-tls.`);
+		} else if (pairErr) {
+			logWarn(`Mail client TLS failed reading ${fallback.certPath}: ${pairErr instanceof Error ? pairErr.message : String(pairErr)}`);
+		}
+		return null;
+	}
 
 	const cache = new Map<string, CachedContext>();
 	const defaultCtx = createSecureContext({ key: defaultPair.key, cert: defaultPair.cert });

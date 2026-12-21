@@ -156,6 +156,22 @@ if [ "$IS_INSTALLED" -eq 1 ] && [ -z "$RAW_DOMAIN" ] && [ -z "$RAW_MAIL_HOSTNAME
   chown 1000:1000 /var/lib/mailflare-postfix
   chmod 775 /var/lib/mailflare-postfix
 
+  if [ "$SKIP_UFW" != "1" ] && command -v ufw >/dev/null 2>&1; then
+    log "Đảm bảo tường lửa UFW mở cổng 465, 587, 993..."
+    ufw allow 465/tcp >/dev/null || true
+    ufw allow 587/tcp >/dev/null || true
+    ufw allow 993/tcp >/dev/null || true
+  fi
+
+  if [ -f "$INSTALL_DIR/scripts/sync-caddy-tls.sh" ]; then
+    log "Đồng bộ chứng chỉ TLS từ Caddy sang /var/lib/lbkmail-tls..."
+    bash "$INSTALL_DIR/scripts/sync-caddy-tls.sh" || warn "Không thể đồng bộ chứng chỉ TLS từ Caddy."
+  else
+    mkdir -p /var/lib/lbkmail-tls
+    chown 1000:1000 /var/lib/lbkmail-tls
+    chmod 750 /var/lib/lbkmail-tls
+  fi
+
   log "Build và khởi động lại container LBK Mail..."
   cd "$INSTALL_DIR"
   docker compose up -d --build
@@ -460,7 +476,16 @@ DKIM_PUBLIC_KEY=$DKIM_PUBLIC_KEY
 BACKUP_RECOVERY_SECRET=$BACKUP_RECOVERY_SECRET
 EOF
 
-# 8. Build and start LBK Mail container
+# 8. Sync Caddy TLS certs & build/start LBK Mail container
+if [ -f "$INSTALL_DIR/scripts/sync-caddy-tls.sh" ]; then
+  log "Đồng bộ chứng chỉ TLS từ Caddy sang /var/lib/lbkmail-tls..."
+  bash "$INSTALL_DIR/scripts/sync-caddy-tls.sh" || warn "Không thể đồng bộ chứng chỉ TLS từ Caddy."
+else
+  mkdir -p /var/lib/lbkmail-tls
+  chown 1000:1000 /var/lib/lbkmail-tls
+  chmod 750 /var/lib/lbkmail-tls
+fi
+
 log "Build và khởi chạy container LBK Mail (có thể mất vài phút)..."
 cd "$INSTALL_DIR"
 docker compose up -d --build

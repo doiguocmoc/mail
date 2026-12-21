@@ -18,7 +18,7 @@ services:
     volumes:
       - lbkmail-data:/data
       - /var/lib/mailflare-postfix:/data/postfix-bridge
-      - /var/lib/caddy/.local/share/caddy/certificates:/data/caddy-certs:ro
+      - /var/lib/lbkmail-tls:/data/caddy-certs:ro
 
 volumes:
   lbkmail-data:
