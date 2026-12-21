@@ -149,6 +149,13 @@ export default function SmtpSettingsPage() {
 	}
 
 	async function handleReset() {
+		if (!settings) return;
+		if (!hasAnySavedOverride) {
+			applyLoaded(settings);
+			setTestResult(null);
+			toast.success(t("smtpSettings.resetDone"));
+			return;
+		}
 		const ok = await confirmDestructive({
 			title: t("smtpSettings.resetTitle"),
 			message: t("smtpSettings.resetConfirm"),
@@ -170,6 +177,15 @@ export default function SmtpSettingsPage() {
 
 	const busy = saving || testing || resetting;
 	const hasAnySavedOverride = settings?.source === "saved" || settings?.smtpUrlSource === "saved";
+	const isDirty = settings
+		? host !== settings.host
+			|| security !== settings.security
+			|| portText !== (settings.port !== null ? String(settings.port) : "")
+			|| username !== settings.username
+			|| password.length > 0
+			|| clearPassword
+			|| smtpUrl !== settings.smtpUrl
+		: false;
 	const sourceVariant = settings?.source === "saved" ? "success" : settings?.source === "env" ? "secondary" : "warning";
 	const sourceLabel = settings
 		? t(
@@ -364,11 +380,14 @@ export default function SmtpSettingsPage() {
 					<Button type="button" variant="outline" onClick={() => void handleTest()} disabled={!loaded || busy}>
 						{testing ? t("smtpSettings.testing") : t("smtpSettings.test")}
 					</Button>
-					{hasAnySavedOverride && (
-						<Button type="button" variant="ghost" onClick={() => void handleReset()} disabled={!loaded || busy}>
-							{resetting ? t("smtpSettings.resetting") : t("smtpSettings.reset")}
-						</Button>
-					)}
+					<Button
+						type="button"
+						variant="outline"
+						onClick={() => void handleReset()}
+						disabled={!loaded || busy || (!hasAnySavedOverride && !isDirty)}
+					>
+						{resetting ? t("smtpSettings.resetting") : t("smtpSettings.reset")}
+					</Button>
 				</div>
 			</form>
 

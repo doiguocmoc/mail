@@ -13,6 +13,26 @@ export type DomainEmailLimitCheck = {
 	limit: number | null;
 };
 
+export type DomainEmailQuota = {
+	used: number;
+	limit: number | null;
+	remaining: number | null;
+	atLimit: boolean;
+	percent: number | null;
+};
+
+/** Computes used, limit, remaining creatable count, and usage percent for a domain. */
+export function getDomainEmailQuota(used: number, rawMaxMailboxes: number | null | undefined): DomainEmailQuota {
+	const safeUsed = Math.max(0, Number.isFinite(used) ? Math.floor(used) : 0);
+	const limit = normalizeMaxMailboxes(rawMaxMailboxes ?? null);
+	if (limit === null) {
+		return { used: safeUsed, limit: null, remaining: null, atLimit: false, percent: null };
+	}
+	const remaining = Math.max(0, limit - safeUsed);
+	const percent = Math.min(100, Math.round((safeUsed / limit) * 100));
+	return { used: safeUsed, limit, remaining, atLimit: remaining === 0, percent };
+}
+
 /** Accepts `null` (unlimited) or a positive integer up to 1,000,000. */
 export function isValidMaxMailboxes(value: unknown): value is number | null {
 	if (value === null) return true;

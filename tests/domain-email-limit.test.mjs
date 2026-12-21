@@ -56,6 +56,12 @@ test("maxMailboxes validation and parsing", () => {
 	assert.equal(validators.addDomainSchema.safeParse({ hostname: "example.com", maxMailboxes: null }).success, true);
 	assert.equal(validators.addDomainSchema.safeParse({ hostname: "example.com", maxMailboxes: 0 }).success, false);
 	assert.equal(validators.addDomainSchema.safeParse({ hostname: "example.com", maxMailboxes: 1.2 }).success, false);
+
+	assert.deepEqual(emailLimit.getDomainEmailQuota(1, 10), { used: 1, limit: 10, remaining: 9, atLimit: false, percent: 10 });
+	assert.deepEqual(emailLimit.getDomainEmailQuota(10, 10), { used: 10, limit: 10, remaining: 0, atLimit: true, percent: 100 });
+	assert.deepEqual(emailLimit.getDomainEmailQuota(12, 10), { used: 12, limit: 10, remaining: 0, atLimit: true, percent: 100 });
+	assert.deepEqual(emailLimit.getDomainEmailQuota(3, null), { used: 3, limit: null, remaining: null, atLimit: false, percent: null });
+	assert.deepEqual(emailLimit.getDomainEmailQuota(-2, 5), { used: 0, limit: 5, remaining: 5, atLimit: false, percent: 0 });
 });
 
 test("countDomainEmails and checkDomainEmailLimit exclude soft-deleted users", async () => {

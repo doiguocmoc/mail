@@ -5,6 +5,8 @@ export type Domain = {
 	hostname: string;
 	status?: string;
 	storagePlan?: StoragePlan;
+	mailboxCount?: number;
+	maxMailboxes?: number | null;
 };
 
 export type Account = {
