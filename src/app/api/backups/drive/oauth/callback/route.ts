@@ -2,6 +2,8 @@ import { timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { authorizeBackupAdmin } from "../../../admin";
+import { authorizeDomainBackupActor } from "../../../domains/admin";
+import { getEffectiveDomainGoogleClient } from "@/lib/backups/domain-service";
 import { createBackupDriveTarget, normalizeDriveSubfolder } from "@/lib/backups/drive-targets";
 import { getBackupGoogleClient } from "@/lib/backups/service";
 import {
@@ -26,11 +28,25 @@ function backToBackups(env: Pick<AppEnv, "APP_URL">, request: Request, params: R
 	return NextResponse.redirect(url);
 }
 
+type PendingOAuth = { state?: string; name?: string; folder?: string; subfolder?: string; userId?: string; domainId?: string };
+
 export async function GET(request: Request) {
-	const auth = await authorizeBackupAdmin(request);
-	if (auth.error) return auth.error;
 	const jar = await cookies();
 	const rawPending = jar.get(STATE_COOKIE)?.value;
+	let pending: PendingOAuth | null = null;
+	if (rawPending) {
+		try {
+			pending = JSON.parse(rawPending) as PendingOAuth;
+		} catch {
+			pending = null;
+		}
+	}
+	const domainId = typeof pending?.domainId === "string" && pending.domainId.trim() ? pending.domainId.trim() : null;
+	const auth = domainId
+		? await authorizeDomainBackupActor(request, domainId)
+		: await authorizeBackupAdmin(request);
+	if (auth.error) return auth.error;
+
 	const redirectUri = buildGoogleRedirectUri(auth.env, request);
 	const isSecure = redirectUri.startsWith("https://");
 	const clearCookie = (response: NextResponse) => {
@@ -43,28 +59,31 @@ export async function GET(request: Request) {
 		});
 		return response;
 	};
-	if (!rawPending) return backToBackups(auth.env, request, { driveError: "Google Drive sign-in expired. Start again." });
-	let pending: { state?: string; name?: string; folder?: string; subfolder?: string; userId?: string };
-	try {
-		pending = JSON.parse(rawPending) as typeof pending;
-	} catch {
+	const domainParams: Record<string, string> = domainId ? { domainId } : {};
+
+	if (!rawPending) {
+		return backToBackups(auth.env, request, { driveError: "Google Drive sign-in expired. Start again." });
+	}
+	if (!pending) {
 		return clearCookie(backToBackups(auth.env, request, { driveError: "Google Drive sign-in state was invalid. Start again." }));
 	}
 	const url = new URL(request.url);
 	const oauthError = url.searchParams.get("error");
 	if (oauthError) {
-		return clearCookie(backToBackups(auth.env, request, { driveError: url.searchParams.get("error_description") || oauthError }));
+		return clearCookie(backToBackups(auth.env, request, { driveError: url.searchParams.get("error_description") || oauthError, ...domainParams }));
 	}
 	const code = url.searchParams.get("code") ?? "";
 	const state = url.searchParams.get("state") ?? "";
 	if (!code || !state || !pending.state || !statesMatch(pending.state, state)) {
-		return clearCookie(backToBackups(auth.env, request, { driveError: "Google Drive sign-in could not be verified. Start again." }));
+		return clearCookie(backToBackups(auth.env, request, { driveError: "Google Drive sign-in could not be verified. Start again.", ...domainParams }));
 	}
 	if (pending.userId && pending.userId !== auth.user.id) {
-		return clearCookie(backToBackups(auth.env, request, { driveError: "Google Drive sign-in belongs to another account." }));
+		return clearCookie(backToBackups(auth.env, request, { driveError: "Google Drive sign-in belongs to another account.", ...domainParams }));
 	}
 	try {
-		const client = await getBackupGoogleClient(auth.env);
+		const client = domainId
+			? await getEffectiveDomainGoogleClient(auth.env, domainId)
+			: await getBackupGoogleClient(auth.env);
 		if (!client) throw new Error("Save the Google OAuth Client ID and Client Secret first");
 		const credentials = await exchangeGoogleCode({
 			clientId: client.clientId,
@@ -77,15 +96,16 @@ export async function GET(request: Request) {
 		const label = pending.name?.trim() || credentials.email || folder.name || "Google Drive";
 		const subfolder = normalizeDriveSubfolder(pending.subfolder);
 		await createBackupDriveTarget(auth.env, {
+			domainId,
 			name: label.slice(0, 120),
 			accountEmail: credentials.email ?? null,
 			folderId: folder.id,
 			subfolder,
 			credentials,
 		});
-		return clearCookie(backToBackups(auth.env, request, { drive: "connected" }));
+		return clearCookie(backToBackups(auth.env, request, { drive: "connected", ...domainParams }));
 	} catch (error) {
 		const message = error instanceof Error ? error.message : "Could not connect Google Drive";
-		return clearCookie(backToBackups(auth.env, request, { driveError: message }));
+		return clearCookie(backToBackups(auth.env, request, { driveError: message, ...domainParams }));
 	}
 }

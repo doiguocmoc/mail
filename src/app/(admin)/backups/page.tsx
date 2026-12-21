@@ -18,6 +18,7 @@ import {
 	Upload,
 } from "@/components/icons";
 import { useLanguage } from "@/components/language-provider";
+import { useCurrentUser } from "@/hooks/use-current-user";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -51,9 +52,12 @@ import {
 	startBackup,
 } from "./utils";
 import { GoogleDriveBackupsSection } from "./GoogleDriveBackupsSection";
+import { DomainDriveBackupsSection } from "./DomainDriveBackupsSection";
 
 export default function BackupsPage() {
 	const { t } = useLanguage();
+	const user = useCurrentUser();
+	const isPrimary = user?.isPrimaryAdmin === true;
 	const queryClient = useQueryClient();
 	const restoreInput = useRef<HTMLInputElement | null>(null);
 	const savedSettings = useRef<BackupSettings | null>(null);
@@ -62,10 +66,12 @@ export default function BackupsPage() {
 	const [settingsOpen, setSettingsOpen] = useState(false);
 	const [maxBackupsText, setMaxBackupsText] = useState("");
 	const [driveBanner, setDriveBanner] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
+	const [highlightDomainId, setHighlightDomainId] = useState<string | null>(null);
 
 	const backups = useQuery({
 		queryKey: ["backups"],
 		queryFn: fetchBackups,
+		enabled: isPrimary,
 		refetchInterval: (query) =>
 			query.state.data?.backups.some(
 				(backup) => backup.status === "queued" || backup.status === "running",
@@ -83,14 +89,18 @@ export default function BackupsPage() {
 		const params = new URLSearchParams(window.location.search);
 		const connected = params.get("drive");
 		const driveError = params.get("driveError");
+		const domainId = params.get("domainId");
 		if (!connected && !driveError) return;
+		if (domainId) setHighlightDomainId(domainId);
 		if (driveError) setDriveBanner({ kind: "error", text: decodeErrorText(driveError, t) });
 		else if (connected === "connected") setDriveBanner({ kind: "ok", text: t("backups.googleDrive.connectedBanner") });
 		params.delete("drive");
 		params.delete("driveError");
+		params.delete("domainId");
 		const query = params.toString();
 		window.history.replaceState(null, "", `${window.location.pathname}${query ? `?${query}` : ""}`);
 		void queryClient.invalidateQueries({ queryKey: ["backups"] });
+		void queryClient.invalidateQueries({ queryKey: ["domain-backups"] });
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 
@@ -147,6 +157,34 @@ export default function BackupsPage() {
 	const googleOAuth = backups.data?.googleOAuth;
 	const storageTarget = settings?.storageTarget ?? "vps";
 	const driveTargetMissing = storageTarget === "google_drive" && enabledDriveCount === 0;
+
+	if (user && !isPrimary) {
+		return (
+			<div className="space-y-6">
+				<div>
+					<h1 className="text-2xl md:text-3xl font-medium text-neutral-900">
+						{t("backups.domains.title")}
+					</h1>
+					<p className="mt-1 text-sm text-neutral-500">
+						{t("backups.domains.description")}
+					</p>
+				</div>
+				{driveBanner && (
+					<p
+						role={driveBanner.kind === "error" ? "alert" : "status"}
+						className={
+							driveBanner.kind === "error"
+								? "rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+								: "rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700"
+						}
+					>
+						{driveBanner.text}
+					</p>
+				)}
+				<DomainDriveBackupsSection highlightDomainId={highlightDomainId} />
+			</div>
+		);
+	}
 
 	return (
 		<div className="space-y-6">
@@ -461,51 +499,6 @@ export default function BackupsPage() {
 											</div>
 										)}
 									</div>
-
-									<div className="grid gap-4 border-t border-neutral-100 pt-5">
-										<div className="flex items-center justify-between gap-4">
-											<Label htmlFor="retention-switch">{t("backups.deleteOld")}</Label>
-											<Switch
-												id="retention-switch"
-												checked={settings.retentionEnabled}
-												disabled={autoSaveSettings.isPending}
-												onCheckedChange={(retentionEnabled) =>
-													autoSaveSettings.mutate({
-														...settings,
-														retentionEnabled,
-													})
-												}
-											/>
-										</div>
-
-										<div className="flex items-center justify-between gap-4">
-											<Label htmlFor="retention-days">
-												{t("backups.deleteOlderThan")}
-											</Label>
-											<div className="flex w-1/2 max-w-52 shrink-0 items-center gap-2 relative">
-												<Input
-													id="retention-days"
-													className="min-w-0"
-													type="number"
-													min={1}
-													max={3650}
-													value={settings.retentionDays}
-													disabled={!settings.retentionEnabled || autoSaveSettings.isPending}
-													onChange={(event) =>
-														setSettings({
-															...settings,
-															retentionDays: Number(event.target.value),
-														})
-													}
-													onBlur={(event) => {
-														if (event.currentTarget.checkValidity()) autoSaveSettings.mutate(settings);
-														else setSettings({ ...settings, retentionDays: lastSavedSettings()?.retentionDays ?? 30 });
-													}}
-												/>
-												<span className="text-sm text-neutral-500 absolute z-10 right-6">{t("backups.days")}</span>
-											</div>
-										</div>
-									</div>
 								</>
 							)}
 
@@ -620,6 +613,8 @@ export default function BackupsPage() {
 					</div>
 				))}
 			</section>
+
+			<DomainDriveBackupsSection highlightDomainId={highlightDomainId} />
 		</div>
 	);
 }

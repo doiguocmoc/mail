@@ -1,6 +1,15 @@
 import { authFetch } from "@/lib/auth/client";
 import { formatUserDate } from "@/lib/time/utils";
-import type { BackupDriveTarget, BackupItem, BackupGoogleOAuth, BackupsResponse, BackupSettings } from "./types";
+import type {
+	BackupDriveTarget,
+	BackupItem,
+	BackupGoogleOAuth,
+	BackupsResponse,
+	BackupSettings,
+	DomainBackupOAuth,
+	DomainBackupSettings,
+	DomainBackupsResponse,
+} from "./types";
 import { prepareUpload } from "@/lib/uploads/client";
 import type { RestorePreview } from "@/lib/backups/preview";
 
@@ -151,4 +160,100 @@ export function getStatusClass(status: BackupItem["status"]): string {
 	if (status === "failed") return "border-red-200 bg-red-50 text-red-700";
 	if (status === "running") return "border-blue-200 bg-blue-50 text-blue-700";
 	return "border-amber-200 bg-amber-50 text-amber-700";
+}
+
+export async function fetchDomainBackups(): Promise<DomainBackupsResponse> {
+	const response = await authFetch("/api/backups/domains");
+	const data = (await response.json()) as DomainBackupsResponse & { error?: string };
+	if (!response.ok) throw new Error(data.error ?? "Failed to load domain backups");
+	return data;
+}
+
+export async function saveDomainBackupSettings(
+	domainId: string,
+	settings: Pick<DomainBackupSettings, "enabled" | "scheduleType" | "scheduleValue" | "maxBackups">,
+): Promise<DomainBackupSettings> {
+	const response = await authFetch(`/api/backups/domains/${encodeURIComponent(domainId)}`, {
+		method: "PUT",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify(settings),
+	});
+	const data = (await response.json()) as { settings?: DomainBackupSettings; error?: string };
+	if (!response.ok || !data.settings) throw new Error(data.error ?? "Failed to save domain backup settings");
+	return data.settings;
+}
+
+export async function startDomainBackup(domainId: string): Promise<{ filename: string; size: number; uploaded: number }> {
+	const response = await authFetch(`/api/backups/domains/${encodeURIComponent(domainId)}`, { method: "POST" });
+	const data = (await response.json()) as { filename?: string; size?: number; uploaded?: number; error?: string };
+	if (!response.ok) throw new Error(data.error ?? "Failed to run domain backup");
+	return { filename: data.filename ?? "", size: data.size ?? 0, uploaded: data.uploaded ?? 0 };
+}
+
+export async function saveDomainGoogleClient(
+	domainId: string,
+	input: { clientId: string; clientSecret: string },
+): Promise<DomainBackupOAuth> {
+	const response = await authFetch(`/api/backups/domains/${encodeURIComponent(domainId)}/drive/oauth/config`, {
+		method: "PUT",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify(input),
+	});
+	const data = (await response.json().catch(() => ({}))) as { googleOAuth?: DomainBackupOAuth; error?: string };
+	if (!response.ok || !data.googleOAuth) {
+		throw new Error(data.error ?? `Failed to save Google OAuth settings (${response.status})`);
+	}
+	return data.googleOAuth;
+}
+
+export function domainGoogleDriveConnectUrl(
+	domainId: string,
+	input: { name?: string; folder?: string; subfolder?: string },
+): string {
+	const params = new URLSearchParams();
+	if (input.name?.trim()) params.set("name", input.name.trim());
+	if (input.folder?.trim()) params.set("folder", input.folder.trim());
+	if (input.subfolder?.trim()) params.set("subfolder", input.subfolder.trim());
+	const query = params.toString();
+	return `/api/backups/domains/${encodeURIComponent(domainId)}/drive/oauth/start${query ? `?${query}` : ""}`;
+}
+
+export async function updateDomainDriveTarget(
+	domainId: string,
+	id: string,
+	patch: { name?: string; folderId?: string; subfolder?: string | null; enabled?: boolean },
+): Promise<BackupDriveTarget> {
+	const response = await authFetch(
+		`/api/backups/domains/${encodeURIComponent(domainId)}/drive/targets/${encodeURIComponent(id)}`,
+		{
+			method: "PATCH",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify(patch),
+		},
+	);
+	const data = (await response.json()) as { target?: BackupDriveTarget; error?: string };
+	if (!response.ok || !data.target) throw new Error(data.error ?? "Failed to update Google Drive");
+	return data.target;
+}
+
+export async function deleteDomainDriveTarget(domainId: string, id: string): Promise<void> {
+	const response = await authFetch(
+		`/api/backups/domains/${encodeURIComponent(domainId)}/drive/targets/${encodeURIComponent(id)}`,
+		{ method: "DELETE" },
+	);
+	const data = (await response.json()) as { error?: string };
+	if (!response.ok) throw new Error(data.error ?? "Failed to remove Google Drive");
+}
+
+export async function testDomainDriveTarget(
+	domainId: string,
+	id: string,
+): Promise<{ target: BackupDriveTarget; folderName: string | null }> {
+	const response = await authFetch(
+		`/api/backups/domains/${encodeURIComponent(domainId)}/drive/targets/${encodeURIComponent(id)}/test`,
+		{ method: "POST" },
+	);
+	const data = (await response.json()) as { target?: BackupDriveTarget; folderName?: string | null; error?: string };
+	if (!response.ok || !data.target) throw new Error(data.error ?? "Google Drive connection failed");
+	return { target: data.target, folderName: data.folderName ?? null };
 }

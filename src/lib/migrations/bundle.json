@@ -1248,6 +1248,14 @@
         "DROP TABLE IF EXISTS email_client_accounts;",
         "DELETE FROM plugin_states WHERE plugin_id = 'email-client';"
       ]
+    },
+    {
+      "name": "0136_domain_backups.sql",
+      "statements": [
+        "ALTER TABLE backup_drive_targets ADD COLUMN domain_id text REFERENCES domains(id) ON DELETE CASCADE;",
+        "CREATE TABLE `domain_backup_settings` (\n\t`domain_id` text PRIMARY KEY NOT NULL REFERENCES `domains`(`id`) ON DELETE cascade,\n\t`enabled` integer DEFAULT false NOT NULL,\n\t`schedule_type` text DEFAULT 'daily' NOT NULL,\n\t`schedule_value` integer,\n\t`max_backups` integer DEFAULT 7,\n\t`google_client_id` text,\n\t`google_client_secret` text,\n\t`last_status` text,\n\t`last_error` text,\n\t`last_backup_at` integer,\n\t`last_filename` text,\n\t`last_size` integer,\n\t`updated_at` integer NOT NULL\n);",
+        "CREATE INDEX `backup_drive_targets_domain_idx` ON `backup_drive_targets` (`domain_id`);"
+      ]
     }
   ]
 }

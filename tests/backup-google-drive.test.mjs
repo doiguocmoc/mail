@@ -441,3 +441,29 @@ test("updateBackupSettings does not prune local backups when storageTarget is go
 	assert.equal((await dbApp.getBackupSettings(env)).storageTarget, "google_drive");
 	assert.equal(env.BUCKET.objects.size, 3);
 });
+
+test("deleteExpiredBackups ignores legacy retentionDays and enforces only maxBackups", async (t) => {
+	const { env, sqlite } = await newDatabase(t);
+	env.BUCKET = memoryBucket();
+	env.LBKMAIL_ENCRYPTION_KEY = ENV_KEY;
+	const old = Date.now() - 30 * 86_400_000;
+	for (let i = 1; i <= 3; i += 1) {
+		sqlite.prepare("INSERT INTO backups (id, status, trigger, r2_key, filename, created_at) VALUES (?, 'completed', 'scheduled', ?, ?, ?)").run(`old${i}`, `backups/database/old${i}/lbkmail-${i}.json`, `lbkmail-${i}.json`, old + i * 1000);
+		env.BUCKET.objects.set(`backups/database/old${i}/lbkmail-${i}.json`, { bytes: new Uint8Array([i]) });
+	}
+	await dbApp.updateBackupSettings(env, {
+		enabled: true,
+		scheduleType: "weekly",
+		scheduleValue: 1,
+		retentionEnabled: true,
+		retentionDays: 7,
+		maxBackups: 2,
+		storageTarget: "vps",
+		excludedTableGroups: [],
+	});
+	const removed = await dbApp.deleteExpiredBackups(env);
+	assert.equal(removed, 0); // already pruned to 2 on save; legacy 7-day rule must not drop the remaining 2
+	const remaining = sqlite.prepare("SELECT id FROM backups WHERE status = 'completed' ORDER BY created_at DESC").all().map((row) => row.id);
+	assert.deepEqual(remaining, ["old3", "old2"]);
+	assert.equal(env.BUCKET.objects.size, 2);
+});

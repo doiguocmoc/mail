@@ -2,6 +2,7 @@ import { runAccountRetention } from "@/lib/accounts/deletion";
 import { runAppJobs } from "@/lib/apps/registers";
 import { runAgentMaintenance } from "@/lib/agent/maintenance";
 import { purgeExpiredAuthRows } from "@/lib/auth/purge";
+import { runScheduledDomainBackups } from "@/lib/backups/domain-service";
 import { runScheduledDatabaseBackup } from "@/lib/backups/runner";
 import { runDavChangeRetention } from "@/lib/dav/changes";
 import { runDeliverabilityDaily } from "@/lib/deliverability/daily";
@@ -44,6 +45,7 @@ export function frequentJobs(env: AppEnv, now: Date): ScheduledJob[] {
 export function dailyJobs(env: AppEnv, now: Date): ScheduledJob[] {
 	return [
 		{ name: "Scheduled backup", run: () => runScheduledDatabaseBackup(env, now) },
+		{ name: "Scheduled domain backups", run: () => runScheduledDomainBackups(env, now) },
 		{ name: "Account retention", run: () => runAccountRetention(env, now) },
 		{ name: "Expired auth row purge", run: () => purgeExpiredAuthRows(env, now) },
 		{ name: "Deliverability daily job", run: () => runDeliverabilityDaily(env, now) },

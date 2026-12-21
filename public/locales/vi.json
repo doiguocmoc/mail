@@ -3502,5 +3502,22 @@
 	"unifiedInbox.sections": "Các mục hộp thư hợp nhất",
 	"unifiedInbox.inboxes": "Hộp thư",
 	"unifiedInbox.settingsLabel": "Cài đặt hộp thư hợp nhất",
-	"unifiedInbox.saveFailed": "Không thể lưu. Vui lòng thử lại."
+	"unifiedInbox.saveFailed": "Không thể lưu. Vui lòng thử lại.",
+	"backups.domains.title": "Sao lưu Google Drive theo tên miền",
+	"backups.domains.description": "Admin quản lý từng tên miền có thể kết nối và tự động sao lưu riêng dữ liệu tên miền của họ lên Google Drive cá nhân. Sao lưu chung của hệ thống vẫn hoạt động độc lập.",
+	"backups.domains.none": "Bạn chưa được gán tên miền nào để cấu hình sao lưu.",
+	"backups.domains.driveCount": "{count} Drive đang bật",
+	"backups.domains.autoOn": "Tự động",
+	"backups.domains.lastRun": "Lần sao lưu gần nhất: {date}",
+	"backups.domains.neverRun": "Chưa có bản sao lưu nào",
+	"backups.domains.backUpNow": "Sao lưu ngay",
+	"backups.domains.runSuccess": "Đã tải lên {file} ({count} Google Drive).",
+	"backups.domains.maxBackupsHint": "Vượt quá giới hạn này, các bản sao lưu cũ nhất của tên miền sẽ bị xóa khỏi Drive. Để trống để giữ không giới hạn.",
+	"backups.domains.oauthModeDomain": "OAuth riêng",
+	"backups.domains.oauthModeSystem": "Dùng OAuth hệ thống",
+	"backups.domains.oauthSystemHint": "Đang dùng ứng dụng Google OAuth chung của hệ thống để kết nối Drive. Bạn vẫn đăng nhập bằng tài khoản Google Drive riêng của mình.",
+	"backups.domains.oauthCustomHint": "Nhập Client ID và Client Secret Google OAuth riêng cho tên miền này, hoặc xóa trống để quay về dùng OAuth hệ thống.",
+	"backups.domains.customOAuth": "Dùng OAuth riêng",
+	"backups.domains.hideOAuth": "Ẩn cấu hình OAuth",
+	"backups.domains.addDriveHint": "Kết nối tài khoản Google Drive để lưu bản sao lưu riêng cho tên miền {domain}."
 }

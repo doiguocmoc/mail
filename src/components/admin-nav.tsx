@@ -65,7 +65,7 @@ const sections: { id?: string; labelKey?: TranslationKey; links: AdminNavLink[] 
       { href: "/plugins", labelKey: "admin.nav.plugins", icon: Puzzle, permission: "primary" },
       { href: "/system", labelKey: "admin.nav.system", icon: Server, permission: "primary" },
       { href: "/activity", labelKey: "admin.nav.activity", icon: Activity, permission: "primary" },
-      { href: "/backups", labelKey: "admin.nav.backups", icon: DatabaseBackup, permission: "primary" },
+      { href: "/backups", labelKey: "admin.nav.backups", icon: DatabaseBackup, permission: "domains" },
     ],
   },
 ];

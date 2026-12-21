@@ -1725,6 +1725,8 @@ export const backupSettings = sqliteTable("backup_settings", {
 
 export const backupDriveTargets = sqliteTable("backup_drive_targets", {
 	id: text("id").primaryKey(),
+	/** Null for global backups; set to a domain id for a domain admin's private Google Drive target. */
+	domainId: text("domain_id").references(() => domains.id, { onDelete: "cascade" }),
 	name: text("name").notNull(),
 	authType: text("auth_type", { enum: ["service_account", "oauth"] }).notNull().default("oauth"),
 	/** Google account email (derived from the service account key or returned by Drive after OAuth). */
@@ -1742,6 +1744,31 @@ export const backupDriveTargets = sqliteTable("backup_drive_targets", {
 	createdAt: timestamp("created_at")
 		.notNull()
 		.$defaultFn(() => new Date()),
+	updatedAt: timestamp("updated_at")
+		.notNull()
+		.$defaultFn(() => new Date()),
+});
+
+export const domainBackupSettings = sqliteTable("domain_backup_settings", {
+	domainId: text("domain_id")
+		.primaryKey()
+		.references(() => domains.id, { onDelete: "cascade" }),
+	enabled: bool("enabled").notNull().default(false),
+	scheduleType: text("schedule_type", { enum: ["daily", "weekly", "monthly"] })
+		.notNull()
+		.default("daily"),
+	scheduleValue: integer("schedule_value"),
+	/** Maximum number of backups kept on each Drive connected to this domain; null means unlimited. */
+	maxBackups: integer("max_backups").default(7),
+	/** Optional per-domain Google OAuth client; null falls back to the system OAuth client. */
+	googleClientId: text("google_client_id"),
+	/** Sealed per-domain Google OAuth client secret; never returned by the API. */
+	googleClientSecret: text("google_client_secret"),
+	lastStatus: text("last_status", { enum: ["queued", "running", "completed", "failed"] }),
+	lastError: text("last_error"),
+	lastBackupAt: timestamp("last_backup_at"),
+	lastFilename: text("last_filename"),
+	lastSize: integer("last_size"),
 	updatedAt: timestamp("updated_at")
 		.notNull()
 		.$defaultFn(() => new Date()),
@@ -2121,6 +2148,7 @@ export const schema = {
 	auditLogs,
 	backupSettings,
 	backupDriveTargets,
+	domainBackupSettings,
 	backupRestoreState,
 	backups,
 	appSettings,

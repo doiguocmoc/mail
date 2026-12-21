@@ -3525,5 +3525,22 @@
 	"unifiedInbox.sections": "Unified sections",
 	"unifiedInbox.inboxes": "Inboxes",
 	"unifiedInbox.settingsLabel": "Unified inbox settings",
-	"unifiedInbox.saveFailed": "Could not save. Try again."
+	"unifiedInbox.saveFailed": "Could not save. Try again.",
+	"backups.domains.title": "Per-domain Google Drive backups",
+	"backups.domains.description": "Domain admins can connect and schedule backups of their own domain data to their own Google Drive. Global system backups remain unchanged.",
+	"backups.domains.none": "You do not manage any domains to configure backups for.",
+	"backups.domains.driveCount": "{count} Drive(s) enabled",
+	"backups.domains.autoOn": "Automatic",
+	"backups.domains.lastRun": "Last backup: {date}",
+	"backups.domains.neverRun": "No backups yet",
+	"backups.domains.backUpNow": "Back up now",
+	"backups.domains.runSuccess": "Uploaded {file} to {count} Google Drive(s).",
+	"backups.domains.maxBackupsHint": "Oldest backups for this domain are removed beyond this limit on Drive. Leave empty for unlimited.",
+	"backups.domains.oauthModeDomain": "Custom OAuth",
+	"backups.domains.oauthModeSystem": "Using system OAuth",
+	"backups.domains.oauthSystemHint": "Using the system Google OAuth app to connect. You still sign in with your own Google Drive account.",
+	"backups.domains.oauthCustomHint": "Enter a Google OAuth Client ID and Secret for this domain, or leave empty to fall back to the system OAuth app.",
+	"backups.domains.customOAuth": "Use custom OAuth",
+	"backups.domains.hideOAuth": "Hide OAuth",
+	"backups.domains.addDriveHint": "Connect a Google Drive account to store backups exclusively for {domain}."
 }

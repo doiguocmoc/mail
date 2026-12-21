@@ -1,10 +1,11 @@
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq, isNull } from "drizzle-orm";
 import { getDb } from "@/db";
 import { backupDriveTargets } from "@/db/schema";
 import { newId } from "@/lib/ids";
 import {
 	GoogleDriveError,
 	deleteDriveFile,
+	isDomainBackupFile,
 	isLbkmailBackupFile,
 	listDriveFiles,
 	openDriveCredentials,
@@ -18,6 +19,7 @@ import {
 
 export type PublicBackupDriveTarget = {
 	id: string;
+	domainId: string | null;
 	name: string;
 	accountEmail: string | null;
 	folderId: string;
@@ -39,6 +41,7 @@ function credentialsContext(targetId: string): string {
 function toPublic(row: DriveTargetRow): PublicBackupDriveTarget {
 	return {
 		id: row.id,
+		domainId: row.domainId ?? null,
 		name: row.name,
 		accountEmail: row.accountEmail,
 		folderId: row.folderId,
@@ -64,17 +67,40 @@ export function normalizeDriveTargetName(value: unknown, fallback: string): stri
 	return cleaned || fallback;
 }
 
+/** Lists global (system-wide) Google Drive backup targets only. */
 export async function listBackupDriveTargets(env: AppEnv): Promise<PublicBackupDriveTarget[]> {
 	const rows = await getDb(env)
 		.select()
 		.from(backupDriveTargets)
+		.where(isNull(backupDriveTargets.domainId))
 		.orderBy(asc(backupDriveTargets.createdAt));
 	return rows.map(toPublic);
+}
+
+/** Lists Google Drive backup targets belonging to one specific domain. */
+export async function listDomainBackupDriveTargets(env: AppEnv, domainId: string): Promise<PublicBackupDriveTarget[]> {
+	const rows = await getDb(env)
+		.select()
+		.from(backupDriveTargets)
+		.where(eq(backupDriveTargets.domainId, domainId))
+		.orderBy(asc(backupDriveTargets.createdAt));
+	return rows.map(toPublic);
+}
+
+/** Returns public metadata for a single Drive target (used for ownership checks). */
+export async function getBackupDriveTargetById(env: AppEnv, id: string): Promise<PublicBackupDriveTarget | null> {
+	const [row] = await getDb(env)
+		.select()
+		.from(backupDriveTargets)
+		.where(eq(backupDriveTargets.id, id))
+		.limit(1);
+	return row ? toPublic(row) : null;
 }
 
 export async function createBackupDriveTarget(
 	env: AppEnv,
 	input: {
+		domainId?: string | null;
 		name: string;
 		accountEmail: string | null;
 		folderId: string;
@@ -87,6 +113,7 @@ export async function createBackupDriveTarget(
 	const credentials = await sealDriveCredentials(env, input.credentials, credentialsContext(id));
 	const row: DriveTargetRow = {
 		id,
+		domainId: input.domainId ?? null,
 		name: input.name,
 		authType: "oauth",
 		accountEmail: input.accountEmail,
@@ -241,11 +268,19 @@ export async function countEnabledBackupDriveTargets(env: AppEnv): Promise<numbe
 	const rows = await getDb(env)
 		.select({ id: backupDriveTargets.id })
 		.from(backupDriveTargets)
-		.where(eq(backupDriveTargets.enabled, true));
+		.where(and(isNull(backupDriveTargets.domainId), eq(backupDriveTargets.enabled, true)));
 	return rows.length;
 }
 
-/** Uploads one finished backup to every enabled Google Drive and applies the per-Drive backup limit. */
+export async function countEnabledDomainDriveTargets(env: AppEnv, domainId: string): Promise<number> {
+	const rows = await getDb(env)
+		.select({ id: backupDriveTargets.id })
+		.from(backupDriveTargets)
+		.where(and(eq(backupDriveTargets.domainId, domainId), eq(backupDriveTargets.enabled, true)));
+	return rows.length;
+}
+
+/** Uploads one finished global backup to every enabled global Google Drive and applies the per-Drive backup limit. */
 export async function uploadBackupToDriveTargets(
 	env: AppEnv,
 	input: {
@@ -255,7 +290,10 @@ export async function uploadBackupToDriveTargets(
 		loadBytes: () => Promise<Uint8Array>;
 	},
 ): Promise<DriveUploadSummary> {
-	const rows = await getDb(env).select().from(backupDriveTargets).where(eq(backupDriveTargets.enabled, true));
+	const rows = await getDb(env)
+		.select()
+		.from(backupDriveTargets)
+		.where(and(isNull(backupDriveTargets.domainId), eq(backupDriveTargets.enabled, true)));
 	const summary: DriveUploadSummary = { attempted: rows.length, succeeded: 0, failed: 0, errors: [] };
 	if (!rows.length) return summary;
 	let bytes: Uint8Array | null = null;
@@ -281,10 +319,13 @@ export async function uploadBackupToDriveTargets(
 	return summary;
 }
 
-/** Applies the max-backups limit to every enabled Drive without uploading (used when no new backup was made). */
+/** Applies the max-backups limit to every enabled global Drive without uploading (used when no new backup was made). */
 export async function pruneAllDriveTargets(env: AppEnv, maxBackups: number | null): Promise<void> {
 	if (maxBackups === null) return;
-	const rows = await getDb(env).select().from(backupDriveTargets).where(eq(backupDriveTargets.enabled, true));
+	const rows = await getDb(env)
+		.select()
+		.from(backupDriveTargets)
+		.where(and(isNull(backupDriveTargets.domainId), eq(backupDriveTargets.enabled, true)));
 	for (const row of rows) {
 		try {
 			const token = await tokenForTarget(env, row);
@@ -293,6 +334,100 @@ export async function pruneAllDriveTargets(env: AppEnv, maxBackups: number | nul
 		} catch (error) {
 			const message = error instanceof Error ? error.message : "Google Drive cleanup failed";
 			console.warn("Google Drive cleanup failed for target", row.id, message);
+		}
+	}
+}
+
+/** Deletes the oldest backup files belonging to a single domain beyond `maxBackups`. */
+export async function pruneDomainDriveBackups(
+	token: string,
+	folderId: string,
+	domainId: string,
+	hostname: string,
+	maxBackups: number,
+): Promise<number> {
+	if (!Number.isInteger(maxBackups) || maxBackups < 1) return 0;
+	const files = (await listDriveFiles(token, folderId)).filter((file) => isDomainBackupFile(file, domainId, hostname));
+	if (files.length <= maxBackups) return 0;
+	const sorted = [...files].sort((a, b) => {
+		const timeA = a.createdTime ? Date.parse(a.createdTime) : Number.NaN;
+		const timeB = b.createdTime ? Date.parse(b.createdTime) : Number.NaN;
+		if (Number.isFinite(timeA) && Number.isFinite(timeB) && timeA !== timeB) return timeB - timeA;
+		return (b.name ?? "").localeCompare(a.name ?? "");
+	});
+	const excess = sorted.slice(maxBackups);
+	let deleted = 0;
+	for (const file of excess) {
+		try {
+			await deleteDriveFile(token, file.id);
+			deleted += 1;
+		} catch (error) {
+			console.warn("Could not delete old domain Google Drive backup", domainId, file.id, error);
+		}
+	}
+	return deleted;
+}
+
+/** Uploads one domain backup to every enabled Drive target assigned to that domain. */
+export async function uploadDomainBackupToDriveTargets(
+	env: AppEnv,
+	input: {
+		domainId: string;
+		hostname: string;
+		filename: string;
+		maxBackups: number | null;
+		bytes: Uint8Array;
+	},
+): Promise<DriveUploadSummary> {
+	const rows = await getDb(env)
+		.select()
+		.from(backupDriveTargets)
+		.where(and(eq(backupDriveTargets.domainId, input.domainId), eq(backupDriveTargets.enabled, true)));
+	const summary: DriveUploadSummary = { attempted: rows.length, succeeded: 0, failed: 0, errors: [] };
+	if (!rows.length) return summary;
+	for (const row of rows) {
+		try {
+			const token = await tokenForTarget(env, row);
+			const folderId = await resolveDriveBackupFolder(token, row.folderId, row.subfolder);
+			await uploadDriveFile(token, folderId, input.filename, input.bytes, {
+				mimeType: "application/json",
+				appProperties: { backupSource: "lbkmail-domain", domainId: input.domainId },
+			});
+			if (input.maxBackups !== null) {
+				await pruneDomainDriveBackups(token, folderId, input.domainId, input.hostname, input.maxBackups);
+			}
+			await markTargetStatus(env, row.id, "ok", null, { syncedAt: new Date() });
+			summary.succeeded += 1;
+		} catch (error) {
+			const message = error instanceof Error ? error.message : "Google Drive upload failed";
+			await markTargetStatus(env, row.id, "error", message).catch(() => undefined);
+			summary.failed += 1;
+			summary.errors.push(`${row.name}: ${message}`);
+		}
+	}
+	return summary;
+}
+
+/** Applies `maxBackups` to every enabled Drive target of a single domain without uploading. */
+export async function pruneAllDomainDriveTargets(
+	env: AppEnv,
+	domainId: string,
+	hostname: string,
+	maxBackups: number | null,
+): Promise<void> {
+	if (maxBackups === null) return;
+	const rows = await getDb(env)
+		.select()
+		.from(backupDriveTargets)
+		.where(and(eq(backupDriveTargets.domainId, domainId), eq(backupDriveTargets.enabled, true)));
+	for (const row of rows) {
+		try {
+			const token = await tokenForTarget(env, row);
+			const folderId = await resolveDriveBackupFolder(token, row.folderId, row.subfolder);
+			await pruneDomainDriveBackups(token, folderId, domainId, hostname, maxBackups);
+		} catch (error) {
+			const message = error instanceof Error ? error.message : "Google Drive cleanup failed";
+			console.warn("Domain Google Drive cleanup failed for target", domainId, row.id, message);
 		}
 	}
 }

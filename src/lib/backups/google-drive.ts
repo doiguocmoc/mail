@@ -271,11 +271,29 @@ export async function listDriveFiles(token: string, folderId: string): Promise<D
 	return files;
 }
 
-/** Whether a Drive file is one of LBK Mail's database backups. */
+/** Safe filename slug for a domain hostname (lowercase letters, digits, hyphens and dots). */
+export function safeDomainBackupSlug(hostname: string): string {
+	return hostname.trim().toLowerCase().replace(/[^a-z0-9.-]+/g, "-").replace(/^-+|-+$/g, "") || "domain";
+}
+
+/** Whether a Drive file is one of LBK Mail's global database backups (excludes per-domain backups). */
 export function isLbkmailBackupFile(file: DriveFile): boolean {
+	if (file.appProperties?.backupSource === "lbkmail-domain") return false;
 	if (file.appProperties?.backupSource === "lbkmail") return true;
 	const name = file.name ?? "";
+	if (/^lbkmail-domain-/i.test(name)) return false;
 	return /^lbkmail-.*\.json$/i.test(name) && (file.mimeType ?? "").includes("json");
+}
+
+/** Whether a Drive file belongs to a specific domain's backup series. */
+export function isDomainBackupFile(file: DriveFile, domainId: string, hostname: string): boolean {
+	if (file.appProperties?.backupSource === "lbkmail-domain") {
+		return file.appProperties.domainId === domainId;
+	}
+	if (file.appProperties?.backupSource === "lbkmail") return false;
+	const name = (file.name ?? "").toLowerCase();
+	const prefix = `lbkmail-domain-${safeDomainBackupSlug(hostname)}-`;
+	return name.startsWith(prefix) && name.endsWith(".json") && (file.mimeType ?? "").includes("json");
 }
 
 /** Ensures a subfolder exists directly under `parentId` and returns its id. */

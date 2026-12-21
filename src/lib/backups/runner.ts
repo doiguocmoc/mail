@@ -1,4 +1,4 @@
-import { and, eq, inArray, lt } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { backups } from "@/db/schema";
 import { writeDatabaseBackup } from "./export";
@@ -100,27 +100,8 @@ export async function runScheduledDatabaseBackup(env: AppEnv, now: Date): Promis
 export async function deleteExpiredBackups(env: AppEnv): Promise<number> {
 	const settings = await getBackupSettings(env);
 	const storageTarget = settings?.storageTarget ?? "vps";
-	let removed = 0;
-	if (settings?.retentionEnabled) {
-		const cutoff = new Date(Date.now() - settings.retentionDays * 86_400_000);
-		const db = getDb(env);
-		const expired = await db
-			.select()
-			.from(backups)
-			.where(
-				and(
-					lt(backups.createdAt, cutoff),
-					inArray(backups.status, ["completed", "failed"]),
-				),
-			);
-		for (const backup of expired) {
-			if (backup.r2Key) await env.BUCKET.delete(backup.r2Key);
-			await db.delete(backups).where(eq(backups.id, backup.id));
-		}
-		removed += expired.length;
-	}
 	if (storageTarget === "vps" && settings?.maxBackups !== null && settings?.maxBackups !== undefined) {
-		removed += await pruneLocalBackupsToLimit(env, settings.maxBackups);
+		return pruneLocalBackupsToLimit(env, settings.maxBackups);
 	}
-	return removed;
+	return 0;
 }

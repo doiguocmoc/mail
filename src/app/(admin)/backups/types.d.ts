@@ -61,3 +61,39 @@ export type BackupsResponse = {
 		missing: string[];
 	};
 };
+
+export type DomainBackupSettings = {
+	domainId: string;
+	enabled: boolean;
+	scheduleType: BackupScheduleType;
+	scheduleValue: number | null;
+	maxBackups: number | null;
+	lastStatus: BackupStatus | null;
+	lastError: string | null;
+	lastBackupAt: string | null;
+	lastFilename: string | null;
+	lastSize: number | null;
+	updatedAt: string | null;
+};
+
+export type DomainBackupOAuth = {
+	mode: "domain" | "system" | "none";
+	clientId: string;
+	hasClientSecret: boolean;
+	systemConfigured: boolean;
+	configured: boolean;
+	decryptError: string | null;
+};
+
+export type DomainBackupSummary = {
+	domain: { id: string; hostname: string };
+	settings: DomainBackupSettings;
+	driveTargets: BackupDriveTarget[];
+	googleOAuth: DomainBackupOAuth;
+};
+
+export type DomainBackupsResponse = {
+	domains: DomainBackupSummary[];
+	redirectUri: string;
+	encryptionAvailable: boolean;
+};

@@ -34,7 +34,6 @@ const primaryOnlyPrefixes = [
   "/plugins",
   "/system",
   "/spam-filter",
-  "/backups",
   "/activity",
   "/audit-logs",
   "/general",

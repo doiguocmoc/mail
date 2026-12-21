@@ -3,6 +3,7 @@ import { authorizeBackupAdmin } from "../../../admin";
 import { hasValidSessionMutationOrigin } from "@/lib/auth/origin";
 import {
 	deleteBackupDriveTarget,
+	getBackupDriveTargetById,
 	listBackupDriveTargets,
 	normalizeDriveSubfolder,
 	normalizeDriveTargetName,
@@ -18,6 +19,8 @@ export async function PATCH(request: Request, { params }: RouteContext) {
 	if (auth.error) return auth.error;
 	if (!hasValidSessionMutationOrigin(request)) return NextResponse.json({ error: "Invalid origin" }, { status: 403 });
 	const { id } = await params;
+	const existing = await getBackupDriveTargetById(auth.env, id);
+	if (!existing || existing.domainId !== null) return NextResponse.json({ error: "Google Drive connection not found" }, { status: 404 });
 	const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
 	if (!body || typeof body !== "object") return NextResponse.json({ error: "Invalid Google Drive settings" }, { status: 400 });
 	const patch: { name?: string; folderId?: string; subfolder?: string | null; enabled?: boolean } = {};
@@ -45,6 +48,8 @@ export async function DELETE(request: Request, { params }: RouteContext) {
 	if (auth.error) return auth.error;
 	if (!hasValidSessionMutationOrigin(request)) return NextResponse.json({ error: "Invalid origin" }, { status: 403 });
 	const { id } = await params;
+	const existing = await getBackupDriveTargetById(auth.env, id);
+	if (!existing || existing.domainId !== null) return NextResponse.json({ error: "Google Drive connection not found" }, { status: 404 });
 	const deleted = await deleteBackupDriveTarget(auth.env, id);
 	if (!deleted) return NextResponse.json({ error: "Google Drive connection not found" }, { status: 404 });
 	return NextResponse.json({ ok: true, driveTargets: await listBackupDriveTargets(auth.env) });
