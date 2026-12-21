@@ -23,7 +23,7 @@ export async function saveManagedAccount(account: ManagedAccount, stepUpToken?: 
 			canManageMailboxes: account.canManageMailboxes,
 			canManageDomains: account.canManageDomains,
 			canManageUsers: account.canManageUsers,
-			managedDomains: account.managedDomains,
+			managedDomains: account.isPrimaryAdmin ? undefined : account.managedDomains,
 			calendarEnabled: account.calendarEnabled,
 			driveEnabled: account.driveEnabled,
 			storagePlan: account.storagePlan,

@@ -58,7 +58,7 @@ export async function POST(request: Request, { params }: AccountRouteParams) {
 	const revocations = await adminApiKeyRevocations(db, actor.id);
 	await db.batch([
 		db.update(users).set({ isPrimaryAdmin: false }).where(eq(users.id, actor.id)),
-		db.update(users).set({ isPrimaryAdmin: true, role: "admin" }).where(eq(users.id, target.id)),
+		db.update(users).set({ isPrimaryAdmin: true, role: "admin", canManageMailboxes: true, canManageDomains: true, canManageUsers: true }).where(eq(users.id, target.id)),
 		...revocations,
 	]);
 	// Proofs and recovery links issued under the old roles stop working with them.

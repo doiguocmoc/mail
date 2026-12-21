@@ -47,6 +47,7 @@ export default function AccountPermissionsPage() {
 	}, [id, t]);
 
 	const isPrimary = !!account?.canChangeRole;
+	const targetIsPrimary = !!account?.isPrimaryAdmin;
 	const transferTarget = useMemo(
 		() => candidates.find((candidate) => candidate.id === transferTargetId) ?? null,
 		[candidates, transferTargetId],
@@ -65,7 +66,16 @@ export default function AccountPermissionsPage() {
 		setSaving(true);
 		setMessage(null);
 		try {
-			await saveManagedAccount(account);
+			await saveManagedAccount(
+				targetIsPrimary
+					? {
+						...account,
+						canManageMailboxes: true,
+						canManageDomains: true,
+						canManageUsers: true,
+					}
+					: account,
+			);
 			// Editing your own flags changes what your navigation shows; drop the cached user.
 			if (currentUser?.id === account.id) clearCurrentUserCache();
 			setMessage(t("account.permissions.updated"));
@@ -142,8 +152,8 @@ export default function AccountPermissionsPage() {
 							<td className="px-5 py-4 text-center">
 								<Checkbox
 									aria-label={t("account.permissions.allowMailboxes")}
-									checked={account?.canManageMailboxes ?? false}
-									disabled={!account || !editable}
+									checked={targetIsPrimary || (account?.canManageMailboxes ?? false)}
+									disabled={!account || !editable || targetIsPrimary}
 									onChange={(event) => account && setAccount({ ...account, canManageMailboxes: event.target.checked })}
 								/>
 							</td>
@@ -156,8 +166,8 @@ export default function AccountPermissionsPage() {
 							<td className="px-5 py-4 text-center">
 								<Checkbox
 									aria-label={t("account.permissions.allowDomains")}
-									checked={account?.canManageDomains ?? false}
-									disabled={!account || !account.canChangeRole}
+									checked={targetIsPrimary || (account?.canManageDomains ?? false)}
+									disabled={!account || !account.canChangeRole || targetIsPrimary}
 									onChange={(event) => account && setAccount({ ...account, canManageDomains: event.target.checked })}
 								/>
 							</td>
@@ -170,8 +180,8 @@ export default function AccountPermissionsPage() {
 							<td className="px-5 py-4 text-center">
 								<Checkbox
 									aria-label={t("account.permissions.allowUsers")}
-									checked={account?.canManageUsers ?? false}
-									disabled={!account || !account.canChangeRole}
+									checked={targetIsPrimary || (account?.canManageUsers ?? false)}
+									disabled={!account || !account.canChangeRole || targetIsPrimary}
 									onChange={(event) => account && setAccount({ ...account, canManageUsers: event.target.checked })}
 								/>
 							</td>
@@ -190,13 +200,14 @@ export default function AccountPermissionsPage() {
 					) : (
 						<div className="grid gap-2 sm:grid-cols-2">
 							{domains.map((domain) => {
-								const checked = (account?.managedDomains ?? []).includes(domain.id);
+								const checked = targetIsPrimary || (account?.managedDomains ?? []).includes(domain.id);
 								return (
-									<label key={domain.id} className="flex cursor-pointer items-center gap-2 rounded-lg border border-neutral-200 px-3 py-2 text-sm text-neutral-700">
+									<label key={domain.id} className={`flex items-center gap-2 rounded-lg border border-neutral-200 px-3 py-2 text-sm text-neutral-700 ${targetIsPrimary ? "cursor-default" : "cursor-pointer"}`}>
 										<Checkbox
 											checked={checked}
+											disabled={targetIsPrimary}
 											onChange={(event) => {
-												if (!account) return;
+												if (!account || targetIsPrimary) return;
 												const next = event.target.checked ? [...new Set([...(account.managedDomains ?? []), domain.id])] : (account.managedDomains ?? []).filter((value) => value !== domain.id);
 												setAccount({ ...account, managedDomains: next, ...(event.target.checked ? { canManageDomains: true, canManageUsers: true } : {}) });
 											}}

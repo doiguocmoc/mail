@@ -120,3 +120,21 @@ test("a domain admin cannot add or preflight-check new domains", async (t) => {
 	}));
 	assert.equal(createRes.status, 403);
 });
+
+test("the primary admin always has full permissions and is not scoped via managedDomains", async (t) => {
+	const { request, ownerToken, sqlite } = await setup(t);
+	const before = await (await app.getAccount(request(ownerToken, "/api/accounts/owner"), { params: Promise.resolve({ id: "owner" }) })).json();
+	assert.equal(before.account.canManageMailboxes, true);
+	assert.equal(before.account.canManageDomains, true);
+	assert.equal(before.account.canManageUsers, true);
+
+	const patched = await app.patchAccount(request(ownerToken, "/api/accounts/owner", "PATCH", {
+		name: "Owner", role: "admin", disabled: false, canManageMailboxes: false, canManageDomains: false, canManageUsers: false, managedDomains: ["d1"],
+	}), { params: Promise.resolve({ id: "owner" }) });
+	assert.equal(patched.status, 200);
+	const flags = sqlite.prepare("SELECT can_manage_mailboxes, can_manage_domains, can_manage_users FROM users WHERE id = 'owner'").get();
+	assert.equal(flags.can_manage_mailboxes, 1);
+	assert.equal(flags.can_manage_domains, 1);
+	assert.equal(flags.can_manage_users, 1);
+	assert.equal(sqlite.prepare("SELECT admin_user_id FROM domains WHERE id = 'd1'").get().admin_user_id, null);
+});

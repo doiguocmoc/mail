@@ -59,9 +59,9 @@ export async function GET(request: Request, { params }: AccountRouteParams) {
 			role: account.role,
 			isPrimaryAdmin: account.isPrimaryAdmin,
 			disabled: account.disabled,
-			canManageMailboxes: account.canManageMailboxes,
-			canManageDomains: account.canManageDomains,
-			canManageUsers: account.canManageUsers,
+			canManageMailboxes: account.isPrimaryAdmin || account.canManageMailboxes,
+			canManageDomains: account.isPrimaryAdmin || account.canManageDomains,
+			canManageUsers: account.isPrimaryAdmin || account.canManageUsers,
 			calendarEnabled: account.calendarEnabled,
 			driveEnabled: account.driveEnabled,
 			storagePlan,
@@ -201,7 +201,7 @@ export async function PATCH(request: Request, { params }: AccountRouteParams) {
 	const disabled = account.isPrimaryAdmin ? false : parsed.data.disabled;
 	let nextCanManageDomains = parsed.data.canManageDomains;
 	let nextCanManageUsers = parsed.data.canManageUsers;
-	if (parsed.data.managedDomains !== undefined) {
+	if (!account.isPrimaryAdmin && parsed.data.managedDomains !== undefined) {
 		if (!actorIsPrimary) return NextResponse.json({ error: "Only the primary admin can assign domains" }, { status: 403 });
 		if (role !== "admin") return NextResponse.json({ error: "Assign domains to an administrator account" }, { status: 400 });
 		const managedIds = [...new Set(parsed.data.managedDomains)];
@@ -222,9 +222,13 @@ export async function PATCH(request: Request, { params }: AccountRouteParams) {
 	await db.update(users).set({
 		role,
 		disabled,
-		canManageMailboxes: parsed.data.canManageMailboxes,
-		...(actorIsPrimary && nextCanManageDomains !== undefined ? { canManageDomains: nextCanManageDomains } : {}),
-		...(actorIsPrimary && nextCanManageUsers !== undefined ? { canManageUsers: nextCanManageUsers } : {}),
+		canManageMailboxes: account.isPrimaryAdmin ? true : parsed.data.canManageMailboxes,
+		...(account.isPrimaryAdmin
+			? { canManageDomains: true, canManageUsers: true }
+			: {
+				...(actorIsPrimary && nextCanManageDomains !== undefined ? { canManageDomains: nextCanManageDomains } : {}),
+				...(actorIsPrimary && nextCanManageUsers !== undefined ? { canManageUsers: nextCanManageUsers } : {}),
+			}),
 		...(parsed.data.calendarEnabled !== undefined ? { calendarEnabled: parsed.data.calendarEnabled } : {}),
 		...(parsed.data.driveEnabled !== undefined ? { driveEnabled: parsed.data.driveEnabled } : {}),
 		...(parsed.data.storagePlan !== undefined ? { storagePlan: parsed.data.storagePlan } : {}),

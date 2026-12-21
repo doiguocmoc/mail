@@ -64,6 +64,9 @@ export async function POST(request: Request) {
 		name,
 		role: "admin",
 		isPrimaryAdmin: true,
+		canManageMailboxes: true,
+		canManageDomains: true,
+		canManageUsers: true,
 	});
 
 	// Create the setup grant before touching DNS. If it cannot be written, the

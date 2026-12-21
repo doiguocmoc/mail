@@ -28,7 +28,7 @@ const ICONS: Record<string, typeof Search> = {
 export function SettingsNav({ section: activeSection, getHref, query, onQueryChange, account }: { section: string; getHref: (section: string) => string; query: string; onQueryChange: (query: string) => void; account?: ReactNode }) {
 	const { t } = useLanguage();
 	const user = useCurrentUser();
-	const canManageMailboxes = user?.canManageMailboxes === true;
+	const canManageMailboxes = !!user && (user.isPrimaryAdmin || user.canManageMailboxes);
 	const pluginPages = usePluginSettingsPages().filter((page) => page.title.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
 	const sections = settingsNavSections.map((section) => ({
 		...section,
