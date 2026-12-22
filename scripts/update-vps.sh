@@ -149,6 +149,10 @@ main() {
   cd "$INSTALL_DIR"
   docker compose up -d --build
 
+  log "Dọn toàn bộ Docker build cache và image cũ..."
+  docker builder prune -af >/dev/null 2>&1 || true
+  docker image prune -f >/dev/null 2>&1 || true
+
   # Brief post-update verification summary
   sleep 5
   local cert_count listeners

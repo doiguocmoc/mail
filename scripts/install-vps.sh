@@ -476,6 +476,10 @@ if [ -n "$ACTUAL_GW" ] && [ "$ACTUAL_GW" != "$SMTP_GW" ]; then
   docker compose up -d
 fi
 
+log "Dọn toàn bộ Docker build cache và image cũ..."
+docker builder prune -af >/dev/null 2>&1 || true
+docker image prune -f >/dev/null 2>&1 || true
+
 # 9. Setup Postfix + Zero-SSH Postfix Sync Bridge
 log "Cài đặt Postfix và Zero-SSH Postfix Sync Bridge..."
 bash "$INSTALL_DIR/scripts/setup-postfix.sh" "$MAIL_HOSTNAME"
